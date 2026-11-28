@@ -171,6 +171,30 @@ with `KEY` and `VALUE` sets one of these and nothing else:
 It refuses every other key, including the two secrets, and never prints another value from the file. The running
 containers keep the old value until the next `deploy`.
 
+A setting of the application that `compose.yaml` does not pass to the containers keeps the value written in the
+code: `setenv` cannot change it, and a line added to `/opt/oddvex/.env` by any other means would not reach the
+containers. That is the case for all of the snapshot archive's settings (`ODDVEX_SNAPSHOT_*`). To change one on the preview, add it to the
+`&api-env` block of `compose.yaml` (the API, the worker and the migration container share that block), commit, and
+send `ACTION=deploy` with that commit. Two of them an operator may need are named under "Limits of this setup":
+`ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS` and `ODDVEX_SNAPSHOT_MAX_DISK_BYTES`. Two kinds of wrong value behave
+differently:
+
+- A value outside a setting's own range (for example `ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS` above 3600) is
+  refused by every container that reads the settings, the migration container first, so the deploy stops at the
+  migration step and no container is replaced: the running release keeps serving.
+- A combination of archive settings that cannot work together (a keep period, `ODDVEX_SNAPSHOT_KEEP_DAYS` or the
+  retention days when larger, no longer than the props look-back, which is 48 hours with the default horizon; for
+  example keep and retention both at 2 days) does not stop the API. It starts, logs
+  `snapshot_archive_settings_refused` once, and treats the archive as switched off whatever the flag: the archive
+  routes answer `404 feature_disabled` as with the flag off, `GET /v1/flags` says `snapshot_archive: false`, the
+  worker's capture script exits with status 2 and writes nothing (the worker log says `capture_snapshots failed`
+  every two minutes), and the rest of the API serves as usual, so the deploy's health check passes.
+  `GET /v1/admin/archive/stats` names the problem in `settings_problem`. Correct the value with another commit
+  and deploy. (Until round 7 the API refused to start with such a value; review round 6 found why that was
+  worse. Once a release with P0.1 is live, the previous release that a failed deploy puts back is started with
+  the same `compose.yaml` and would refuse it too, so the whole API stayed down until a corrected commit was
+  deployed.)
+
 ## The first administrator
 
 `ODDVEX_ADMIN_EMAILS` lists the addresses that may hold the administrator role. Listing an address gives nobody the
@@ -215,6 +239,91 @@ the list holds an address: deploy a commit that has it, or empty the list first.
 - `ACTION=admin` prints the new password into the output of the ops container, which Docker and the Hostinger panel
   keep until the next run replaces that container.
 - A `worker` container evaluates alert rules and grades community picks every two minutes. Delivery is in-app only.
+  It also runs `scripts/capture_snapshots.py`, the snapshot archive (P0.1). While the `snapshot_archive` flag is off,
+  the default, it writes nothing. Switched on, it captures odds every 6 minutes and props hourly, keeps full
+  resolution for 7 days and each game's first, closing and last captures, plus at most six captures per game for
+  stored bets, for 400 days, and stops capturing at 1.5 GiB of counted data: about 0.55 GB after the first week and
+  0.95 GB by day 400 on the synthetic schedule (1.3 GB if every game reaches the bet bound), all of it inside the
+  database and so inside every dump (`docs/features/p0-1.md`, owner question OQ-23). After each hourly prune the
+  same script rebuilds archive indexes that have grown past 1.3 times the size their rows need
+  (`REINDEX INDEX CONCURRENTLY`, one at a time; reads and writes go on), so the files on the disk stay within 1.25
+  times the largest counted size, and capture also stops at a ceiling of 2 GiB of files
+  (`ODDVEX_SNAPSHOT_MAX_DISK_BYTES`). A rebuild needs extra disk while it runs: one new copy of the index, the
+  sort's temporary files and as much write-ahead log, about 0.5 GiB and 0.2 GiB of log for the largest index with
+  the archive at its cap, for some seconds (14.5 s measured on the development machine, with the table in memory).
+  On this server expect longer: its database has 512 MB for a table of about 1 GiB at the cap, so a rebuild of
+  the largest index reads and writes the disk. Review round 5 estimated 35 to 70 s at 50 to 100 MB/s; nobody has
+  timed it here, and the limit is 120 s (`ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS`). A rebuild that runs into the
+  limit is recorded as failed with the error class `QueryCanceled`; it is tried again after 6 hours and writes
+  and discards a copy of the index each time. A rebuild waits for older transactions, such as a dump in
+  progress, for at most 10 s, then gives up (error class `LockNotAvailable`); that index is tried again after 6
+  hours too (1 hour while the files are over the ceiling). While a
+  dump holds the tables every pass therefore fails for 10 s and the worker logs `capture_snapshots failed` every
+  two minutes until the dump ends, with one extra copy of the index on the disk meanwhile; captures go on. A
+  rebuild that is cancelled, times out or loses its database session leaves an invalid index that the next pass
+  drops. A deploy does not cut a rebuild short: replacing the worker kills the script, the database server
+  finishes the rebuild on its own, and the next pass captures beside it. A pass that rebuilds delays that turn's
+  alert evaluation and pick grading by its length. Turning the flag off stops the growth, the prune and the
+  rebuilds; the rows stay. So does an odds feed that fails on every turn: a failed capture ends its pass before
+  the prune, so nothing is pruned and rows outlive their 7 and 400 days until the feed works again.
+  - **What an operator can see, and the check to make.** No action runs a script in the worker, so nothing here
+    can be run by hand on the server: not `scripts/capture_snapshots.py --reclaim`, and not a query on the
+    database. The two windows are the worker container's log, where the Docker Manager shows container logs
+    (`capture_snapshots failed` on a turn whose capture, prune or rebuild failed, after the script's own line
+    naming what failed), and `GET /v1/admin/archive/stats` (administrators): the size of the
+    files and the ceiling, the row counts, and the latest run of each kind. A failed capture or prune shows the
+    class name of its error (`error`); the latest `reclaim` run shows `indexes_rebuilt`, `indexes_dropped`,
+    `bytes_freed`, and for each index whose rebuild failed its name and the class of the error
+    (`failed_indexes`, for example `{"uq_odds_snapshots_key": "QueryCanceled"}`). The statistics show the latest
+    run of each kind only, not a history, and no flag for "full" or "over the ceiling" (compare `disk_bytes` with
+    `max_disk_bytes`, and look for a latest odds run with status `skipped_full`). A failed rebuild does not stay
+    the latest `reclaim` run for long: when it left something behind (its session was ended, `AdminShutdown`, or
+    it waited for a dump, `LockNotAvailable`), the next pass, two minutes later, drops that and records
+    `status: ok` with `indexes_rebuilt` 0 and `indexes_dropped` 1 or more, which replaces it in `last_runs`. Such
+    an entry means the rebuild before it did not finish. The failed run itself stays in `last_failed_reclaim` (the
+    latest `reclaim` run that failed, whenever it was), so read both. `settings_problem`, when it is not null,
+    says why the archive is switched off (see "Settings").
+  - **The index rebuild has never run on PostgreSQL 17**, which this server runs: it was built and measured on 16,
+    the two manuals describe it in the same words, and the CI job "Snapshot archive on PostgreSQL 17" runs the
+    archive tests on 17 from the pull request on. Until that job has passed, 17 is covered by the manuals only.
+    The first real rebuild here happens by itself. The first prune that deletes rows comes a little over 7 days
+    after the flag is turned on; the first rebuild comes two to three days after that, about day 10 on the
+    synthetic schedule, once an index has passed 1.3 times what its rows need (an index reaches that only after
+    about 1.3 times the retention's worth of rows has been written into it). Review round 6 measured it on
+    PostgreSQL 16 at the production settings, vacuumed as a server with the default settings does: the first
+    deleting prune on day 7.12, the first reclaim run on day 9.75 (two indexes rebuilt, 84.5 MB freed), more on
+    days 9.88, 9.92 and 10.00; the files were 1.049 times the counted size on day 8, 1.136 on day 9 and 1.215 just
+    before the first rebuild, and 1.03 after it. The day depends on the schedule.
+    The check: from day 10, read the `reclaim` entry of the statistics, and keep reading it daily until one
+    appears. Before it, no `reclaim` entry and `disk_bytes` rising to about 1.2 times `approx_bytes` are normal.
+    The first entry should say `status: ok` and `indexes_rebuilt` above 0; its `finished_at` less its
+    `captured_at` is how long the index check and the rebuilds took (a reclaim run's `captured_at` is taken when
+    the reclaim starts, after the capture and the prune of its pass), which is the figure to hold against the
+    120 s limit of one rebuild. No `reclaim` entry by day 12 while `disk_bytes` is above about 1.25 times
+    `approx_bytes` means rebuilds are not running. A `failed` entry, in `last_runs` or in `last_failed_reclaim`,
+    names the index and the error class:
+    - `QueryCanceled`: the rebuild took longer than the limit. Raise `ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS`
+      (at most 3600) as described under "Settings": a commit to `compose.yaml` and a deploy;
+    - `LockNotAvailable`: it waited for an older transaction (a dump). It clears by itself;
+    - `AdminShutdown`, or the key `connection`: the database session was lost (a restart); the next pass drops
+      what was left and the rebuild is tried again after the back-off;
+    - any other class is not one this item has seen: read it as the database's own error name.
+  - **Raising the ceiling** (`ODDVEX_SNAPSHOT_MAX_DISK_BYTES`, 2 GiB) is the same kind of change: a commit to
+    `compose.yaml` and a deploy. Keep it above the counted cap (1.5 GiB): set at or below the size of the table
+    files, capture stops for good (`skipped_full` on every pass) and no rebuild can release it.
+  - A deploy replaces the worker in the middle of whatever it is doing. A capture or a prune is rolled back to its
+    last commit (the prune commits game by game and records how far it will go before it deletes, so reads are
+    right meanwhile) and the next pass finishes the work.
+  - A rollback (`ACTION=rollback`) applies and undoes no migration: the five archive tables and their rows stay. An
+    image from before P0.1 has no `scripts/capture_snapshots.py`, while the compose file from `main` still calls it, so the
+    worker logs `capture_snapshots failed` every two minutes and nothing captures, prunes or rebuilds until a newer
+    image runs again: stored rows then outlive their 7 and 400 days, and the time reads as an archive gap.
+  - A restore (`ACTION=restore`) loads the dump into a new database, with dense tables and indexes; captures made
+    after the dump are lost (an archive gap). The replaced database stays in the server as
+    `oddvex_replaced_<time>` and no action removes it (see "Going back"): with the archive at its cap that is up
+    to about 1.9 GiB per restore on the shared disk, outside the archive's own ceiling, plus the `prerestore-`
+    dump. `status` lists these databases. Nobody has a shell on the server, so removing one needs a new ops
+    action; there is none yet (owner question OQ-23).
 - The API container does not write uvicorn's access log. The application writes one line per request (time, method,
   path, status, duration, client address) and no query string. The API container that ran before this change did
   write uvicorn's access log, with query strings; the deploy that removes that container removes its log with it

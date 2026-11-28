@@ -12,7 +12,9 @@ were merged). A later session resumes from this folder and from Linear.
 
 ## Rules that are easy to forget
 
-1. One item at a time, in ID order. The repository is green before the next item starts.
+1. One item at a time, in ID order. The repository is green before the next item starts. Since 2026-11-26 (D-030)
+   items may be built in parallel, each in its own working copy on the build machine, before their turn comes; they
+   are still merged one at a time, in ID order, each as its own pull request with its own review and checks.
 2. One pull request into `main` per item. This repository's build session works on a single branch, so each item is a
    new pull request from that branch after the previous one has merged.
 3. Every item sits behind its own feature flag, default off, and is gated by the entitlement in its Tier.
@@ -26,12 +28,12 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 
 | Item | Name | Phase | Needs | Ticket | Status | Pull request |
 |---|---|---|---|---|---|---|
-| P0.1 | Snapshot archive | 0 | — | [MED-72](https://linear.app/medivh-code-team/issue/MED-72/p01-snapshot-archive) | Not started | — |
-| P0.2 | Calculation provenance | 0 | — | [MED-73](https://linear.app/medivh-code-team/issue/MED-73/p02-calculation-provenance) | Not started | — |
-| P0.3 | Entitlements | 0 | — | [MED-74](https://linear.app/medivh-code-team/issue/MED-74/p03-entitlements) | Not started | — |
-| P0.4 | Profile settings | 0 | — | [MED-75](https://linear.app/medivh-code-team/issue/MED-75/p04-profile-settings) | Not started | — |
-| P0.5 | Provider interfaces with synthetic fixtures | 0 | — | [MED-76](https://linear.app/medivh-code-team/issue/MED-76/p05-provider-interfaces-with-synthetic-fixtures) | Not started | — |
-| P0.6 | Copy guard and suppression hook | 0 | — | [MED-77](https://linear.app/medivh-code-team/issue/MED-77/p06-copy-guard-and-suppression-hook) | Not started | — |
+| P0.1 | Snapshot archive | 0 | — | [MED-72](https://linear.app/medivh-code-team/issue/MED-72/p01-snapshot-archive) | Merged | [#28](https://github.com/Medivhcode-com/OddVex/pull/28) |
+| P0.2 | Calculation provenance | 0 | — | [MED-73](https://linear.app/medivh-code-team/issue/MED-73/p02-calculation-provenance) | In progress | — |
+| P0.3 | Entitlements | 0 | — | [MED-74](https://linear.app/medivh-code-team/issue/MED-74/p03-entitlements) | In progress | — |
+| P0.4 | Profile settings | 0 | — | [MED-75](https://linear.app/medivh-code-team/issue/MED-75/p04-profile-settings) | In progress | — |
+| P0.5 | Provider interfaces with synthetic fixtures | 0 | — | [MED-76](https://linear.app/medivh-code-team/issue/MED-76/p05-provider-interfaces-with-synthetic-fixtures) | In progress | — |
+| P0.6 | Copy guard and suppression hook | 0 | — | [MED-77](https://linear.app/medivh-code-team/issue/MED-77/p06-copy-guard-and-suppression-hook) | In progress | — |
 | F01 | Check My Bet | 1 | P0.1, P0.2 | [MED-80](https://linear.app/medivh-code-team/issue/MED-80/f01-check-my-bet) | Not started | — |
 | F02 | Sync & Settlement Inbox | 1 | — | [MED-78](https://linear.app/medivh-code-team/issue/MED-78/f02-sync-and-settlement-inbox) | Not started | — |
 | F03 | Leak Report | 1 | P0.1, F02 | [MED-81](https://linear.app/medivh-code-team/issue/MED-81/f03-leak-report) | Not started | — |

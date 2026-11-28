@@ -16,6 +16,8 @@ from .account import router as account_router
 from .alerts import router as alerts_router
 from .alerts.throttle import EvaluationThrottle
 from .api import admin, data, quant_routes
+from .archive import router as archive_router
+from .archive.guard import install_archive_guard
 from .assistant import router as assistant_router
 from .auth import router as auth_router
 from .auth.security import configure_password_hashing
@@ -98,6 +100,14 @@ TAGS = [
         ),
     },
     {
+        "name": "archive",
+        "description": (
+            "Snapshot archive behind the `snapshot_archive` flag (off by default): book "
+            "prices, event state and status records as captured at or before a time, and "
+            "the best price at your books when you placed a bet. Read-only."
+        ),
+    },
+    {
         "name": "admin",
         "description": (
             "Administrator routes: overview, users (including the export and the deletion "
@@ -173,12 +183,22 @@ def create_app(
     settings = settings or get_settings()
     settings.validate_for_startup()
     configure_logging(settings.log_level)
+    archive_problem = settings.snapshot_settings_problem()
+    if archive_problem is not None:
+        # Not a reason to stop: the archive is switched off while it lasts (its flag reads
+        # as off), and GET /v1/admin/archive/stats names the problem.
+        logger.error(
+            "snapshot_archive_settings_refused: the archive is off until they are corrected",
+            extra={"problem": archive_problem},
+        )
     # Process-wide, not per app: bounds the memory argon2 can hold at once (auth/security.py).
     configure_password_hashing(
         settings.password_hash_concurrency, settings.password_hash_wait_seconds
     )
 
     engine = make_engine(settings.database_url)
+    # Archive rows are never updated through the ORM (archive/guard.py).
+    install_archive_guard()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -263,6 +283,8 @@ def create_app(
     app.include_router(mailer_router.router, prefix="/v1")
     app.include_router(community_router.router, prefix="/v1")
     app.include_router(community_admin_router.router, prefix="/v1")
+    app.include_router(archive_router.router, prefix="/v1")
+    app.include_router(archive_router.admin_router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app
