@@ -120,7 +120,7 @@ def get_archived_event_odds(
     description=(
         "The latest offer per game, market and book captured at or before `as_of`, for "
         "each of the player's games with an offer in the look-back before it (48 hours "
-        "with the default settings), and the "
+        "with the default settings) that the covering props capture held, and the "
         "props coverage then. A game whose offers were all withdrawn or that had left "
         "scope is left out. A game the retention prune has reduced to its closing offers "
         "is served only where those are still the answer; otherwise its offers are left "

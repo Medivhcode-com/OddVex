@@ -241,7 +241,9 @@ def archived_status(
 
 
 def archive_stats(session: Session, settings: Settings) -> ArchiveStatsOut:
-    """Size, row counts and the latest run of each kind, for administrators."""
+    """Size, row counts, the latest run of each kind and the latest failed index rebuild,
+    for administrators; and why the archive settings cannot work together, if they
+    cannot (the archive is then off whatever its flag)."""
 
     def count(model: type[object]) -> int:
         return int(session.scalar(select(func.count()).select_from(model)) or 0)  # type: ignore[arg-type]
@@ -254,8 +256,15 @@ def archive_stats(session: Session, settings: Settings) -> ArchiveStatsOut:
     runs = session.scalars(
         select(SnapshotRun).join(newest, SnapshotRun.id == newest.c.id).order_by(SnapshotRun.kind)
     )
+    failed_reclaim = session.scalars(
+        select(SnapshotRun)
+        .where(SnapshotRun.kind == "reclaim", SnapshotRun.status == "failed")
+        .order_by(SnapshotRun.id.desc())
+        .limit(1)
+    ).first()
     return ArchiveStatsOut(
         enabled=flags.is_enabled(session, FLAG, settings),
+        settings_problem=settings.snapshot_settings_problem(),
         approx_bytes=archive_bytes(session),
         disk_bytes=archive_disk_bytes(session),
         max_bytes=settings.snapshot_max_bytes,
@@ -270,6 +279,7 @@ def archive_stats(session: Session, settings: Settings) -> ArchiveStatsOut:
             runs=count(SnapshotRun),
         ),
         last_runs=[_run_out(run) for run in runs],
+        last_failed_reclaim=_run_out(failed_reclaim) if failed_reclaim is not None else None,
     )
 
 

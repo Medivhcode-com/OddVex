@@ -46,14 +46,14 @@ from .archive_support import (
     T0,
     USER_BOOKS,
     ArchiveEnv,
+    World,
     archive_env,
     capture_schedule,
     make_bet,
     make_user,
 )
+from .archive_support import START as MODEL_START
 from .fakes import ControlledProvider, moneyline
-from .test_archive_model import START as MODEL_START
-from .test_archive_model import World
 
 __all__ = ["archive_env"]
 
@@ -1830,3 +1830,34 @@ def test_status_rows_leave_oldest_first_so_a_cut_sweep_never_serves_an_older_rec
     assert left == [T0 + timedelta(days=3)]  # the older row went first
     assert [(e.status, e.captured_at) for e in after.entries] == [("out", T0 + timedelta(days=3))]
     assert after.coverage.kept_from == T0 + timedelta(days=4)
+
+
+def test_an_ordinary_game_whose_stay_outlasts_an_hourly_prune_is_served_after_its_prune(
+    archive_env: ArchiveEnv,
+) -> None:
+    """Review round 6 (tests reviewer's probe): the clause of ``view._reduced_in_between``
+    that counts only a prune whose cutoff is later than the time the kept rows show the
+    game in scope had no test. One stay of three hours at production settings, with the
+    hourly prune running during it, then the prune of day 8: a read while the game's
+    offers were open answers with them, before the prune and after it alike. Without the
+    clause the prunes of the stay itself made the read name the game as pruned."""
+    env = archive_env
+    world, game, player_id, run = _relisted_world(env)
+    start = MODEL_START
+    prunes = 0
+    for step in range(0, 3 * 3600 + 1, 360):
+        report = run(start + timedelta(seconds=step))
+        prunes += report.prune is not None
+    assert prunes >= 3  # hourly prunes ran during the stay
+    world.hidden.add(game)
+    run(start + timedelta(seconds=3 * 3600 + 360), "odds")
+    run(start + timedelta(seconds=4 * 3600), "odds", "props")  # tombstones
+    moments = (start + timedelta(seconds=400), start + timedelta(seconds=2 * 3600 + 400))
+    before = [_relisted_read(env, game, player_id, moment) for moment in moments]
+    for answer in before:
+        assert answer[0] == "captured" and len(answer[1]) >= 4 and answer[2] == []
+    report = run(start + timedelta(days=8), "prune")
+    assert report.prune is not None and report.prune.rows_deleted > 0
+    after = [_relisted_read(env, game, player_id, moment) for moment in moments]
+    assert [answer[:3] for answer in after] == [answer[:3] for answer in before]
+    assert orphan_rows(env) == 0

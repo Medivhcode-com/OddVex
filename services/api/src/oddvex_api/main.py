@@ -183,6 +183,14 @@ def create_app(
     settings = settings or get_settings()
     settings.validate_for_startup()
     configure_logging(settings.log_level)
+    archive_problem = settings.snapshot_settings_problem()
+    if archive_problem is not None:
+        # Not a reason to stop: the archive is switched off while it lasts (its flag reads
+        # as off), and GET /v1/admin/archive/stats names the problem.
+        logger.error(
+            "snapshot_archive_settings_refused: the archive is off until they are corrected",
+            extra={"problem": archive_problem},
+        )
     # Process-wide, not per app: bounds the memory argon2 can hold at once (auth/security.py).
     configure_password_hashing(
         settings.password_hash_concurrency, settings.password_hash_wait_seconds

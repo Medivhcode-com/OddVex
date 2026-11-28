@@ -13,7 +13,9 @@ One pass (``capture_pass``), run by ``scripts/capture_snapshots.py`` in the work
    odds capture wrote an event row for. So every open prop row has its game's event row
    of the same capture time beside it, and the prune and the reads can tell from a
    game's event rows alone when it had offers (review round 5: a game that only a props
-   capture had seen left prop rows the reads could not place).
+   capture had seen left prop rows the reads could not place). After a props capture that
+   failed, props wait for the next odds capture that is due anyway, so a props call that
+   keeps failing does not make every turn of the loop capture odds.
 5. At ``snapshot_max_bytes`` capture stops with a ``skipped_full`` run; the prune goes on.
    The size is the rows held times measured bytes per row (``ROW_BYTES``), not the size
    of the files: on PostgreSQL a delete and a plain VACUUM make room for new rows but do
@@ -26,12 +28,14 @@ One pass (``capture_pass``), run by ``scripts/capture_snapshots.py`` in the work
    most ``UPCOMING_GRACE_HOURS`` ago.
 7. A quote or offer is written only when it differs from the latest stored row for its
    key; a key that disappears gets a tombstone row, and so does every prop offer of a
-   game that has left scope. An unchanged prop offer is stored again at the first props
+   game that has left scope, at the first props capture after it left, however long
+   capture was down in between. An unchanged prop offer is stored again at the first props
    capture after its latest row is ``PROP_REFRESH_HOURS`` old; the props read looks back
    at least that far plus its gap limit, so it finds every open offer. Inserts go in
    chunks of ``INSERT_CHUNK``, one transaction per kind. A failed kind is rolled back
    and recorded as a ``failed`` run with the exception's class name only.
-8. The prune (``archive/prune.py``) runs when it is due.
+8. The prune (``archive/prune.py``) runs when it is due. A capture that failed ends the
+   pass before it: while the odds call fails on every turn nothing is pruned.
 9. On PostgreSQL, anything an interrupted index rebuild left is dropped and, unless the
    capture or the prune of this pass failed, bloated indexes are rebuilt
    (``archive/reclaim.py``), still inside the pass's advisory lock.
@@ -225,6 +229,20 @@ def last_run_at(session: Session, provider_name: str, kind: str) -> datetime | N
 def is_due(session: Session, provider_name: str, kind: str, now: datetime, interval: int) -> bool:
     last = last_run_at(session, provider_name, kind)
     return last is None or (now - last).total_seconds() >= interval - INTERVAL_SLACK_SECONDS
+
+
+def _props_failed_since_odds(session: Session, provider_name: str) -> bool:
+    """Whether the latest props run failed, at or after the last odds capture."""
+    latest = session.execute(
+        select(SnapshotRun.status, SnapshotRun.captured_at)
+        .where(SnapshotRun.kind == "props", SnapshotRun.provider == provider_name)
+        .order_by(SnapshotRun.captured_at.desc(), SnapshotRun.id.desc())
+        .limit(1)
+    ).first()
+    if latest is None or latest.status != "failed":
+        return False
+    odds = last_run_at(session, provider_name, "odds")
+    return odds is None or latest.captured_at >= odds
 
 
 def archive_bytes(session: Session) -> int:
@@ -523,21 +541,44 @@ def _latest_props(
     return {(r.player_id, r.event_id, r.market, r.sportsbook_id): dict(r._mapping) for r in rows}
 
 
+def _last_props_capture(session: Session, provider_name: str, now: datetime) -> datetime | None:
+    """When the last ``ok`` props capture before ``now`` ran: the last one that wrote rows
+    (a ``skipped_full`` run writes none, a ``failed`` one is rolled back)."""
+    return session.scalar(
+        select(func.max(SnapshotRun.captured_at)).where(
+            SnapshotRun.kind == "props",
+            SnapshotRun.provider == provider_name,
+            SnapshotRun.status == "ok",
+            SnapshotRun.captured_at < now,
+        )
+    )
+
+
 def _recent_prop_events(
     session: Session, provider_name: str, now: datetime, settings: Settings
 ) -> set[str]:
-    """Events with a prop row in the props look-back: the games whose offers may still be
-    stored as open, including games that have just left scope."""
+    """Events with a prop row in the props look-back before the last ``ok`` props capture:
+    the games whose offers may still be stored as open, including games that have left
+    scope since then, however long ago that capture ran.
+
+    Counted back from that capture, not from ``now`` (review round 6): after props capture
+    has been down for longer than the look-back (the flag off, the worker down, the cap
+    reached, the feed failing), a game that left the feed meanwhile still gets its
+    tombstones at the first props capture back. So after every props capture each offer
+    whose latest row is open was shown, in scope, by that capture, whatever the look-back
+    is then or later. (After the last capture every open latest row was refreshed less
+    than ``PROP_REFRESH_HOURS`` before it, and the look-back is never shorter than that.)
+    The games the prune has reduced are the exception: their kept closing rows can be
+    open, and the reads handle them (``view._pruned_prop_events``). With no props capture
+    before, every game with a prop row is taken."""
     from .view import prop_lookback  # view imports helpers from this module
 
     p = ArchivedProp
-    return set(
-        session.scalars(
-            select(p.event_id)
-            .where(p.provider == provider_name, p.captured_at >= now - prop_lookback(settings))
-            .distinct()
-        )
-    )
+    query = select(p.event_id).where(p.provider == provider_name)
+    last = _last_props_capture(session, provider_name, now)
+    if last is not None:
+        query = query.where(p.captured_at >= min(now, last) - prop_lookback(settings))
+    return set(session.scalars(query.distinct()))
 
 
 def capture_props(
@@ -738,7 +779,12 @@ def run_pass(
     }
     # A props capture never runs without the odds capture of its pass (module docstring,
     # step 4). The two intervals are multiples of the worker turn, so this seldom adds
-    # an odds capture: it moves the next one.
+    # an odds capture: it moves the next one. After a props capture that failed, props
+    # wait for the next odds capture that is due anyway: while the props call keeps
+    # failing, odds are then still captured at their own interval, not on every turn
+    # (review round 6).
+    if due["props"] and not due["odds"] and _props_failed_since_odds(session, provider.name):
+        due["props"] = False
     due["odds"] = due["odds"] or due["props"]
     if capture and any(due.values()):
         size = archive_bytes(session)

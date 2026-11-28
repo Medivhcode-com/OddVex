@@ -278,7 +278,21 @@ class ArchiveRunOut(BaseModel):
 
 
 class ArchiveStatsOut(BaseModel):
-    enabled: bool
+    enabled: bool = Field(
+        description=(
+            "Whether the archive is on: its flag is on and its settings can work together "
+            "(`settings_problem` is null)."
+        )
+    )
+    settings_problem: str | None = Field(
+        default=None,
+        description=(
+            "Why the archive settings of the running release cannot work together, or "
+            "null. While it is set the archive is switched off whatever its flag: the "
+            "archive routes answer `404 feature_disabled`, the capture script exits 2 "
+            "without writing, and the rest of the API serves as usual."
+        ),
+    )
     approx_bytes: int = Field(
         description=(
             "The data the archive holds, as the storage cap counts it: each table's row "
@@ -306,4 +320,12 @@ class ArchiveStatsOut(BaseModel):
             "or dropped an index or failed, so the latest one is the last time index "
             "space was returned to the disk."
         )
+    )
+    last_failed_reclaim: ArchiveRunOut | None = Field(
+        default=None,
+        description=(
+            "The latest `reclaim` run that failed, or null: it stays here after a later "
+            "pass has dropped what it left (that pass is recorded as `ok` with "
+            "`indexes_dropped` 1 or more and replaces it in `last_runs`)."
+        ),
     )

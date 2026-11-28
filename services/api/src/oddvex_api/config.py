@@ -190,7 +190,15 @@ class Settings(BaseSettings):
     def snapshot_settings_problem(self) -> str | None:
         """Why the archive settings cannot work together, or ``None``. The props read
         answers ``archive_pruned`` whenever its look-back reaches past the keep horizon;
-        with a keep period no longer than the look-back that is every time."""
+        with a keep period no longer than the look-back that is every time.
+
+        Such settings do not stop the API from starting (review round 6: a deploy that
+        carried them took the whole preview down, the previous release included, since
+        it is started with the same compose file). While there is a problem the archive
+        is switched off whatever its flag (``flags.catalog``): the archive routes answer
+        ``404 feature_disabled``, ``GET /v1/admin/archive/stats`` names the problem, the
+        capture script exits 2 without writing, and the application logs it once at
+        start-up (``main.create_app``). Everything else serves as usual."""
         keep_seconds = max(self.snapshot_keep_days, self.snapshot_retention_days) * 86_400
         lookback = self.snapshot_prop_lookback_seconds
         if keep_seconds <= lookback:
@@ -223,10 +231,8 @@ class Settings(BaseSettings):
 
     def validate_for_startup(self) -> None:
         """Refuse configuration that cannot work, and insecure configuration in
-        production."""
-        problem = self.snapshot_settings_problem()
-        if problem is not None:
-            raise RuntimeError(problem)
+        production. Archive settings that cannot work together are not refused here: they
+        switch the archive off (``snapshot_settings_problem``)."""
         if self.data_provider == "replay" and not self.replay_data_path:
             raise RuntimeError(
                 "ODDVEX_REPLAY_DATA_PATH must point to a replay dataset when "

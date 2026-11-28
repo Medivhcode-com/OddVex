@@ -455,7 +455,7 @@ export interface paths {
         };
         /**
          * One player's archived prop offers as of a time
-         * @description The latest offer per game, market and book captured at or before `as_of`, for each of the player's games with an offer in the look-back before it (48 hours with the default settings), and the props coverage then. A game whose offers were all withdrawn or that had left scope is left out. A game the retention prune has reduced to its closing offers is served only where those are still the answer; otherwise its offers are left out and its id is listed in `pruned_event_ids`: for any time from the game's first capture to one look-back after its last, the times between two listings of a game that was postponed and listed again included. A props capture holds the games of the odds capture made in the same pass. Behind the `snapshot_archive` flag.
+         * @description The latest offer per game, market and book captured at or before `as_of`, for each of the player's games with an offer in the look-back before it (48 hours with the default settings) that the covering props capture held, and the props coverage then. A game whose offers were all withdrawn or that had left scope is left out. A game the retention prune has reduced to its closing offers is served only where those are still the answer; otherwise its offers are left out and its id is listed in `pruned_event_ids`: for any time from the game's first capture to one look-back after its last, the times between two listings of a game that was postponed and listed again included. A props capture holds the games of the odds capture made in the same pass. Behind the `snapshot_archive` flag.
          */
         get: operations["get_archived_player_props"];
         put?: never;
@@ -2368,10 +2368,15 @@ export interface components {
              * @description PostgreSQL only: the size of the five tables' files with their indexes. The table files do not shrink after the prune (later rows reuse the freed space); the index files shrink when a `reclaim` run rebuilds them.
              */
             disk_bytes?: number | null;
-            /** Enabled */
+            /**
+             * Enabled
+             * @description Whether the archive is on: its flag is on and its settings can work together (`settings_problem` is null).
+             */
             enabled: boolean;
             /** Keep Days */
             keep_days: number;
+            /** @description The latest `reclaim` run that failed, or null: it stays here after a later pass has dropped what it left (that pass is recorded as `ok` with `indexes_dropped` 1 or more and replaces it in `last_runs`). */
+            last_failed_reclaim?: components["schemas"]["ArchiveRunOut"] | null;
             /**
              * Last Runs
              * @description The latest run of each kind. A `reclaim` run is recorded only when it rebuilt or dropped an index or failed, so the latest one is the last time index space was returned to the disk.
@@ -2387,6 +2392,11 @@ export interface components {
             /** Retention Days */
             retention_days: number;
             rows: components["schemas"]["ArchiveRowCountsOut"];
+            /**
+             * Settings Problem
+             * @description Why the archive settings of the running release cannot work together, or null. While it is set the archive is switched off whatever its flag: the archive routes answer `404 feature_disabled`, the capture script exits 2 without writing, and the rest of the API serves as usual.
+             */
+            settings_problem?: string | null;
         };
         /** ArchivedBestOut */
         ArchivedBestOut: {

@@ -8,11 +8,12 @@ hand-written quotes, so every expected price in the tests can be worked out by h
 from __future__ import annotations
 
 import os
+import random
 import subprocess
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ from oddvex_api.archive.guard import install_archive_guard
 from oddvex_api.config import Settings
 from oddvex_api.db import Base, Bet, BetLeg, User, make_engine, make_session_factory, new_id
 from oddvex_api.flags import service as flags
+from oddvex_api.providers import Event, OddsOutcome, OddsSnapshot, Player, PropOffer, Score
 
 from .conftest import FROZEN_NOW, SettingsFactory
 from .fakes import ControlledProvider, moneyline, spread, total
@@ -306,3 +308,243 @@ __all__ = [
     "make_user",
     "set_quotes",
 ]
+
+
+# ------------------------------------------------- the reference model's world
+#: The reference model's fictional schedule (``test_archive_model.py``), shared with the
+#: hand-written tests that drive the same provider (``test_archive_prune.py``,
+#: ``test_archive_settings_change.py``).
+START = datetime(2026, 3, 14, 12, 0, tzinfo=UTC)
+MARKETS = ("moneyline", "spread", "total")
+PRICES = (-180, -160, -150, -140, -130, -125, -120, -115, -110, -105, 100, 105, 110, 120, 130, 150)
+SPREADS = (-1.5, -2.5, 1.5)
+TOTALS = (5.5, 6.0, 6.5)
+
+
+class World(ControlledProvider):
+    """A fictional schedule the scenario controls completely. Teams, players and
+    sportsbooks are the synthetic provider's; games, quotes and prop offers are the
+    scenario's own."""
+
+    def __init__(self, rng: random.Random) -> None:
+        super().__init__(now=START)
+        self.rng = rng
+        self.book_ids = [book.id for book in super().list_sportsbooks()]
+        teams = [team.id for team in super().list_teams("nba")][:4]
+        self.teams = teams
+        #: Three players; the first one's team plays two games inside the window.
+        self.roster: list[Player] = [
+            ControlledProvider.list_players(self, team_id=team)[0] for team in teams[:3]
+        ]
+        self.games: dict[str, Event] = {}
+        self.hidden: set[str] = set()
+        self.quotes: dict[tuple[str, str], dict[str, OddsSnapshot]] = {}
+        self.offers: dict[str, dict[tuple[str, str, str], PropOffer]] = {
+            player.id: {} for player in self.roster
+        }
+        #: Kinds whose provider calls fail on the next pass: "odds", "props".
+        self.broken: set[str] = set()
+        self.serial = 0
+
+    # ---------------------------------------------------------- the provider
+    def list_events(
+        self, league: str | None = None, status: str | None = None, on_date: date | None = None
+    ) -> list[Event]:
+        return [
+            event
+            for event in self.games.values()
+            if event.id not in self.hidden
+            and (league is None or event.league == league)
+            and (status is None or event.status == status)
+            and (on_date is None or event.start_time.date() == on_date)
+        ]
+
+    def get_event(self, event_id: str) -> Event | None:
+        return None if event_id in self.hidden else self.games.get(event_id)
+
+    def get_odds(self, event_id: str, market: str) -> list[OddsSnapshot]:
+        if "odds" in self.broken:
+            raise ConnectionError("feed dropped")
+        return self.shown_quotes(event_id, market)
+
+    def shown_quotes(self, event_id: str, market: str) -> list[OddsSnapshot]:
+        """In the provider's sportsbook order, as the synthetic provider lists them."""
+        books = self.quotes.get((event_id, market), {})
+        return [
+            books[book].model_copy(update={"fetched_at": self.current})
+            for book in self.book_ids
+            if book in books
+        ]
+
+    def list_players(
+        self, league: str | None = None, team_id: str | None = None, query: str | None = None
+    ) -> list[Player]:
+        return [
+            player
+            for player in self.roster
+            if (league is None or player.league == league)
+            and (team_id is None or player.team_id == team_id)
+        ]
+
+    def get_prop_offers(self, player_id: str, market: str | None = None) -> list[PropOffer]:
+        if "props" in self.broken:
+            raise ConnectionError("feed dropped")
+        return self.shown_offers(player_id, market)
+
+    def shown_offers(self, player_id: str, market: str | None = None) -> list[PropOffer]:
+        offers = self.offers.get(player_id, {})
+        order = {book: i for i, book in enumerate(self.book_ids)}
+        return [
+            offers[key].model_copy(update={"fetched_at": self.current})
+            for key in sorted(offers, key=lambda k: (k[0], k[1], order[k[2]]))
+            if market is None or key[1] == market
+        ]
+
+    # ------------------------------------------------------------- building
+    def add_game(self, home: str, away: str, start: datetime) -> str:
+        self.serial += 1
+        event_id = f"model_game_{self.serial}"
+        self.games[event_id] = Event(
+            provider="test",
+            provider_id=event_id,
+            fetched_at=self.current,
+            id=event_id,
+            league="nba",
+            home_team_id=home,
+            away_team_id=away,
+            start_time=start,
+            status="upcoming",
+            markets=list(MARKETS),
+        )
+        for market in MARKETS:
+            self.quotes[(event_id, market)] = {}
+            for book in self.rng.sample(self.book_ids, self.rng.randint(3, 5)):
+                self.set_quote(event_id, market, book)
+        for player in self.roster:
+            if player.team_id in (home, away):
+                for market in player.prop_markets[:2]:
+                    for book in self.rng.sample(self.book_ids, 2):
+                        self.set_offer(player.id, event_id, market, book)
+        return event_id
+
+    def set_quote(self, event_id: str, market: str, book: str, status: str = "open") -> None:
+        rng = self.rng
+        outcomes: list[tuple[str, float | None, int]]
+        if market == "moneyline":
+            outcomes = [("home", None, rng.choice(PRICES)), ("away", None, rng.choice(PRICES))]
+        elif market == "spread":
+            line = rng.choice(SPREADS)
+            outcomes = [("home", line, rng.choice(PRICES)), ("away", -line, rng.choice(PRICES))]
+        else:
+            line = rng.choice(TOTALS)
+            outcomes = [("over", line, rng.choice(PRICES)), ("under", line, rng.choice(PRICES))]
+        self.quotes[(event_id, market)][book] = OddsSnapshot(
+            provider="test",
+            provider_id=f"{event_id}:{market}:{book}",
+            fetched_at=self.current,
+            event_id=event_id,
+            market=market,
+            sportsbook_id=book,
+            status=status,  # type: ignore[arg-type]
+            last_updated=self.current - timedelta(seconds=rng.randint(5, 40)),
+            outcomes=[
+                OddsOutcome(key=key, name=key.title(), line=line, price_american=price)
+                for key, line, price in outcomes
+            ],
+        )
+
+    def set_offer(self, player_id: str, event_id: str, market: str, book: str) -> None:
+        rng = self.rng
+        self.offers[player_id][(event_id, market, book)] = PropOffer(
+            provider="test",
+            provider_id=f"{player_id}:{event_id}:{market}:{book}",
+            fetched_at=self.current,
+            player_id=player_id,
+            event_id=event_id,
+            market=market,
+            sportsbook_id=book,
+            status=rng.choice(("open", "open", "open", "suspended")),  # type: ignore[arg-type]
+            last_updated=self.current - timedelta(seconds=rng.randint(5, 40)),
+            line=rng.choice((18.5, 19.5, 20.5, 21.5)),
+            over_american=rng.choice(PRICES),
+            under_american=rng.choice(PRICES),
+        )
+
+    # ------------------------------------------------------------- changing
+    def mutate(self) -> None:
+        """A few random changes: what a provider's feed does between two passes."""
+        rng = self.rng
+        now = self.current
+        for event_id, event in list(self.games.items()):
+            roll = rng.random()
+            if event.status == "upcoming":
+                if now >= event.start_time and roll < 0.5:
+                    self.games[event_id] = event.model_copy(
+                        update={
+                            "status": "live",
+                            "score": Score(home=0, away=0),
+                            "score_updated_at": now,
+                            "period_text": "Q1",
+                        }
+                    )
+                elif roll < 0.03:  # delayed: still inside the window
+                    later = event.start_time + timedelta(hours=rng.randint(1, 3))
+                    self.games[event_id] = event.model_copy(update={"start_time": later})
+                elif roll < 0.045:  # moved: out of the window, back in two days
+                    later = event.start_time + timedelta(days=2)
+                    self.games[event_id] = event.model_copy(update={"start_time": later})
+            elif event.status == "live":
+                if roll < 0.15 and event.score is not None:
+                    self.games[event_id] = event.model_copy(
+                        update={
+                            "score": Score(home=event.score.home + 2, away=event.score.away),
+                            "score_updated_at": now,
+                        }
+                    )
+                elif roll < 0.25:
+                    self.games[event_id] = event.model_copy(
+                        update={"status": "final", "period_text": "Final", "score_updated_at": None}
+                    )
+            if rng.random() < 0.03:  # the provider forgets the game for a while
+                self.hidden ^= {event_id}
+        open_games = [e.id for e in self.games.values() if e.status != "final"]
+        # Most books refresh a quote without moving it (a new ``last_updated``); the rest
+        # leave it as it is, for minutes or for days, until it is stale.
+        for event_id in open_games:
+            for market in MARKETS:
+                for book, snap in list(self.quotes[(event_id, market)].items()):
+                    if rng.random() < 0.3:
+                        self.quotes[(event_id, market)][book] = snap.model_copy(
+                            update={"last_updated": now - timedelta(seconds=rng.randint(5, 40))}
+                        )
+        for _ in range(rng.randint(0, 3)):
+            if not open_games:
+                break
+            event_id = rng.choice(open_games)
+            market = rng.choice(MARKETS)
+            books = self.quotes[(event_id, market)]
+            roll = rng.random()
+            if roll < 0.55:  # a book reprices, or first quotes, or comes back
+                self.set_quote(event_id, market, rng.choice(self.book_ids))
+            elif roll < 0.75 and books:  # a book stops quoting
+                del books[rng.choice(sorted(books))]
+            elif roll < 0.9 and books:  # a book suspends
+                self.set_quote(event_id, market, rng.choice(sorted(books)), status="suspended")
+            # else: nothing changes; the quote ages
+        for player in self.roster:
+            offers = self.offers[player.id]
+            roll = rng.random()
+            games = [
+                e.id
+                for e in self.games.values()
+                if e.status != "final" and player.team_id in (e.home_team_id, e.away_team_id)
+            ]
+            if roll < 0.25 and games:
+                self.set_offer(
+                    player.id,
+                    rng.choice(games),
+                    rng.choice(player.prop_markets[:2]),
+                    rng.choice(self.book_ids),
+                )
+            elif roll < 0.35 and offers:
+                del offers[rng.choice(sorted(offers))]

@@ -3,7 +3,9 @@ append-only guard, data-mode isolation, the lock and the script."""
 
 from __future__ import annotations
 
+import importlib.util
 from datetime import timedelta
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -16,6 +18,8 @@ from oddvex_api.archive.capture import (
     LIVE_GRACE_HOURS,
     PROP_REFRESH_HOURS,
     UPCOMING_GRACE_HOURS,
+    PassReport,
+    RunSummary,
     StatusRecord,
     archive_bytes,
     capture_pass,
@@ -37,9 +41,11 @@ from oddvex_api.db import (
     ArchivedStatus,
     SnapshotRun,
 )
+from oddvex_api.flags import service as flags
 from oddvex_api.providers import Event, OddsSnapshot, PropOffer
 
 from .archive_support import (
+    API_ROOT,
     LIVE,
     OTHER_PREGAME,
     PREGAME,
@@ -852,15 +858,21 @@ def test_the_props_look_back_covers_the_refresh_at_every_allowed_setting() -> No
 
 def test_archive_settings_that_cannot_work_together_are_refused(archive_env: ArchiveEnv) -> None:
     """With a keep period no longer than the props look-back every archived props read
-    would answer ``archive_pruned``. The application refuses to start with such settings
-    and the capture script does nothing."""
+    would answer ``archive_pruned``. Such settings switch the archive off (its flag reads
+    as off whatever is stored) and the capture script does nothing; they do not stop the
+    application from starting (``test_archive_api.py`` starts one)."""
     assert Settings(_env_file=None).snapshot_settings_problem() is None
     # 48 hours of look-back at the default horizon: two days of keeping is not more.
     short = Settings(_env_file=None, snapshot_keep_days=2, snapshot_retention_days=1)
     problem = short.snapshot_settings_problem()
     assert problem is not None and "ODDVEX_SNAPSHOT_KEEP_DAYS" in problem
-    with pytest.raises(RuntimeError, match="ODDVEX_SNAPSHOT_KEEP_DAYS"):
-        short.validate_for_startup()
+    short.validate_for_startup()  # not a reason to refuse to start
+    with archive_env.session_factory() as db:
+        assert flags.is_enabled(db, "snapshot_archive", archive_env.settings)  # stored: on
+        assert not flags.is_enabled(db, "snapshot_archive", short)
+        assert flags.flag_states(db, short)["snapshot_archive"] is False
+    off = capture_pass(archive_env.engine, archive_env.provider, short, force=True)
+    assert off.enabled is False and off.odds is None and off.prune is None
     # Three days is; and so is a shorter keep period under a longer retention.
     assert Settings(_env_file=None, snapshot_keep_days=3).snapshot_settings_problem() is None
     assert Settings(_env_file=None, snapshot_keep_days=1).snapshot_settings_problem() is None
@@ -873,3 +885,103 @@ def test_archive_settings_that_cannot_work_together_are_refused(archive_env: Arc
     )
     assert refused.returncode == 2 and "ODDVEX_SNAPSHOT_KEEP_DAYS" in refused.stderr
     assert total_rows(archive_env) == 0
+
+
+class _PropsDown(ControlledProvider):
+    """A feed whose props call fails on every turn (an endpoint down, a plan without
+    player props)."""
+
+    def get_prop_offers(self, player_id: str, market: str | None = None) -> list[PropOffer]:
+        raise ConnectionError("props endpoint down")
+
+
+def test_a_props_call_that_keeps_failing_leaves_odds_at_their_own_interval(
+    archive_env: ArchiveEnv,
+) -> None:
+    """Review round 6: odds are captured whenever props are due, and a failed props
+    capture leaves props due, so while the props call failed odds were captured on every
+    120 s turn of the worker (90 odds captures in three hours against 30) and, every
+    pass ending at its failed props capture, nothing was pruned. Now props wait for the
+    next odds capture that is due anyway: odds every 360 s, props tried with them, and
+    the turns between them prune."""
+    env = archive_env
+    settings = env.settings.model_copy(update={"snapshot_props_interval_seconds": 3600})
+    provider = _PropsDown()
+    for turn in range(3 * 30):  # the worker loop, every 120 s, for three hours
+        provider.current = T0 + timedelta(seconds=120 * turn)
+        capture_pass(env.engine, provider, settings)
+    with env.session_factory() as db:
+        grouped = select(SnapshotRun.kind, SnapshotRun.status, func.count()).group_by(
+            SnapshotRun.kind, SnapshotRun.status
+        )
+        runs = {(kind, status): number for kind, status, number in db.execute(grouped)}
+    assert runs == {
+        ("odds", "ok"): 30,
+        ("props", "failed"): 30,
+        ("prune", "started"): 3,
+        ("prune", "ok"): 3,
+    }
+
+
+def _script() -> ModuleType:
+    """``scripts/capture_snapshots.py`` as a module, to call its ``main`` in-process."""
+    spec = importlib.util.spec_from_file_location(
+        "capture_snapshots_script", API_ROOT / "scripts" / "capture_snapshots.py"
+    )
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_scripts_pass_line_names_what_failed(
+    archive_env: ArchiveEnv, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Review round 6 (tests): the worker log's line is where the operator reads why a
+    pass failed, and nothing pinned it. A failed capture or prune names the class of its
+    error, a failed rebuild each index and the class of its error; the exit status is 1."""
+    script = _script()
+
+    def run(kind: str, status: str, **detail: Any) -> RunSummary:
+        return RunSummary(
+            run_id=1,
+            kind=kind,
+            status=status,
+            captured_at=T0,
+            events_in_scope=0,
+            rows_written=12 if status == "ok" else 0,
+            rows_unchanged=3 if status == "ok" else 0,
+            rows_deleted=0,
+            detail=detail or None,
+        )
+
+    reports = [
+        PassReport(
+            enabled=True,
+            odds=run("odds", "ok"),
+            props=run("props", "failed", error="ConnectionError"),
+            reclaim=run(
+                "reclaim",
+                "failed",
+                rebuilt={"ix_odds_snapshots_captured_at": [3, 2, 1]},
+                dropped={},
+                failed={"uq_odds_snapshots_key": "QueryCanceled", "connection": "AdminShutdown"},
+                freed_bytes=2048,
+            ),
+        ),
+        PassReport(enabled=True, prune=run("prune", "failed", error="OperationalError")),
+    ]
+    monkeypatch.setattr(script, "get_settings", lambda: archive_env.settings)
+    monkeypatch.setattr(script, "capture_pass", lambda *args, **kwargs: reports.pop(0))
+    assert script.main([]) == 1
+    assert capsys.readouterr().out.strip() == (
+        "Snapshot archive: odds ok, 12 row(s) written, 3 unchanged; props failed "
+        "(ConnectionError), 0 row(s) written, 0 unchanged; prune not due; reclaim failed, "
+        "1 index(es) rebuilt, 2 failed (connection: AdminShutdown, uq_odds_snapshots_key: "
+        "QueryCanceled), 2,048 bytes freed."
+    )
+    assert script.main([]) == 1
+    assert capsys.readouterr().out.strip() == (
+        "Snapshot archive: odds not due; props not due; prune failed (OperationalError), "
+        "0 row(s) deleted."
+    )

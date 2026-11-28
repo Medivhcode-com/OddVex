@@ -415,7 +415,9 @@ class PropsRead:
     ``archive_gap`` when it is older, ``not_captured`` before the first capture, and
     ``archive_pruned`` when the look-back before T reaches past the keep horizon, where
     rows and runs are no longer all kept. ``rows`` is empty unless the status is
-    ``captured``.
+    ``captured``; it holds the offers of the games P held (those with an event row of
+    P's time), and of a pruned game only its kept closing offers where they are still the
+    answer.
 
     ``pruned_event_ids`` names the player's games whose offers at T cannot be read back
     exactly because the retention prune removed rows of them; their rows are left out.
@@ -453,9 +455,11 @@ def _pruned_prop_events(
     settings: Settings,
     prune_cutoff: datetime,
     run_at: datetime,
-) -> tuple[set[str], list[str]]:
-    """(games whose rows are left out, games named as pruned) for one player at T, where
-    ``run_at`` is P, the props capture that covers T.
+) -> tuple[set[str], list[str], set[str]]:
+    """(games whose rows are left out, games named as pruned, games served from their kept
+    closing rows) for one player at T, where ``run_at`` is P, the props capture that
+    covers T. Every other game's rows are served only beside its event row of P
+    (:func:`_held_at`).
 
     Let U be the time up to which the prune has reduced a game G
     (:func:`reduced_until`). Of G's prop rows captured up to U only the closing offers are
@@ -540,12 +544,15 @@ def _pruned_prop_events(
 
     withheld: set[str] = set()
     named: list[str] = []
+    kept: set[str] = set()
     for event_id in sorted(candidates):
         reduced = reduced_until(session, provider_name, event_id)
         if reduced is None:
             continue  # never pruned: every row of it is still there
         of_event = (e.provider == provider_name, e.event_id == event_id)
         entered = session.scalar(select(func.min(e.captured_at)).where(*of_event))
+        if entered is None:  # no event row: reduced_until would have said None
+            continue
         before = session.scalar(
             select(func.max(SnapshotRun.captured_at)).where(
                 SnapshotRun.kind == "odds",
@@ -578,9 +585,10 @@ def _pruned_prop_events(
                     (next_props is None or as_of < next_props)
                     and not later_kept
                     and not _reduced_in_between(
-                        session, prop_filter, event_id, as_of, closing, lookback
+                        session, prop_filter, event_id, as_of, closing, entered
                     )
                 ):
+                    kept.add(event_id)
                     continue  # exact: the kept closing rows are the answer
         withheld.add(event_id)
         last = session.scalar(
@@ -594,7 +602,7 @@ def _pruned_prop_events(
         )
         if tombstoned is None or as_of - lookback <= tombstoned:
             named.append(event_id)
-    return withheld, named
+    return withheld, named, kept
 
 
 def _reduced_in_between(
@@ -603,7 +611,7 @@ def _reduced_in_between(
     event_id: str,
     as_of: datetime,
     closing: datetime,
-    lookback: timedelta,
+    entered: datetime,
 ) -> bool:
     """Whether a prune can have reduced the game after the player's kept rows at or
     before T and before the closing capture ``closing``.
@@ -614,13 +622,21 @@ def _reduced_in_between(
     its first stay are what the first prune left: the tombstones written after the first
     stay's closing capture are gone, so its closing offers of then would read as open at
     any time up to the second stay. (Found by the reference model in round 6, on a game
-    that came back for less than an hour, between two props captures.) A prune that
-    reduced the game ran after its last event row had aged out, and an offer's kept row
-    has the game in scope when it was stored (a tombstone: within two look-backs before
-    it). So if a prune ran between the earliest of the player's kept rows and the closing
-    capture, with a cutoff later than the time such a row shows the game in scope, the
-    kept rows are not known to be the latest of their offers, and the game is not served.
-    With one stay inside the full-resolution period there is no such prune."""
+    that came back for less than an hour, between two props captures.)
+
+    A prune that reduced the game cut off later than every event row the game had when
+    it ran. Each kept row names such a time: an open row was stored beside the game's
+    event row of the same capture, and for a tombstone the game's first event row
+    ``entered`` (kept by every prune) is one. (A tombstone can be written long after its
+    offer was last open: at the first props capture after an interruption of any length,
+    ``capture._recent_prop_events``. Round 6 allowed two look-backs before it instead;
+    that bound no longer holds.) So if a prune ran between the earliest of the player's
+    kept rows and the closing capture, with a cutoff later than the earliest such time,
+    the kept rows are not known to be the latest of their offers, and the game is not
+    served. A prune counts from its start (``PRUNE_REACH``): one that was cut short may
+    have reduced the game. With one stay shorter than the retention period there is no
+    such prune: the hourly prunes during the stay cut off before the game entered scope
+    (``test_archive_prune.py`` pins this)."""
     p = ArchivedProp
     kept = session.execute(
         select(p.captured_at, p.status).where(
@@ -631,7 +647,7 @@ def _reduced_in_between(
         return False
     earliest = min(row.captured_at for row in kept)
     in_scope_by = min(
-        row.captured_at if row.status != "unavailable" else row.captured_at - 2 * lookback
+        row.captured_at if row.status != "unavailable" else min(entered, row.captured_at)
         for row in kept
     )
     return (
@@ -700,12 +716,50 @@ def _props_at(
     if as_of - run_at > gap:
         return PropsRead("archive_gap", run_at, [], [])
     rows = latest_prop_rows(session, provider_name, player_id, market, as_of, settings)
-    if prune_cutoff is None:
-        return PropsRead("captured", run_at, rows, [])
-    withheld, named = _pruned_prop_events(
-        session, provider_name, player_id, market, as_of, settings, prune_cutoff, run_at
+    withheld: set[str] = set()
+    named: list[str] = []
+    kept: set[str] = set()
+    if prune_cutoff is not None:
+        withheld, named, kept = _pruned_prop_events(
+            session, provider_name, player_id, market, as_of, settings, prune_cutoff, run_at
+        )
+    rows = [r for r in rows if r.event_id not in withheld]
+    beside = _held_at(session, provider_name, run_at, {r.event_id for r in rows} - kept)
+    return PropsRead(
+        "captured",
+        run_at,
+        [r for r in rows if r.event_id in kept or r.event_id in beside],
+        named,
     )
-    return PropsRead("captured", run_at, [r for r in rows if r.event_id not in withheld], named)
+
+
+def _held_at(
+    session: Session, provider_name: str, run_at: datetime, event_ids: set[str]
+) -> set[str]:
+    """Of these games, those with an event row captured at ``run_at``.
+
+    The props capture at ``run_at`` held exactly the games of the odds capture of its
+    pass (``capture.capture_props``), so a game without an event row of that time was not
+    in scope then and had no open offer: any open row of it found in the look-back is
+    older than the capture and no longer the answer. The capture tombstones such rows
+    at the first props capture after the game left, however long capture was down
+    (``capture._recent_prop_events``); this rule does not depend on that, nor on the
+    look-back the capture ran with (review round 6: after
+    ``ODDVEX_SNAPSHOT_HORIZON_HOURS`` was raised, a game dropped during a long
+    interruption was served with its old offers as open). Not used for a game served
+    from its kept closing rows: the prune has removed its event row of that time."""
+    if not event_ids:
+        return set()
+    e = ArchivedEvent
+    return set(
+        session.scalars(
+            select(e.event_id).where(
+                e.provider == provider_name,
+                e.event_id.in_(sorted(event_ids)),
+                e.captured_at == run_at,
+            )
+        )
+    )
 
 
 def event_from(snapshot: ArchivedEvent) -> Event:

@@ -176,10 +176,23 @@ code: `setenv` cannot change it, and a line added to `/opt/oddvex/.env` by any o
 containers. That is the case for all of the snapshot archive's settings (`ODDVEX_SNAPSHOT_*`). To change one on the preview, add it to the
 `&api-env` block of `compose.yaml` (the API, the worker and the migration container share that block), commit, and
 send `ACTION=deploy` with that commit. Two of them an operator may need are named under "Limits of this setup":
-`ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS` and `ODDVEX_SNAPSHOT_MAX_DISK_BYTES`. The API checks the archive's settings
-when it starts, whether the `snapshot_archive` flag is on or off, and does not start with a combination that cannot
-work (a keep period no longer than the props look-back); a deploy with such a value fails its health check and puts
-the previous release back (step 8 of "What a deploy does").
+`ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS` and `ODDVEX_SNAPSHOT_MAX_DISK_BYTES`. Two kinds of wrong value behave
+differently:
+
+- A value outside a setting's own range (for example `ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS` above 3600) is
+  refused by every container that reads the settings, the migration container first, so the deploy stops at the
+  migration step and no container is replaced: the running release keeps serving.
+- A combination of archive settings that cannot work together (a keep period, `ODDVEX_SNAPSHOT_KEEP_DAYS` or the
+  retention days when larger, no longer than the props look-back, which is 48 hours with the default horizon; for
+  example keep and retention both at 2 days) does not stop the API. It starts, logs
+  `snapshot_archive_settings_refused` once, and treats the archive as switched off whatever the flag: the archive
+  routes answer `404 feature_disabled` as with the flag off, `GET /v1/flags` says `snapshot_archive: false`, the
+  worker's capture script exits with status 2 and writes nothing (the worker log says `capture_snapshots failed`
+  every two minutes), and the rest of the API serves as usual, so the deploy's health check passes.
+  `GET /v1/admin/archive/stats` names the problem in `settings_problem`. Correct the value with another commit
+  and deploy. (Until round 7 the API refused to start with such a value; review round 6 found why that was worse. Once a release with P0.1 is live,
+  the previous release that a failed deploy puts back is started with the same `compose.yaml` and would refuse it
+  too, so the whole API stayed down until a corrected commit was deployed.)
 
 ## The first administrator
 
@@ -250,7 +263,8 @@ the list holds an address: deploy a commit that has it, or empty the list first.
   drops. A deploy does not cut a rebuild short: replacing the worker kills the script, the database server
   finishes the rebuild on its own, and the next pass captures beside it. A pass that rebuilds delays that turn's
   alert evaluation and pick grading by its length. Turning the flag off stops the growth, the prune and the
-  rebuilds; the rows stay.
+  rebuilds; the rows stay. So does an odds feed that fails on every turn: a failed capture ends its pass before
+  the prune, so nothing is pruned and rows outlive their 7 and 400 days until the feed works again.
   - **What an operator can see, and the check to make.** No action runs a script in the worker, so nothing here
     can be run by hand on the server: not `scripts/capture_snapshots.py --reclaim`, and not a query on the
     database. The two windows are the worker container's log, where the Docker Manager shows container logs
@@ -261,17 +275,32 @@ the list holds an address: deploy a commit that has it, or empty the list first.
     `bytes_freed`, and for each index whose rebuild failed its name and the class of the error
     (`failed_indexes`, for example `{"uq_odds_snapshots_key": "QueryCanceled"}`). The statistics show the latest
     run of each kind only, not a history, and no flag for "full" or "over the ceiling" (compare `disk_bytes` with
-    `max_disk_bytes`, and look for a latest odds run with status `skipped_full`).
+    `max_disk_bytes`, and look for a latest odds run with status `skipped_full`). A failed rebuild does not stay
+    the latest `reclaim` run for long: when it left something behind (its session was ended, `AdminShutdown`, or
+    it waited for a dump, `LockNotAvailable`), the next pass, two minutes later, drops that and records
+    `status: ok` with `indexes_rebuilt` 0 and `indexes_dropped` 1 or more, which replaces it in `last_runs`. Such
+    an entry means the rebuild before it did not finish. The failed run itself stays in `last_failed_reclaim` (the
+    latest `reclaim` run that failed, whenever it was), so read both. `settings_problem`, when it is not null,
+    says why the archive is switched off (see "Settings").
   - **The index rebuild has never run on PostgreSQL 17**, which this server runs: it was built and measured on 16,
     the two manuals describe it in the same words, and the CI job "Snapshot archive on PostgreSQL 17" runs the
     archive tests on 17 from the pull request on. Until that job has passed, 17 is covered by the manuals only.
-    The first real rebuild here happens by itself, after the first prune that deletes rows: a little over 7 days
-    after the flag is turned on (a rebuild is only started for an index that has grown past 1.3 times what its
-    rows need, which cannot be before then). The check: on day 8, read the `reclaim` entry of the statistics. It
-    should say `status: ok` and `indexes_rebuilt` above 0; `finished_at` less `captured_at` is how long the pass
-    took, its capture and prune included. No `reclaim` entry at all by day 9 means nothing was rebuilt: compare `disk_bytes` with `approx_bytes`
-    (the files should be within 1.25 times the largest counted size so far). A `failed` entry names the index
-    and the error class:
+    The first real rebuild here happens by itself. The first prune that deletes rows comes a little over 7 days
+    after the flag is turned on; the first rebuild comes two to three days after that, about day 10 on the
+    synthetic schedule, once an index has passed 1.3 times what its rows need (an index reaches that only after
+    about 1.3 times the retention's worth of rows has been written into it). Review round 6 measured it on
+    PostgreSQL 16 at the production settings, vacuumed as a server with the default settings does: the first
+    deleting prune on day 7.12, the first reclaim run on day 9.75 (two indexes rebuilt, 84.5 MB freed), more on
+    days 9.88, 9.92 and 10.00; the files were 1.049 times the counted size on day 8, 1.136 on day 9 and 1.215 just
+    before the first rebuild, and 1.03 after it. The day depends on the schedule: a busier one gets there sooner.
+    The check: from day 10, read the `reclaim` entry of the statistics, and keep reading it daily until one
+    appears. Before it, no `reclaim` entry and `disk_bytes` rising to about 1.2 times `approx_bytes` are normal.
+    The first entry should say `status: ok` and `indexes_rebuilt` above 0; its `finished_at` less its
+    `captured_at` is how long the index check and the rebuilds took (a reclaim run's `captured_at` is taken when
+    the reclaim starts, after the capture and the prune of its pass), which is the figure to hold against the
+    120 s limit of one rebuild. No `reclaim` entry by day 12 while `disk_bytes` is above about 1.25 times
+    `approx_bytes` means rebuilds are not running. A `failed` entry, in `last_runs` or in `last_failed_reclaim`,
+    names the index and the error class:
     - `QueryCanceled`: the rebuild took longer than the limit. Raise `ODDVEX_SNAPSHOT_RECLAIM_TIMEOUT_SECONDS`
       (at most 3600) as described under "Settings": a commit to `compose.yaml` and a deploy;
     - `LockNotAvailable`: it waited for an older transaction (a dump). It clears by itself;

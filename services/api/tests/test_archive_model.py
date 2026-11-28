@@ -17,6 +17,11 @@ three times, each stay more than three look-backs after the one before: once the
 has reduced the third stay nothing of the second is left, and the props read has to know
 from the game's kept first and last captures that a time in the second stay is inside it
 (review round 5 found the read answering ``captured`` there without the game's offers).
+A third kind (``CHANGES_SEEDS``, ``Scenario.run_changes``) changes the archive settings
+inside the scenario, as a deploy does: the capture horizon is raised after an interruption
+longer than the old props look-back during which a game left the feed (review round 6
+found the props read then serving the game's old offers as open), and the retention, the
+odds gap limit and the three intervals are changed later.
 
 Beside the archive the scenario keeps a **truth log** that is never pruned: at every
 capture pass, a frozen copy of what the provider showed (:class:`Shot`).
@@ -54,7 +59,7 @@ import os
 import random
 from bisect import bisect_right
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime, timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -78,11 +83,10 @@ from oddvex_api.db import (
     new_id,
 )
 from oddvex_api.flags import service as flags
-from oddvex_api.providers import Event, OddsOutcome, OddsSnapshot, Player, PropOffer, Score
+from oddvex_api.providers import Event, OddsSnapshot, PropOffer
 from oddvex_api.schemas import price_out
 
-from .archive_support import ArchiveEnv, archive_env
-from .fakes import ControlledProvider
+from .archive_support import MARKETS, SPREADS, START, TOTALS, ArchiveEnv, World, archive_env
 
 __all__ = ["archive_env"]
 
@@ -119,14 +123,19 @@ STAY_SEEDS = (
     if SCENARIOS or "ODDVEX_ARCHIVE_MODEL_SEED" in os.environ
     else DEFAULT_STAY_SEEDS
 )
+#: The default scenarios in which settings change (``Scenario.run_changes``). All three
+#: diverge on the round-6 code (the capture's tombstone window counted from its own time,
+#: and no event-row rule in the read), at the first props read after the horizon is raised;
+#: of seeds 1 to 40, 39 do (all but 29).
+DEFAULT_CHANGES_SEEDS = (1, 2, 3)
+CHANGES_SEEDS = (
+    tuple(range(FIRST_SEED, FIRST_SEED + SCENARIOS))
+    if SCENARIOS or "ODDVEX_ARCHIVE_MODEL_SEED" in os.environ
+    else DEFAULT_CHANGES_SEEDS
+)
 
-START = datetime(2026, 3, 14, 12, 0, tzinfo=UTC)
 US = timedelta(microseconds=1)
 TURN = timedelta(seconds=120)  # the worker loop
-MARKETS = ("moneyline", "spread", "total")
-PRICES = (-180, -160, -150, -140, -130, -125, -120, -115, -110, -105, 100, 105, 110, 120, 130, 150)
-SPREADS = (-1.5, -2.5, 1.5)
-TOTALS = (5.5, 6.0, 6.5)
 #: Each user's books (provider sportsbook keys). The third holds none.
 USER_BOOKS: tuple[tuple[str, ...], ...] = (
     ("northline", "summit"),
@@ -162,250 +171,6 @@ class Dropped(ConnectionError):
     """The prune's connection drops: an error the pass catches and records."""
 
 
-# ------------------------------------------------------------------ the world
-class World(ControlledProvider):
-    """A fictional schedule the scenario controls completely. Teams, players and
-    sportsbooks are the synthetic provider's; games, quotes and prop offers are the
-    scenario's own."""
-
-    def __init__(self, rng: random.Random) -> None:
-        super().__init__(now=START)
-        self.rng = rng
-        self.book_ids = [book.id for book in super().list_sportsbooks()]
-        teams = [team.id for team in super().list_teams("nba")][:4]
-        self.teams = teams
-        #: Three players; the first one's team plays two games inside the window.
-        self.roster: list[Player] = [
-            ControlledProvider.list_players(self, team_id=team)[0] for team in teams[:3]
-        ]
-        self.games: dict[str, Event] = {}
-        self.hidden: set[str] = set()
-        self.quotes: dict[tuple[str, str], dict[str, OddsSnapshot]] = {}
-        self.offers: dict[str, dict[tuple[str, str, str], PropOffer]] = {
-            player.id: {} for player in self.roster
-        }
-        #: Kinds whose provider calls fail on the next pass: "odds", "props".
-        self.broken: set[str] = set()
-        self.serial = 0
-
-    # ---------------------------------------------------------- the provider
-    def list_events(
-        self, league: str | None = None, status: str | None = None, on_date: date | None = None
-    ) -> list[Event]:
-        return [
-            event
-            for event in self.games.values()
-            if event.id not in self.hidden
-            and (league is None or event.league == league)
-            and (status is None or event.status == status)
-            and (on_date is None or event.start_time.date() == on_date)
-        ]
-
-    def get_event(self, event_id: str) -> Event | None:
-        return None if event_id in self.hidden else self.games.get(event_id)
-
-    def get_odds(self, event_id: str, market: str) -> list[OddsSnapshot]:
-        if "odds" in self.broken:
-            raise ConnectionError("feed dropped")
-        return self.shown_quotes(event_id, market)
-
-    def shown_quotes(self, event_id: str, market: str) -> list[OddsSnapshot]:
-        """In the provider's sportsbook order, as the synthetic provider lists them."""
-        books = self.quotes.get((event_id, market), {})
-        return [
-            books[book].model_copy(update={"fetched_at": self.current})
-            for book in self.book_ids
-            if book in books
-        ]
-
-    def list_players(
-        self, league: str | None = None, team_id: str | None = None, query: str | None = None
-    ) -> list[Player]:
-        return [
-            player
-            for player in self.roster
-            if (league is None or player.league == league)
-            and (team_id is None or player.team_id == team_id)
-        ]
-
-    def get_prop_offers(self, player_id: str, market: str | None = None) -> list[PropOffer]:
-        if "props" in self.broken:
-            raise ConnectionError("feed dropped")
-        return self.shown_offers(player_id, market)
-
-    def shown_offers(self, player_id: str, market: str | None = None) -> list[PropOffer]:
-        offers = self.offers.get(player_id, {})
-        order = {book: i for i, book in enumerate(self.book_ids)}
-        return [
-            offers[key].model_copy(update={"fetched_at": self.current})
-            for key in sorted(offers, key=lambda k: (k[0], k[1], order[k[2]]))
-            if market is None or key[1] == market
-        ]
-
-    # ------------------------------------------------------------- building
-    def add_game(self, home: str, away: str, start: datetime) -> str:
-        self.serial += 1
-        event_id = f"model_game_{self.serial}"
-        self.games[event_id] = Event(
-            provider="test",
-            provider_id=event_id,
-            fetched_at=self.current,
-            id=event_id,
-            league="nba",
-            home_team_id=home,
-            away_team_id=away,
-            start_time=start,
-            status="upcoming",
-            markets=list(MARKETS),
-        )
-        for market in MARKETS:
-            self.quotes[(event_id, market)] = {}
-            for book in self.rng.sample(self.book_ids, self.rng.randint(3, 5)):
-                self.set_quote(event_id, market, book)
-        for player in self.roster:
-            if player.team_id in (home, away):
-                for market in player.prop_markets[:2]:
-                    for book in self.rng.sample(self.book_ids, 2):
-                        self.set_offer(player.id, event_id, market, book)
-        return event_id
-
-    def set_quote(self, event_id: str, market: str, book: str, status: str = "open") -> None:
-        rng = self.rng
-        outcomes: list[tuple[str, float | None, int]]
-        if market == "moneyline":
-            outcomes = [("home", None, rng.choice(PRICES)), ("away", None, rng.choice(PRICES))]
-        elif market == "spread":
-            line = rng.choice(SPREADS)
-            outcomes = [("home", line, rng.choice(PRICES)), ("away", -line, rng.choice(PRICES))]
-        else:
-            line = rng.choice(TOTALS)
-            outcomes = [("over", line, rng.choice(PRICES)), ("under", line, rng.choice(PRICES))]
-        self.quotes[(event_id, market)][book] = OddsSnapshot(
-            provider="test",
-            provider_id=f"{event_id}:{market}:{book}",
-            fetched_at=self.current,
-            event_id=event_id,
-            market=market,
-            sportsbook_id=book,
-            status=status,  # type: ignore[arg-type]
-            last_updated=self.current - timedelta(seconds=rng.randint(5, 40)),
-            outcomes=[
-                OddsOutcome(key=key, name=key.title(), line=line, price_american=price)
-                for key, line, price in outcomes
-            ],
-        )
-
-    def set_offer(self, player_id: str, event_id: str, market: str, book: str) -> None:
-        rng = self.rng
-        self.offers[player_id][(event_id, market, book)] = PropOffer(
-            provider="test",
-            provider_id=f"{player_id}:{event_id}:{market}:{book}",
-            fetched_at=self.current,
-            player_id=player_id,
-            event_id=event_id,
-            market=market,
-            sportsbook_id=book,
-            status=rng.choice(("open", "open", "open", "suspended")),  # type: ignore[arg-type]
-            last_updated=self.current - timedelta(seconds=rng.randint(5, 40)),
-            line=rng.choice((18.5, 19.5, 20.5, 21.5)),
-            over_american=rng.choice(PRICES),
-            under_american=rng.choice(PRICES),
-        )
-
-    # ------------------------------------------------------------- changing
-    def mutate(self) -> None:
-        """A few random changes: what a provider's feed does between two passes."""
-        rng = self.rng
-        now = self.current
-        for event_id, event in list(self.games.items()):
-            roll = rng.random()
-            if event.status == "upcoming":
-                if now >= event.start_time and roll < 0.5:
-                    self.games[event_id] = event.model_copy(
-                        update={
-                            "status": "live",
-                            "score": Score(home=0, away=0),
-                            "score_updated_at": now,
-                            "period_text": "Q1",
-                        }
-                    )
-                elif roll < 0.03:  # delayed: still inside the window
-                    later = event.start_time + timedelta(hours=rng.randint(1, 3))
-                    self.games[event_id] = event.model_copy(update={"start_time": later})
-                elif roll < 0.045:  # moved: out of the window, back in two days
-                    later = event.start_time + timedelta(days=2)
-                    self.games[event_id] = event.model_copy(update={"start_time": later})
-            elif event.status == "live":
-                if roll < 0.15 and event.score is not None:
-                    self.games[event_id] = event.model_copy(
-                        update={
-                            "score": Score(home=event.score.home + 2, away=event.score.away),
-                            "score_updated_at": now,
-                        }
-                    )
-                elif roll < 0.25:
-                    self.games[event_id] = event.model_copy(
-                        update={"status": "final", "period_text": "Final", "score_updated_at": None}
-                    )
-            if rng.random() < 0.03:  # the provider forgets the game for a while
-                self.hidden ^= {event_id}
-        open_games = [e.id for e in self.games.values() if e.status != "final"]
-        # Most books refresh a quote without moving it (a new ``last_updated``); the rest
-        # leave it as it is, for minutes or for days, until it is stale.
-        for event_id in open_games:
-            for market in MARKETS:
-                for book, snap in list(self.quotes[(event_id, market)].items()):
-                    if rng.random() < 0.3:
-                        self.quotes[(event_id, market)][book] = snap.model_copy(
-                            update={"last_updated": now - timedelta(seconds=rng.randint(5, 40))}
-                        )
-        for _ in range(rng.randint(0, 3)):
-            if not open_games:
-                break
-            event_id = rng.choice(open_games)
-            market = rng.choice(MARKETS)
-            books = self.quotes[(event_id, market)]
-            roll = rng.random()
-            if roll < 0.55:  # a book reprices, or first quotes, or comes back
-                self.set_quote(event_id, market, rng.choice(self.book_ids))
-            elif roll < 0.75 and books:  # a book stops quoting
-                del books[rng.choice(sorted(books))]
-            elif roll < 0.9 and books:  # a book suspends
-                self.set_quote(event_id, market, rng.choice(sorted(books)), status="suspended")
-            # else: nothing changes; the quote ages
-        for player in self.roster:
-            offers = self.offers[player.id]
-            roll = rng.random()
-            games = [
-                e.id
-                for e in self.games.values()
-                if e.status != "final" and player.team_id in (e.home_team_id, e.away_team_id)
-            ]
-            if roll < 0.25 and games:
-                self.set_offer(
-                    player.id,
-                    rng.choice(games),
-                    rng.choice(player.prop_markets[:2]),
-                    rng.choice(self.book_ids),
-                )
-            elif roll < 0.35 and offers:
-                del offers[rng.choice(sorted(offers))]
-
-    def freeze(self, settings: Settings) -> Shot:
-        return Shot(
-            at=self.current,
-            games={e.id: e for e in self.list_events()},
-            quotes={
-                (event_id, market): self.shown_quotes(event_id, market)
-                for (event_id, market) in self.quotes
-            },
-            offers={player.id: self.shown_offers(player.id) for player in self.roster},
-            stale_pregame=settings.stale_pregame_seconds,
-            stale_live=settings.stale_live_seconds,
-            horizon=timedelta(hours=settings.snapshot_horizon_hours),
-        )
-
-
 # ------------------------------------------------------------- the truth log
 @dataclass(frozen=True)
 class Shot:
@@ -434,6 +199,22 @@ class Shot:
         ):
             return event
         return None
+
+
+def freeze(world: World, settings: Settings) -> Shot:
+    """What the world shows now, frozen for the truth log."""
+    return Shot(
+        at=world.current,
+        games={e.id: e for e in world.list_events()},
+        quotes={
+            (event_id, market): world.shown_quotes(event_id, market)
+            for (event_id, market) in world.quotes
+        },
+        offers={player.id: world.shown_offers(player.id) for player in world.roster},
+        stale_pregame=settings.stale_pregame_seconds,
+        stale_live=settings.stale_live_seconds,
+        horizon=timedelta(hours=settings.snapshot_horizon_hours),
+    )
 
 
 class Frozen:
@@ -565,11 +346,17 @@ class StoredBet:
 
 
 class Scenario:
-    def __init__(self, seed: int, env: ArchiveEnv, *, stays: bool = False) -> None:
+    def __init__(
+        self, seed: int, env: ArchiveEnv, *, stays: bool = False, changes: bool = False
+    ) -> None:
         self.seed = seed
         #: The second kind of scenario: one game listed three times (``run_stays``).
         self.stays = stays
-        self.rng = random.Random(f"stays of {seed}" if stays else seed)
+        #: The third kind: archive settings changed inside the scenario (``run_changes``).
+        self.changes = changes
+        self.rng = random.Random(
+            f"stays of {seed}" if stays else f"changes of {seed}" if changes else seed
+        )
         rng = self.rng
         self.env = env
         #: A second stream, for everything about cutting prunes short: the first one's
@@ -590,9 +377,16 @@ class Scenario:
             # of nine days: longer than five look-backs plus the retention, and longer
             # than the scenario, so the game's first capture is never swept.
             horizon_hours, keep_days = 12, 9
+        retention_days = 1
+        if changes:
+            # The shortest look-back to start with (the horizon is raised later), a
+            # retention longer than the interruption plus the game's stay, so the game is
+            # not reduced when capture comes back, and a keep period longer than the
+            # longest look-back the scenario sets (72 hours).
+            horizon_hours, keep_days, retention_days = 12, 5, rng.choice((2, 3))
         self.base = env.settings.model_copy(
             update={
-                "snapshot_retention_days": 1,
+                "snapshot_retention_days": retention_days,
                 "snapshot_keep_days": keep_days,
                 "snapshot_props_interval_seconds": props_interval,
                 "snapshot_horizon_hours": horizon_hours,
@@ -615,6 +409,10 @@ class Scenario:
         #: answered about the game after the last prune ("exact" or "named").
         self.stay_captures: list[list[datetime]] = []
         self.stay_answers: list[set[str]] = []
+        #: ``run_changes``: the game's open offers the last props capture before the
+        #: interruption stored, and the settings changes made, in order.
+        self.left_open = 0
+        self.changed: list[str] = []
         with env.session_factory() as db:
             for i in range(len(USER_BOOKS)):
                 user = User(
@@ -649,7 +447,7 @@ class Scenario:
         )
 
     def fail(self, where: str, as_of: datetime, message: str) -> Divergence:
-        kind = "stays seed" if self.stays else "seed"
+        kind = "stays seed" if self.stays else "changes seed" if self.changes else "seed"
         return Divergence(
             f"{kind} {self.seed}, step {self.step}, now {self.now.isoformat()}, "
             f"{where} as of {as_of.isoformat()}: {message}"
@@ -748,7 +546,7 @@ class Scenario:
             for _ in range(150):
                 if with_the_game():
                     break
-                if world.freeze(self.settings).in_scope(game) is None:
+                if freeze(world, self.settings).in_scope(game) is None:
                     list_again()  # the feed had hidden, moved or finished it
                 if not any(key[0] == game for key in world.offers[player.id]):
                     world.set_offer(player.id, game, player.prop_markets[0], world.book_ids[0])
@@ -798,6 +596,128 @@ class Scenario:
                     self.check_odds(game, self.rng.choice(MARKETS), as_of)
         return said
 
+    def run_changes(self) -> None:
+        """Archive settings change inside the scenario, as an operator changes them with a
+        commit and a deploy. Around it the feed, the passes, the bets and the cut-short
+        prunes go on as in ``run``.
+
+        1. Capture runs with the 12-hour horizon (the shortest props look-back) until a
+           props capture has stored open offers of the first player's game.
+        2. Right after it the game leaves the feed while capture is down for longer than
+           the props look-back.
+        3. Capture comes back; after a few passes the horizon is raised to 36 or 60
+           hours (a look-back of 48 or 72 hours, which reaches the game's open rows of
+           before the interruption), and every player's props are asked at the props
+           captures since capture came back (review round 6: the props read served the
+           dropped game's old offers as open there).
+        4. The retention is lowered to one day, then raised again, with passes until a
+           prune has started under each; the odds gap limit and the odds, props and prune
+           intervals are changed with it. Every read path is asked again after each.
+        5. Capture is down once more, past the new retention, and comes back."""
+        rng = self.rng
+        world = self.world
+        teams = world.teams
+        player = world.roster[0]
+        game = world.add_game(teams[0], teams[1], self.now + timedelta(hours=rng.randint(2, 4)))
+        world.add_game(teams[0], teams[2], self.now + timedelta(hours=rng.randint(6, 11)))
+
+        def open_offers_stored() -> int:
+            shot = self.truth.props[-1] if self.truth.props else None
+            if shot is None or shot.in_scope(game) is None:
+                return 0
+            return sum(
+                offer.event_id == game and offer.status != "unavailable"
+                for offer in shot.offers[player.id]
+            )
+
+        for _ in range(rng.randint(6, 12)):
+            self.turn()
+        for _ in range(200):
+            if open_offers_stored() and self.truth.props[-1].at == self.now:
+                break
+            if freeze(world, self.settings).in_scope(game) is None:
+                # The feed hid, moved or finished it: listed again, a few hours on.
+                world.hidden.discard(game)
+                world.games[game] = world.games[game].model_copy(
+                    update={
+                        "start_time": self.now + timedelta(hours=rng.randint(2, 4)),
+                        "status": "upcoming",
+                        "score": None,
+                        "score_updated_at": None,
+                        "period_text": None,
+                    }
+                )
+            if not any(key[0] == game for key in world.offers[player.id]):
+                world.set_offer(player.id, game, player.prop_markets[0], world.book_ids[0])
+            self.turn()
+        self.left_open = open_offers_stored()
+        world.hidden.add(game)
+        world.current = self.now + self.reach + timedelta(hours=rng.randint(1, 6))
+        back = self.now
+        for _ in range(200):
+            self.turn()
+            if self.truth.props and self.truth.props[-1].at > back:
+                break
+        for _ in range(rng.randint(2, 6)):
+            self.turn()
+        horizon = rng.choice((36, 60))
+        self.change({"snapshot_horizon_hours": horizon})
+        self.ask_since(back, game)
+        for _ in range(rng.randint(3, 8)):
+            self.turn()
+        self.sweep()
+        for retention in (1, rng.choice((2, 3))):
+            self.change(
+                {
+                    "snapshot_retention_days": retention,
+                    "snapshot_max_gap_seconds": rng.choice((840, 840, 1500)),
+                    "snapshot_odds_interval_seconds": rng.choice((360, 360, 600)),
+                    "snapshot_props_interval_seconds": rng.choice((360, 720, 3600)),
+                    "snapshot_prune_interval_seconds": rng.choice((3600, 1800)),
+                }
+            )
+            began = self.now
+            for _ in range(90):
+                self.turn()
+                if self.prune_since(began):
+                    break
+            self.sweep()
+            self.ask_since(back, game)
+        world.current = self.now + timedelta(days=self.base.snapshot_retention_days, hours=2)
+        for _ in range(rng.randint(3, 6)):
+            self.turn()
+        self.sweep(last=True)
+        self.ask_since(back, game)
+
+    def change(self, update: dict[str, Any]) -> None:
+        """A deploy with new archive settings: the settings check accepts them."""
+        self.base = self.base.model_copy(update=update)
+        self.settings = self.base
+        assert self.base.snapshot_settings_problem() is None, update
+        self.changed.append(", ".join(f"{key}={value}" for key, value in update.items()))
+
+    def prune_since(self, moment: datetime) -> bool:
+        with self.env.session_factory() as db:
+            return (
+                db.scalar(
+                    select(SnapshotRun.id)
+                    .where(SnapshotRun.kind == "prune", SnapshotRun.captured_at > moment)
+                    .limit(1)
+                )
+                is not None
+            )
+
+    def ask_since(self, back: datetime, game: str) -> None:
+        """Every player's props at the first three and the last props captures since
+        ``back`` (the capture itself, a minute and 400 s after it), and the game's odds."""
+        shots = [shot.at for shot in self.truth.props if shot.at >= back]
+        for at in shots[:3] + shots[-1:]:
+            for seconds in (0, 60, 400):
+                as_of = min(at + timedelta(seconds=seconds), self.now)
+                for player in self.world.roster:
+                    self.check_props(player.id, as_of)
+                self.check_odds(game, self.rng.choice(MARKETS), as_of)
+
     def turn(self) -> None:
         """One turn of the worker loop: the feed moves, sometimes something else happens,
         then the capture script runs (or is missed)."""
@@ -838,7 +758,7 @@ class Scenario:
 
     def capture(self) -> None:
         env, world = self.env, self.world
-        shot = world.freeze(self.settings)
+        shot = freeze(world, self.settings)
         # Now and then the pass's prune, if one is due, is cut short after some of its
         # deletes: by an error the pass records, or by the worker being killed.
         cut_after = self.cuts.randint(0, 14) if self.cuts.random() < 0.4 else None
@@ -1495,6 +1415,24 @@ def _without_gone_books(odds: dict[str, Any]) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------- the tests
+@pytest.mark.parametrize("seed", CHANGES_SEEDS)
+def test_settings_changed_inside_a_scenario_agree_with_the_reference_model(
+    archive_env: ArchiveEnv, seed: int
+) -> None:
+    scenario = Scenario(seed, archive_env, changes=True)
+    scenario.run_changes()
+    print(
+        f"changes seed {seed}: open offers of the game left at the interruption "
+        f"{scenario.left_open}, changes {scenario.changed}, prunes cut short "
+        f"{scenario.cut_short}, checks {scenario.checks}"
+    )
+    # The scenario reached its class: the game had open offers stored when capture went
+    # down, the horizon was raised and the retention lowered and raised after it.
+    assert scenario.left_open > 0
+    assert len(scenario.changed) == 3 and "snapshot_horizon_hours" in scenario.changed[0]
+    assert scenario.checks["captured"] > 20 and scenario.checks["refused"] > 5, scenario.checks
+
+
 @pytest.mark.parametrize("seed", STAY_SEEDS)
 def test_a_game_listed_three_times_agrees_with_the_reference_model(
     archive_env: ArchiveEnv, seed: int

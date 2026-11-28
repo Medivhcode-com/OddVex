@@ -10,14 +10,18 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from oddvex_api import main as main_module
 from oddvex_api.archive import view as view_module
 from oddvex_api.archive.capture import capture_pass, new_run
+from oddvex_api.archive.service import archive_stats
 
 from .archive_support import (
     ARCHIVE_SETTINGS,
     PREGAME,
     T0,
+    ArchiveEnv,
     capture_schedule_on,
+    capture_script,
     enable_archive,
 )
 from .conftest import (
@@ -332,7 +336,8 @@ def test_admin_stats_name_what_failed(
         }
         db.add_all([failed, reclaim])
         db.commit()
-    stats = client.get("/v1/admin/archive/stats", headers=admin_headers(client))
+    admin = admin_headers(client)
+    stats = client.get("/v1/admin/archive/stats", headers=admin)
     assert stats.status_code == 200, stats.text
     runs = {run["kind"]: run for run in stats.json()["last_runs"]}
     assert (runs["odds"]["status"], runs["odds"]["error"]) == ("failed", "ConnectionError")
@@ -341,3 +346,103 @@ def test_admin_stats_name_what_failed(
     assert runs["reclaim"]["failed_indexes"] == {"uq_odds_snapshots_key": "QueryCanceled"}
     assert (runs["reclaim"]["indexes_failed"], runs["reclaim"]["indexes_rebuilt"]) == (1, 1)
     assert runs["props"]["error"] is None  # the latest props run did not fail
+    assert stats.json()["last_failed_reclaim"]["failed_indexes"] == {
+        "uq_odds_snapshots_key": "QueryCanceled"
+    }
+    assert stats.json()["settings_problem"] is None
+    # Review round 6: the next pass drops what the failed rebuild left and records "ok, 0
+    # rebuilt, 1 dropped", which replaces it as the latest reclaim run; the failed one
+    # stays visible on its own.
+    with app.state.session_factory() as db:
+        cleaned = new_run(provider, settings, "reclaim", provider.now() + timedelta(seconds=120))
+        cleaned.detail = {
+            "rebuilt": {},
+            "dropped": {"uq_odds_snapshots_key_ccnew": 250_000_000},
+            "failed": {},
+            "skipped": [],
+            "freed_bytes": 250_000_000,
+            "over_ceiling": False,
+        }
+        db.add(cleaned)
+        db.commit()
+    later = client.get("/v1/admin/archive/stats", headers=admin).json()
+    latest = {run["kind"]: run for run in later["last_runs"]}["reclaim"]
+    assert (latest["status"], latest["indexes_rebuilt"], latest["indexes_dropped"]) == ("ok", 0, 1)
+    assert later["last_failed_reclaim"]["status"] == "failed"
+    failed_before = later["last_failed_reclaim"]["failed_indexes"]
+    assert failed_before == {"uq_odds_snapshots_key": "QueryCanceled"}
+
+
+def test_archive_settings_that_cannot_work_together_switch_off_the_archive_not_the_api(
+    make_app: AppFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review round 6: a deploy carrying such settings took the whole preview down, the
+    previous release included, because both are started with the same compose file. Now
+    the application starts, logs the problem once, names it in the admin statistics and
+    treats the archive as switched off: every archive route answers as with the flag off,
+    nothing is captured, and the rest of the API serves as usual. Keep and retention of
+    two days are no longer than the 48-hour props look-back."""
+    logged: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        main_module.logger, "error", lambda message, extra: logged.append((message, extra))
+    )
+    provider = ControlledProvider()
+    app = make_app(
+        provider=provider,
+        admin_emails=ADMIN_EMAIL,
+        snapshot_keep_days=2,
+        snapshot_retention_days=2,
+        **ARCHIVE_SETTINGS,
+    )
+    assert len(logged) == 1 and logged[0][0].startswith("snapshot_archive_settings_refused")
+    assert "ODDVEX_SNAPSHOT_KEEP_DAYS" in logged[0][1]["problem"]
+    with TestClient(app) as client:
+        assert client.get("/health").status_code == 200  # the deploy's health check
+        enable_archive(app.state.session_factory)  # the stored flag says on
+        assert client.get("/v1/flags").json()["flags"]["snapshot_archive"] is False
+        report = capture_pass(app.state.engine, provider, app.state.settings, force=True)
+        assert report.enabled is False and report.odds is None and report.prune is None
+        ada = auth_headers(client, "ada@example.test")
+        # Another route: the bet tracker records a bet as usual.
+        bet_id = place(client, ada, bet_body("Summit"))
+        assert client.get(f"/v1/bets/{bet_id}", headers=ada).status_code == 200
+        assert client.get("/v1/events", headers=ada).status_code == 200
+        as_of = {"as_of": (T0 + timedelta(seconds=100)).isoformat()}
+        paths = [
+            (f"/v1/archive/events/{PREGAME}/odds", {**as_of, "market": "moneyline"}),
+            (f"/v1/archive/players/{provider.list_players()[0].id}/props", as_of),
+            (f"/v1/archive/events/{PREGAME}/status", as_of),
+            (f"/v1/bets/{bet_id}/placement-prices", {}),
+        ]
+        # As with the flag off: 404 feature_disabled, signed in or not.
+        for path, params in paths:
+            for extra in ({}, ada):
+                response = client.get(path, params=params, headers=extra)
+                assert response.status_code == 404, path
+                assert response.json()["error"] == {
+                    "code": "feature_disabled",
+                    "message": "This feature is not available",
+                    "details": {"flag": "snapshot_archive"},
+                }, path
+        stats = client.get("/v1/admin/archive/stats", headers=admin_headers(client))
+        assert stats.status_code == 200, stats.text
+        body = stats.json()
+        assert body["enabled"] is False
+        assert "ODDVEX_SNAPSHOT_KEEP_DAYS" in body["settings_problem"]
+        assert body["rows"] == {"odds": 0, "props": 0, "events": 0, "status": 0, "runs": 0}
+        env = ArchiveEnv(app.state.settings, app.state.engine, app.state.session_factory, provider)
+        script = capture_script(
+            env,
+            "--force",
+            extra={"ODDVEX_SNAPSHOT_KEEP_DAYS": "2", "ODDVEX_SNAPSHOT_RETENTION_DAYS": "2"},
+        )
+        assert script.returncode == 2 and "ODDVEX_SNAPSHOT_KEEP_DAYS" in script.stderr
+        listed = capture_script(
+            env,
+            "--stats",
+            extra={"ODDVEX_SNAPSHOT_KEEP_DAYS": "2", "ODDVEX_SNAPSHOT_RETENTION_DAYS": "2"},
+        )
+        assert listed.returncode == 0 and "Snapshot archive off" in listed.stdout
+        assert "settings cannot work together" in listed.stdout
+        with app.state.session_factory() as db:
+            assert archive_stats(db, app.state.settings).rows.runs == 0  # nothing written

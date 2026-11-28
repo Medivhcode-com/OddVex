@@ -8,7 +8,10 @@ is not listed here does not exist, whatever the table holds.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+
+from ..config import Settings
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +21,9 @@ class FlagSpec:
     description: str
     #: The default when ``ODDVEX_ENV=production``, where it differs from ``default``.
     default_in_production: bool | None = None
+    #: Why the settings this feature needs cannot work together, or ``None``. While it
+    #: names a problem the flag reads as off, whatever its default or stored state.
+    settings_problem: Callable[[Settings], str | None] | None = None
 
     def default_for(self, production: bool) -> bool:
         if production and self.default_in_production is not None:
@@ -67,7 +73,9 @@ _SPECS = (
         False,
         "Snapshot archive: capture book prices, event state and status records every few "
         "minutes and serve them as of a past time. Off by default; it uses disk on the "
-        "shared server.",
+        "shared server. Reads as off while the archive settings cannot work together "
+        "(GET /v1/admin/archive/stats names the problem).",
+        settings_problem=Settings.snapshot_settings_problem,
     ),
 )
 

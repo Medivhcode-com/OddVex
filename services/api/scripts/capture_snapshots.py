@@ -20,7 +20,8 @@ failed; the failure is recorded as a ``failed`` run with the exception's class n
 (a rebuild whose database session was ended included; only a database that cannot be
 reached at all leaves no record), and the script's line and ``--stats`` show that name,
 with the index it belongs to for a rebuild. Exit
-status 2, with nothing done, when the archive settings cannot work together.
+status 2, with nothing done, when the archive settings cannot work together (the API then
+starts as usual with the archive switched off, and ``--stats`` names the problem).
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from oddvex_api.archive.capture import FLAG, RunSummary, capture_pass, in_scope, is_due
 from oddvex_api.archive.guard import install_archive_guard
+from oddvex_api.archive.schemas import ArchiveRunOut
 from oddvex_api.archive.service import archive_stats
 from oddvex_api.config import Settings, get_settings
 from oddvex_api.db import make_engine
@@ -54,23 +56,31 @@ def _stats(settings: Settings) -> int:
         f"of {stats.max_bytes:,}; rows: {rows.odds:,} odds, {rows.props:,} props, "
         f"{rows.events:,} events, {rows.status:,} status, {rows.runs:,} runs."
     )
+    if stats.settings_problem is not None:
+        print(f"  off: the settings cannot work together: {stats.settings_problem}")
     if stats.disk_bytes is not None:
         print(f"  files on disk: {stats.disk_bytes:,} bytes of {stats.max_disk_bytes:,}")
     for run in stats.last_runs:
         if run.kind == "reclaim":
-            print(
-                f"  last reclaim: {run.status} at {run.captured_at.isoformat()}, "
-                f"{run.indexes_rebuilt} index(es) rebuilt, {run.indexes_dropped} dropped, "
-                f"{run.indexes_failed} failed{_failed(run.failed_indexes)}, "
-                f"{run.bytes_freed or 0:,} bytes freed"
-            )
+            print(f"  last reclaim: {_reclaim_line(run)}")
             continue
         print(
             f"  last {run.kind}: {run.status}{f' ({run.error})' if run.error else ''} at "
             f"{run.captured_at.isoformat()}, {run.rows_written:,} written, "
             f"{run.rows_deleted:,} deleted"
         )
+    if stats.last_failed_reclaim is not None:
+        print(f"  last failed reclaim: {_reclaim_line(stats.last_failed_reclaim)}")
     return 0
+
+
+def _reclaim_line(run: ArchiveRunOut) -> str:
+    return (
+        f"{run.status} at {run.captured_at.isoformat()}, "
+        f"{run.indexes_rebuilt} index(es) rebuilt, {run.indexes_dropped} dropped, "
+        f"{run.indexes_failed} failed{_failed(run.failed_indexes)}, "
+        f"{run.bytes_freed or 0:,} bytes freed"
+    )
 
 
 def _failed(indexes: dict[str, str] | None) -> str:
