@@ -190,9 +190,10 @@ differently:
   worker's capture script exits with status 2 and writes nothing (the worker log says `capture_snapshots failed`
   every two minutes), and the rest of the API serves as usual, so the deploy's health check passes.
   `GET /v1/admin/archive/stats` names the problem in `settings_problem`. Correct the value with another commit
-  and deploy. (Until round 7 the API refused to start with such a value; review round 6 found why that was worse. Once a release with P0.1 is live,
-  the previous release that a failed deploy puts back is started with the same `compose.yaml` and would refuse it
-  too, so the whole API stayed down until a corrected commit was deployed.)
+  and deploy. (Until round 7 the API refused to start with such a value; review round 6 found why that was
+  worse. Once a release with P0.1 is live, the previous release that a failed deploy puts back is started with
+  the same `compose.yaml` and would refuse it too, so the whole API stayed down until a corrected commit was
+  deployed.)
 
 ## The first administrator
 
@@ -292,7 +293,7 @@ the list holds an address: deploy a commit that has it, or empty the list first.
     PostgreSQL 16 at the production settings, vacuumed as a server with the default settings does: the first
     deleting prune on day 7.12, the first reclaim run on day 9.75 (two indexes rebuilt, 84.5 MB freed), more on
     days 9.88, 9.92 and 10.00; the files were 1.049 times the counted size on day 8, 1.136 on day 9 and 1.215 just
-    before the first rebuild, and 1.03 after it. The day depends on the schedule: a busier one gets there sooner.
+    before the first rebuild, and 1.03 after it. The day depends on the schedule.
     The check: from day 10, read the `reclaim` entry of the statistics, and keep reading it daily until one
     appears. Before it, no `reclaim` entry and `disk_bytes` rising to about 1.2 times `approx_bytes` are normal.
     The first entry should say `status: ok` and `indexes_rebuilt` above 0; its `finished_at` less its
