@@ -1,0 +1,162 @@
+{
+  "about": "Synthetic. Fictional accounts and organisations, test-only features (fx.*) and a fixed clock. The one file the API, web and mobile entitlement tests all read: services/api/tests/test_entitlements_contract.py, apps/web/src/lib/may-use.test.ts, apps/mobile/src/api/entitlements.test.ts. Everything here is written by hand. What the API answers each account is recorded beside it, in responses.json.",
+  "now": "2027-01-10T12:00:00Z",
+  "setup_at": "2026-08-01T00:00:00Z",
+  "leagues": ["", "nfl", "nba"],
+  "features": {
+    "fx.all": {
+      "free": {"enabled": true, "limit": 3},
+      "premium": {"enabled": true, "limit": null},
+      "pro": {"enabled": true, "limit": null}
+    },
+    "fx.premium": {
+      "free": {"enabled": false, "limit": null},
+      "premium": {"enabled": true, "limit": null},
+      "pro": {"enabled": true, "limit": null}
+    },
+    "fx.pro_only": {
+      "free": {"enabled": false, "limit": null},
+      "premium": {"enabled": false, "limit": null},
+      "pro": {"enabled": true, "limit": null}
+    },
+    "fx.league_premium": {
+      "free": {"enabled": false, "limit": null},
+      "premium": {"enabled": true, "limit": null},
+      "pro": {"enabled": true, "limit": null},
+      "per_league": true
+    },
+    "fx.tiered": {
+      "free": {"enabled": true, "limit": 3},
+      "premium": {"enabled": true, "limit": 10},
+      "pro": {"enabled": true, "limit": 5}
+    },
+    "fx.b2b_only": {
+      "free": {"enabled": false, "limit": null},
+      "premium": {"enabled": false, "limit": null},
+      "pro": {"enabled": false, "limit": null},
+      "b2b": {"enabled": true, "limit": 500}
+    }
+  },
+  "principals": {
+    "visitor": {"signed_in": false},
+    "free": {"plan": "free", "grants": []},
+    "premium_plan": {"plan": "premium", "grants": []},
+    "pro_grant": {"plan": "free", "grants": [{"key": "pro"}]},
+    "premium_grant_dated": {"plan": "free", "grants": [{"key": "premium", "ends_at": "2027-03-01T00:00:00Z"}]},
+    "nfl_pass": {"plan": "free", "grants": [{"key": "pass", "league": "nfl", "ends_at": "2027-02-15T00:00:00Z"}]},
+    "expired_pass": {"plan": "free", "grants": [{"key": "pass", "league": "nfl", "ends_at": "2027-01-10T12:00:00Z"}]},
+    "future_pass": {"plan": "free", "grants": [{"key": "pass", "league": "nfl", "starts_at": "2027-01-10T12:00:01Z", "ends_at": "2027-02-15T00:00:00Z"}]},
+    "revoked_pro": {"plan": "free", "grants": [{"key": "pro", "revoked": true}]},
+    "overlap": {
+      "plan": "premium",
+      "grants": [
+        {"key": "pass", "league": "nfl", "ends_at": "2027-02-15T00:00:00Z"},
+        {"key": "pro", "ends_at": "2026-12-01T00:00:00Z"}
+      ]
+    },
+    "premium_and_pro": {"plan": "free", "grants": [{"key": "pro"}, {"key": "premium"}]}
+  },
+  "organizations": {
+    "org_active": {"name": "Example Publisher", "key": "live", "grants": [{"key": "b2b"}]},
+    "org_no_grant": {"name": "Example Discord Server", "key": "live", "grants": []},
+    "org_ended_grant": {"name": "Example Newsletter", "key": "live", "grants": [{"key": "b2b", "ends_at": "2027-01-10T12:00:00Z"}]},
+    "org_revoked_key": {"name": "Example Agency", "key": "revoked", "grants": [{"key": "b2b"}]}
+  },
+  "expected": {
+    "how_to_read": "mode -> principal -> feature -> [enabled, limit], or league -> [enabled, limit] where the league matters. 'enforced': premium_gating on. 'preview': premium_gating off. entitlement_keys is on in both. The limit of a feature that is not enabled is null on the wire.",
+    "enforced": {
+      "visitor": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [false, null], "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "free": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [false, null], "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "premium_plan": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      },
+      "pro_grant": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [true, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 5], "fx.b2b_only": [false, null]
+      },
+      "premium_grant_dated": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      },
+      "nfl_pass": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": {"": [false, null], "nfl": [true, null], "nba": [false, null]},
+        "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "expired_pass": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [false, null], "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "future_pass": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [false, null], "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "revoked_pro": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [false, null], "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "overlap": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      },
+      "premium_and_pro": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [true, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      }
+    },
+    "preview": {
+      "visitor": {
+        "fx.all": [true, 3], "fx.premium": [false, null], "fx.pro_only": [false, null],
+        "fx.league_premium": [false, null], "fx.tiered": [true, 3], "fx.b2b_only": [false, null]
+      },
+      "free": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [true, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      },
+      "premium_plan": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [true, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      },
+      "nfl_pass": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [true, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      },
+      "revoked_pro": {
+        "fx.all": [true, null], "fx.premium": [true, null], "fx.pro_only": [true, null],
+        "fx.league_premium": [true, null], "fx.tiered": [true, 10], "fx.b2b_only": [false, null]
+      }
+    },
+    "organizations": {
+      "how_to_read": "organisation -> the status of GET /v1/b2b/entitlements and, per feature, [enabled, limit]. The same in both modes: a preview never applies to an organisation.",
+      "org_active": {
+        "status": 200,
+        "features": {
+          "fx.all": [false, null], "fx.premium": [false, null], "fx.pro_only": [false, null],
+          "fx.league_premium": [false, null], "fx.tiered": [false, null], "fx.b2b_only": [true, 500]
+        }
+      },
+      "org_no_grant": {
+        "status": 200,
+        "features": {
+          "fx.all": [false, null], "fx.premium": [false, null], "fx.pro_only": [false, null],
+          "fx.league_premium": [false, null], "fx.tiered": [false, null], "fx.b2b_only": [false, null]
+        }
+      },
+      "org_ended_grant": {
+        "status": 200,
+        "features": {
+          "fx.all": [false, null], "fx.premium": [false, null], "fx.pro_only": [false, null],
+          "fx.league_premium": [false, null], "fx.tiered": [false, null], "fx.b2b_only": [false, null]
+        }
+      },
+      "org_revoked_key": {"status": 401}
+    }
+  }
+}

@@ -7,8 +7,9 @@ audit entries, and its community picks, comments and reports. So the size of the
 decides how long the response is, not how much memory it takes. Everything else is built
 in one go before the first byte is sent, so an error there is still an ordinary error
 response: the parts with a cap of their own (watchlist items, alert rules, notifications,
-one sync connection per provider) and three lists of short texts that can only be as long
-as the community is large (handles followed, handles blocked, ids of liked picks).
+entitlement grants, one sync connection per provider) and three lists of short texts that
+can only be as long as the community is large (handles followed, handles blocked, ids of
+liked picks).
 
 The text is what the response model serialises to: same keys, same order, same number
 and date formats. Clients keep parsing it as one JSON document.
@@ -49,6 +50,7 @@ from ..db import (
     CommunityPick,
     CommunityProfile,
     CommunityReport,
+    EntitlementGrant,
     Notification,
     SyncConnection,
     SyncImportRun,
@@ -61,7 +63,7 @@ from ..notifications import service as notifications_service
 from ..ratelimit import UserStreamResponse
 from ..sync import service as sync_service
 from ..watchlist import service as watchlist_service
-from .schemas import AccountExportOut, ExportAuditEntryOut
+from .schemas import AccountExportOut, ExportAuditEntryOut, ExportGrantOut
 
 #: Bets read and written per batch. A bet can carry 20 legs and 2,000 characters of
 #: notes, about 20 KB of JSON, so a batch is about a megabyte of text.
@@ -145,6 +147,22 @@ def _head(app: FastAPI, session: Session, user: User) -> tuple[dict[str, Any], s
         .where(Notification.user_id == user.id)
         .order_by(Notification.created_at, Notification.id)
     )
+    # At most MAX_GRANT_ROWS (100) rows: the administrator route refuses more.
+    grants = [
+        ExportGrantOut(
+            key=grant.key,
+            league=grant.league,
+            starts_at=grant.starts_at,
+            ends_at=grant.ends_at,
+            created_at=grant.created_at,
+            revoked_at=grant.revoked_at,
+        )
+        for grant in session.scalars(
+            select(EntitlementGrant)
+            .where(EntitlementGrant.user_id == user.id)
+            .order_by(EntitlementGrant.created_at, EntitlementGrant.id)
+        )
+    ]
     document = AccountExportOut(
         exported_at=utcnow(),
         format_version=1,
@@ -161,6 +179,7 @@ def _head(app: FastAPI, session: Session, user: User) -> tuple[dict[str, Any], s
         notification_preferences=notifications_service.preferences_out(session, user.id),
         stake_reminder=notifications_service.stake_reminder_out(session, user.id, board.now),
         community=community,
+        entitlement_grants=grants,
     )
     return document.model_dump(mode="json"), handle, board.provider.data_mode
 

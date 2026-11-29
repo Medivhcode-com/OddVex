@@ -38,6 +38,14 @@
             ],
             "description": "Your community data: profile, picks, comments, who you follow, likes, blocks and reports you made. Added later; optional for older clients."
           },
+          "entitlement_grants": {
+            "description": "What an administrator has given the account (Premium, Pro or a pass), revoked and ended ones included, oldest first. Added later; older clients ignore it.",
+            "items": {
+              "$ref": "#/components/schemas/ExportGrantOut"
+            },
+            "title": "Entitlement Grants",
+            "type": "array"
+          },
           "exported_at": {
             "format": "date-time",
             "title": "Exported At",
@@ -113,6 +121,51 @@
           "audit_log"
         ],
         "title": "AccountExportOut",
+        "type": "object"
+      },
+      "ActiveGrantOut": {
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusive: the grant no longer counts from this instant.",
+            "title": "Ends At"
+          },
+          "key": {
+            "description": "premium, pro or pass.",
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league of a pass.",
+            "title": "League"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "starts_at"
+        ],
+        "title": "ActiveGrantOut",
         "type": "object"
       },
       "AdminAuditPageOut": {
@@ -5044,6 +5097,21 @@
       },
       "EntitlementOut": {
         "properties": {
+          "by_league": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/LeagueEntitlementOut"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only where a pass makes the answer for one league differ from the answer above: league key to the answer for that league. For a feature used in one league, read `by_league[league]` if it is there, else `enabled`.",
+            "title": "By League"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -5075,6 +5143,21 @@
             },
             "title": "Features",
             "type": "object"
+          },
+          "grants": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ActiveGrantOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What an administrator has given this account and is active now. Present only while the `entitlement_keys` flag is on. At most 20.",
+            "title": "Grants"
           },
           "plan": {
             "enum": [
@@ -5533,6 +5616,70 @@
           "action"
         ],
         "title": "ExportAuditEntryOut",
+        "type": "object"
+      },
+      "ExportGrantOut": {
+        "description": "Something an administrator gave the account (P0.3). No administrator id.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusive. Null: no end.",
+            "title": "Ends At"
+          },
+          "key": {
+            "description": "premium, pro or pass.",
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league of a pass.",
+            "title": "League"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "starts_at",
+          "created_at"
+        ],
+        "title": "ExportGrantOut",
         "type": "object"
       },
       "ExportUserRequest": {
@@ -6115,6 +6262,234 @@
         "title": "GameStartAlertCreate",
         "type": "object"
       },
+      "GrantCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Exclusive, and later than now. Omitted: no end. A pass needs one.",
+            "title": "Ends At"
+          },
+          "key": {
+            "enum": [
+              "premium",
+              "pro",
+              "pass",
+              "b2b"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The league of a pass, as `GET /v1/leagues` names it. Only for `pass`.",
+            "title": "League"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inclusive. Defaults to now. Can be in the past.",
+            "title": "Starts At"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "GrantCreate",
+        "type": "object"
+      },
+      "GrantListOut": {
+        "properties": {
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantOut"
+            },
+            "title": "Grants",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "grants"
+        ],
+        "title": "GrantListOut",
+        "type": "object"
+      },
+      "GrantOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "organization_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization Id"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked By"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "state": {
+            "description": "At the time of this response.",
+            "enum": [
+              "scheduled",
+              "active",
+              "ended",
+              "revoked"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "organization_id",
+          "key",
+          "league",
+          "starts_at",
+          "ends_at",
+          "state",
+          "created_at",
+          "created_by",
+          "revoked_at",
+          "revoked_by"
+        ],
+        "title": "GrantOut",
+        "type": "object"
+      },
       "GuidelineRuleOut": {
         "properties": {
           "key": {
@@ -6615,6 +6990,31 @@
           "record"
         ],
         "title": "LeaderboardRowOut",
+        "type": "object"
+      },
+      "LeagueEntitlementOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Numeric allowance, for features that have one.",
+            "title": "Limit"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "LeagueEntitlementOut",
         "type": "object"
       },
       "LeagueOut": {
@@ -7668,6 +8068,262 @@
           "key",
           "is_best"
         ]
+      },
+      "OrganizationCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "OrganizationCreate",
+        "type": "object"
+      },
+      "OrganizationEntitlementsOut": {
+        "properties": {
+          "features": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LeagueEntitlementOut"
+            },
+            "title": "Features",
+            "type": "object"
+          },
+          "organization": {
+            "$ref": "#/components/schemas/OrganizationRefOut"
+          }
+        },
+        "required": [
+          "organization",
+          "features"
+        ],
+        "title": "OrganizationEntitlementsOut",
+        "type": "object"
+      },
+      "OrganizationKeyCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "description": "What the key is for.",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label"
+        ],
+        "title": "OrganizationKeyCreate",
+        "type": "object"
+      },
+      "OrganizationKeyIssuedOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The administrator who issued the key.",
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "description": "The key, shown this one time. Only its hash is stored, so it cannot be shown again: issue another key if it is lost.",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The administrator who revoked the key.",
+            "title": "Revoked By"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "label",
+          "created_at",
+          "created_by",
+          "revoked_at",
+          "revoked_by",
+          "key"
+        ],
+        "title": "OrganizationKeyIssuedOut",
+        "type": "object"
+      },
+      "OrganizationKeyOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "description": "The administrator who issued the key.",
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "organization_id": {
+            "title": "Organization Id",
+            "type": "string"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The administrator who revoked the key.",
+            "title": "Revoked By"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id",
+          "label",
+          "created_at",
+          "created_by",
+          "revoked_at",
+          "revoked_by"
+        ],
+        "title": "OrganizationKeyOut",
+        "type": "object"
+      },
+      "OrganizationListOut": {
+        "properties": {
+          "organizations": {
+            "items": {
+              "$ref": "#/components/schemas/OrganizationOut"
+            },
+            "title": "Organizations",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "organizations"
+        ],
+        "title": "OrganizationListOut",
+        "type": "object"
+      },
+      "OrganizationOut": {
+        "properties": {
+          "active_keys": {
+            "description": "Keys that are not revoked.",
+            "title": "Active Keys",
+            "type": "integer"
+          },
+          "b2b_active": {
+            "description": "Whether a b2b grant is active now.",
+            "title": "B2B Active",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "active_keys",
+          "b2b_active"
+        ],
+        "title": "OrganizationOut",
+        "type": "object"
+      },
+      "OrganizationRefOut": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "OrganizationRefOut",
+        "type": "object"
       },
       "ParlayLegIn": {
         "properties": {
@@ -10709,6 +11365,11 @@
         "description": "JWT access token from /v1/auth/login",
         "scheme": "bearer",
         "type": "http"
+      },
+      "OrganizationKey": {
+        "description": "An organisation key, as issued by an administrator: ovk_<id>_<secret>",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -11488,6 +12149,660 @@
           }
         ],
         "summary": "Turn a feature flag on or off",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/grants": {
+      "get": {
+        "description": "All grants, or those of one account (`user_id`) or one organisation (`organization_id`). `live_only` leaves out the revoked and the ended. Behind the `entitlement_keys` flag. Each call is recorded in the audit log as `admin.read`.",
+        "operationId": "admin_list_grants",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "organization_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Organization Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "live_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Live Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Grants, newest first",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "An account can be given `premium`, `pro` or a one-league `pass`; an organisation `b2b`. Nothing is bought and no price is involved: this is the only way these keys exist. `starts_at` is inclusive and `ends_at` exclusive. Behind the `entitlement_keys` flag. Audited as `admin.grant_created`.",
+        "operationId": "admin_create_grant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A limit is reached, or the name is taken"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Give an account or an organisation an entitlement key",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/grants/{grant_id}/revoke": {
+      "post": {
+        "description": "The grant stops counting at once and stays on record. Revoking it again changes nothing. Behind the `entitlement_keys` flag. Audited as `admin.grant_revoked`.",
+        "operationId": "admin_revoke_grant",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "grant_id",
+            "required": true,
+            "schema": {
+              "title": "Grant Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke a grant",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/organization-keys/{key_id}/revoke": {
+      "post": {
+        "description": "The key stops working at once. Revoking it again changes nothing. Behind the `entitlement_keys` flag. Audited as `admin.organization_key_revoked`.",
+        "operationId": "admin_revoke_organization_key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key_id",
+            "required": true,
+            "schema": {
+              "title": "Key Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationKeyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke an organisation key",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/organizations": {
+      "get": {
+        "description": "Behind the `entitlement_keys` flag. Each call is recorded in the audit log as `admin.read`.",
+        "operationId": "admin_list_organizations",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Organisations, newest first",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "An organisation is a name that keys and a `b2b` grant belong to. Names are compared without regard to case or spacing. Behind the `entitlement_keys` flag. Audited as `admin.organization_created`.",
+        "operationId": "admin_create_organization",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A limit is reached, or the name is taken"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create an organisation",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/v1/admin/organizations/{organization_id}/keys": {
+      "post": {
+        "description": "The response is the only time the key is shown: only its hash is stored. Behind the `entitlement_keys` flag. Audited as `admin.organization_key_issued`, without the key.",
+        "operationId": "admin_issue_organization_key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organization_id",
+            "required": true,
+            "schema": {
+              "title": "Organization Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationKeyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationKeyIssuedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Administrator role required"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off, or the resource was not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A limit is reached, or the name is taken"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Issue a key for an organisation",
         "tags": [
           "admin"
         ]
@@ -13308,6 +14623,64 @@
         "summary": "Queue a new email confirmation link",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/v1/b2b/entitlements": {
+      "get": {
+        "description": "For an organisation key (`Authorization: Bearer ovk_...`), not a user token. Every feature is off unless the organisation holds an active `b2b` grant and the feature has a b2b allowance. Behind the `entitlement_keys` flag; limited per client address like the sign-in routes. No data route for organisations exists yet.",
+        "operationId": "get_organization_entitlements",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationEntitlementsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The organisation key is missing or not valid"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The `entitlement_keys` flag is off"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "OrganizationKey": []
+          }
+        ],
+        "summary": "What an organisation key includes",
+        "tags": [
+          "auth",
+          "b2b"
         ]
       }
     },
@@ -16627,7 +18000,7 @@
     },
     "/v1/me/entitlements": {
       "get": {
-        "description": "Computed from one in-code catalog. There is no billing and no purchase route: a plan can only be set by an administrator. While `preview` is true nothing is gated.",
+        "description": "The answer to \"may I use feature X\" for every feature, computed by the same code the API's own routes ask. There is no billing and no purchase route: a plan, Pro or a pass can only be given by an administrator. While `preview` is true nothing is gated. `grants` and `by_league` appear only while the `entitlement_keys` flag is on.",
         "operationId": "get_entitlements",
         "responses": {
           "200": {
@@ -18879,6 +20252,10 @@
     {
       "description": "Snapshot archive behind the `snapshot_archive` flag (off by default): book prices, event state and status records as captured at or before a time, and the best price at your books when you placed a bet. Read-only.",
       "name": "archive"
+    },
+    {
+      "description": "For organisation keys, behind the `entitlement_keys` flag (off by default). Today the only route says what a key includes; there is no data route.",
+      "name": "b2b"
     },
     {
       "description": "Administrator routes: overview, users (including the export and the deletion of an account on its owner's behalf), feature flags, audit log, email outbox and community moderation. Every change is audited.",

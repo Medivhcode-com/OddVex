@@ -213,6 +213,11 @@ test.describe("admin console", () => {
         expect((await (await request.get(`${API}/v1/flags`)).json()).flags.community_leaderboard).toBe(false);
       }
 
+      // Entitlement keys (P0.3) give access by hand that nobody can buy yet: the page says so.
+      const keys = flags.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "entitlement_keys", exact: true }) });
+      await expect(keys.getByText("Off", { exact: true })).toBeVisible();
+      await expect(keys.getByText("Do not use it for real customers before the Founder has decided the terms.", { exact: false })).toBeVisible();
+
       try {
         await flag.getByRole("button", { name: /^Turn off/ }).click();
         await flag.getByRole("button", { name: "Confirm: turn off tracker_analytics" }).click();

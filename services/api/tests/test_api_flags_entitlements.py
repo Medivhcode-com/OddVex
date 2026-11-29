@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
 from oddvex_api.alerts.schemas import MAX_ACTIVE_ALERTS
-from oddvex_api.db import FeatureFlag, User
+from oddvex_api.db import FeatureFlag
 from oddvex_api.entitlements import catalog
-from oddvex_api.entitlements.catalog import Entitlement
-from oddvex_api.entitlements.service import check_entitlement, entitlement, require_entitlement
+from oddvex_api.entitlements.catalog import NOT_INCLUDED, Entitlement, Feature
+from oddvex_api.entitlements.service import (
+    Access,
+    Entitlements,
+    require_entitlement,
+    resolve,
+)
 from oddvex_api.flags import service as flags
 from oddvex_api.flags.catalog import KNOWN_FLAGS
 from oddvex_api.flags.service import require_flag
 
 from .conftest import admin_headers, auth_headers, set_flag
+
+NOW = datetime(2027, 1, 10, 12, 0, tzinfo=UTC)
 
 DEFAULTS = {
     "community": False,
@@ -26,6 +35,7 @@ DEFAULTS = {
     "premium_gating": False,
     "snapshot_archive": False,
     "calculation_provenance": False,
+    "entitlement_keys": False,
 }
 
 
@@ -148,11 +158,10 @@ def test_entitlements_are_a_preview_while_gating_is_off(
 
 
 def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
-    """No packaging decision has been made: both plans get the same thing, so even
+    """No packaging decision has been made: every user tier gets the same thing, so even
     with the flag on every feature stays enabled for a free user."""
-    for feature, plans in catalog.CATALOG.items():
-        assert set(plans) == set(catalog.PLANS), feature
-        assert plans["free"] == plans["premium"] and plans["free"].enabled, feature
+    for feature, spec in catalog.CATALOG.items():
+        assert spec.free == spec.premium == spec.pro and spec.free.enabled, feature
     admin = admin_headers(admin_client)
     user = auth_headers(admin_client)
     set_flag(admin_client, admin, "premium_gating", True)
@@ -161,6 +170,23 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
     assert all(feature["enabled"] for feature in body["features"].values())
     assert admin_client.get("/v1/value").status_code == 200
     assert admin_client.get("/v1/bets/analytics", headers=user).status_code == 200
+
+
+def _generosity(entitlement: Entitlement) -> tuple[int, float]:
+    if not entitlement.enabled:
+        return (0, 0)
+    return (1, float("inf") if entitlement.limit is None else entitlement.limit)
+
+
+def test_each_tier_is_at_least_as_generous_as_the_one_before() -> None:
+    """Premium includes at least what free does, and Pro at least what Premium does,
+    for every shipped feature. The resolver never infers this (no tier is implied by
+    another), so a feature added with a forgotten or smaller pro column fails here.
+    Whether Pro must include all of Premium is OQ-30; change this test if the Founder
+    decides otherwise."""
+    for feature, spec in catalog.CATALOG.items():
+        assert _generosity(spec.free) <= _generosity(spec.premium), feature
+        assert _generosity(spec.premium) <= _generosity(spec.pro), feature
 
 
 def test_there_is_no_purchase_or_billing_route(client: TestClient) -> None:
@@ -183,17 +209,22 @@ def premium_only(monkeypatch: pytest.MonkeyPatch) -> str:
     monkeypatch.setitem(
         catalog.CATALOG,
         "test.premium_only",
-        {"free": Entitlement(False), "premium": Entitlement(True, 7)},
+        Feature(free=NOT_INCLUDED, premium=Entitlement(True, 7), pro=Entitlement(True, 7)),
     )
     return "test.premium_only"
 
 
 def test_entitlement_resolution(premium_only: str) -> None:
-    assert entitlement("free", premium_only, gating=False) == Entitlement(True, 7)
-    assert entitlement("free", premium_only, gating=True) == Entitlement(False)
-    assert entitlement("premium", premium_only, gating=True) == Entitlement(True, 7)
+    spec = catalog.CATALOG[premium_only]
+
+    def answer(plan: str, gating: bool) -> Entitlement:
+        return resolve(spec, plan=plan, now=NOW, gating=gating, keys_on=False).entitlement
+
+    assert answer("free", gating=False) == Entitlement(True, 7)
+    assert answer("free", gating=True) == Entitlement(False)
+    assert answer("premium", gating=True) == Entitlement(True, 7)
     # An unknown plan value is treated as free, never as more.
-    assert entitlement("gold", premium_only, gating=True) == Entitlement(False)
+    assert answer("gold", gating=True) == Entitlement(False)
 
 
 def test_require_entitlement_with_gating_on(
@@ -204,7 +235,7 @@ def test_require_entitlement_with_gating_on(
 
     @app.get("/v1/_test/premium")
     def premium(
-        granted: Entitlement = Depends(require_entitlement(premium_only)),
+        granted: Access = Depends(require_entitlement(premium_only)),
     ) -> dict[str, int | None]:
         return {"limit": granted.limit}
 
@@ -253,6 +284,7 @@ def test_require_entitlement_with_gating_on(
         assert client.get("/v1/me/entitlements", headers=user).json()["preview"] is True
 
 
-def test_check_entitlement_rejects_an_unknown_feature(app: FastAPI) -> None:
-    with TestClient(app), app.state.session_factory() as db, pytest.raises(KeyError):
-        check_entitlement(db, User(plan="free"), "not.a.feature")
+def test_check_entitlement_rejects_an_unknown_feature() -> None:
+    ent = Entitlements(plan="free", now=NOW, gating=True, keys_on=False)
+    with pytest.raises(KeyError):
+        ent.check("not.a.feature")

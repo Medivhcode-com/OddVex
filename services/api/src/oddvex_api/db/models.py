@@ -19,6 +19,7 @@ from sqlalchemy import (
     JSON,
     BigInteger,
     Boolean,
+    CheckConstraint,
     Date,
     ForeignKey,
     Index,
@@ -88,6 +89,9 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
     outbox_emails: Mapped[list[EmailOutbox]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
+    entitlement_grants: Mapped[list[EntitlementGrant]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
 
@@ -616,6 +620,76 @@ class CommunityReservedHandle(Base):
     #: Stored lower-case, like ``community_profiles.handle``.
     handle: Mapped[str] = mapped_column(String(20), primary_key=True)
     reserved_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+# ------------------------------------------------------- entitlement keys (P0.3)
+class Organization(Base):
+    """Who an organisation (b2b) key belongs to: a name and nothing else. Created by an
+    administrator. It holds no user data and belongs to no account."""
+
+    __tablename__ = "organizations"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(120))
+    #: ``textnorm.fold(name)``: two names that differ only by case or spacing are one name.
+    name_key: Mapped[str] = mapped_column(String(255), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    #: The administrator's id. A plain id, like ``audit_log.user_id``.
+    created_by: Mapped[str] = mapped_column(String(32))
+
+
+class OrganizationKey(Base):
+    """One key of an organisation. Only the SHA-256 of the secret is stored; the secret
+    is shown once, when the key is issued."""
+
+    __tablename__ = "organization_keys"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    secret_hash: Mapped[str] = mapped_column(String(64))
+    label: Mapped[str] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    created_by: Mapped[str] = mapped_column(String(32))
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: The administrator who revoked the key, like ``entitlement_grants.revoked_by``.
+    revoked_by: Mapped[str | None] = mapped_column(String(32))
+
+
+class EntitlementGrant(Base):
+    """Something an administrator gave: ``premium``, ``pro`` or a one-league ``pass`` to
+    an account, or ``b2b`` to an organisation. Read only while the ``entitlement_keys``
+    flag is on. There is no purchase behind a row and no price on it."""
+
+    __tablename__ = "entitlement_grants"
+    __table_args__ = (
+        CheckConstraint("(user_id IS NULL) <> (organization_id IS NULL)", name="one_holder"),
+        CheckConstraint("ends_at IS NULL OR ends_at > starts_at", name="ends_after_start"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    organization_id: Mapped[str | None] = mapped_column(
+        String(32), ForeignKey("organizations.id", ondelete="CASCADE"), index=True
+    )
+    #: premium | pro | pass (an account) or b2b (an organisation). Checked by the API, not
+    #: by the database; the resolver ignores a key it does not know.
+    key: Mapped[str] = mapped_column(String(16))
+    #: The league of a pass. Null for every other key.
+    league: Mapped[str | None] = mapped_column(String(32))
+    #: Inclusive.
+    starts_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    #: Exclusive. Null means no end. A pass always has one.
+    ends_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    created_by: Mapped[str] = mapped_column(String(32))
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    revoked_by: Mapped[str | None] = mapped_column(String(32))
+
+    user: Mapped[User | None] = relationship(back_populates="entitlement_grants")
 
 
 # ------------------------------------------------------------ snapshot archive

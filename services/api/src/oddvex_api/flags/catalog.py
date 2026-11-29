@@ -84,6 +84,13 @@ _SPECS = (
         "calculator routes return the method, version, inputs and time behind each number; "
         "new bet prices and settlements store the method that produced them.",
     ),
+    FlagSpec(
+        "entitlement_keys",
+        False,
+        "Entitlement keys: Pro, a time-limited pass and organisation (b2b) keys, given by "
+        "an administrator. Off by default; while off, access is decided by the plan alone. "
+        "It sets no price: premium_gating still decides whether anything is enforced.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

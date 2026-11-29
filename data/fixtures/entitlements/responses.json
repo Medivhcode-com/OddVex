@@ -1,0 +1,494 @@
+{
+  "enforced": {
+    "free": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "premium_plan": {
+      "plan": "premium",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "pro_grant": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 5
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": [
+        {
+          "key": "pro",
+          "league": null,
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": null
+        }
+      ]
+    },
+    "premium_grant_dated": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": [
+        {
+          "key": "premium",
+          "league": null,
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": "2027-03-01T00:00:00Z"
+        }
+      ]
+    },
+    "nfl_pass": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": false,
+          "limit": null,
+          "by_league": {
+            "nfl": {
+              "enabled": true,
+              "limit": null
+            }
+          }
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": [
+        {
+          "key": "pass",
+          "league": "nfl",
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": "2027-02-15T00:00:00Z"
+        }
+      ]
+    },
+    "expired_pass": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "future_pass": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "revoked_pro": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 3
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "overlap": {
+      "plan": "premium",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": false,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": [
+        {
+          "key": "pass",
+          "league": "nfl",
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": "2027-02-15T00:00:00Z"
+        }
+      ]
+    },
+    "premium_and_pro": {
+      "plan": "free",
+      "preview": false,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": [
+        {
+          "key": "premium",
+          "league": null,
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": null
+        },
+        {
+          "key": "pro",
+          "league": null,
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": null
+        }
+      ]
+    }
+  },
+  "preview": {
+    "free": {
+      "plan": "free",
+      "preview": true,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "premium_plan": {
+      "plan": "premium",
+      "preview": true,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    },
+    "nfl_pass": {
+      "plan": "free",
+      "preview": true,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": [
+        {
+          "key": "pass",
+          "league": "nfl",
+          "starts_at": "2026-08-01T00:00:00Z",
+          "ends_at": "2027-02-15T00:00:00Z"
+        }
+      ]
+    },
+    "revoked_pro": {
+      "plan": "free",
+      "preview": true,
+      "features": {
+        "fx.all": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.pro_only": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.league_premium": {
+          "enabled": true,
+          "limit": null
+        },
+        "fx.tiered": {
+          "enabled": true,
+          "limit": 10
+        },
+        "fx.b2b_only": {
+          "enabled": false,
+          "limit": null
+        }
+      },
+      "grants": []
+    }
+  }
+}

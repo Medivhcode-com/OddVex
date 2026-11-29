@@ -85,6 +85,9 @@ TABLES = {
     "odds_snapshots",
     "prop_snapshots",
     "status_snapshots",
+    "organizations",
+    "organization_keys",
+    "entitlement_grants",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -93,6 +96,7 @@ ARCHIVE_TABLES = {
     "prop_snapshots",
     "status_snapshots",
 }
+ENTITLEMENT_TABLES = {"organizations", "organization_keys", "entitlement_grants"}
 NOW = datetime(2026, 3, 14, 19, 30, tzinfo=UTC)
 
 
@@ -1506,6 +1510,141 @@ def _bet_rows(engine: Any) -> list[tuple[Any, ...]]:
     return [tuple(str(v) for v in row) for row in [*bets, *legs]]
 
 
+@pytest.mark.parametrize("backend", _database_urls())
+def test_upgrade_to_0010_with_existing_data_then_downgrade(
+    backend: str, tmp_path: Path, make_app: AppFactory
+) -> None:
+    """0010 only adds the three entitlement tables: existing rows are untouched, a grant
+    works on the upgraded database and goes with its account, and the downgrade removes
+    the three tables and nothing else."""
+    if backend == "sqlite":
+        url = f"sqlite:///{tmp_path / 'upgrade_0010.db'}"
+    else:
+        url = backend
+        _reset_external_database(url)
+    config = alembic_config(url)
+    command.upgrade(config, "0009")
+    engine = make_engine(url)
+    assert not ENTITLEMENT_TABLES & set(inspect(engine).get_table_names())
+
+    # Rows written by the 0009 release: two accounts, one with a bet.
+    stamp = datetime(2026, 3, 10, 12, 0, tzinfo=UTC)
+    at = bindparam("at", type_=DateTime(timezone=True))
+    with engine.begin() as connection:
+        for ident, email in (("u" * 32, "old@example.test"), ("v" * 32, "other@example.test")):
+            connection.execute(
+                text(
+                    "INSERT INTO users (id, email, password_hash, display_name, role, "
+                    "is_active, age_confirmed_at, created_at, token_version, plan, status, "
+                    "search_key) VALUES (:id, :email, :hash, 'Old', 'user', :active, "
+                    ":at, :at, 0, 'free', 'active', 'old')"
+                ).bindparams(at),
+                {
+                    "id": ident,
+                    "email": email,
+                    "hash": hash_password("correct-horse-battery"),
+                    "active": True,
+                    "at": stamp,
+                },
+            )
+        connection.execute(
+            text(
+                "INSERT INTO bets (id, user_id, bet_type, status, sport, sportsbook, "
+                "sportsbook_key, stake, odds_decimal, odds_source, placed_at, source, "
+                "created_at, updated_at) VALUES (:id, :user, 'straight', 'pending', 'nba', "
+                "'Northline', 'northline', 10, 1.909091, 'legs', :at, 'manual', :at, :at)"
+            ).bindparams(at),
+            {"id": "b" * 32, "user": "u" * 32, "at": stamp},
+        )
+    engine.dispose()
+
+    command.upgrade(config, "head")
+    engine = make_engine(url)
+    assert set(inspect(engine).get_table_names()) >= ENTITLEMENT_TABLES
+    with engine.connect() as connection:
+        diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+        assert diff == [], diff
+        assert connection.execute(text("SELECT count(*) FROM users")).scalar() == 2
+        assert connection.execute(text("SELECT user_id FROM bets")).scalar() == "u" * 32
+        for table in ENTITLEMENT_TABLES:
+            assert connection.execute(text(f"SELECT count(*) FROM {table}")).scalar() == 0
+    command.check(config)
+    engine.dispose()
+
+    # A grant works on the upgraded database, and the database keeps its two rules.
+    from oddvex_api.db import EntitlementGrant
+
+    app = make_app(database_url=url, env="production", jwt_secret="k" * 48)
+    with TestClient(app) as client:
+        now = app.state.provider.now()
+        with app.state.session_factory() as db:
+            flags_service.set_flag(db, "entitlement_keys", True)
+            flags_service.set_flag(db, "premium_gating", True)
+            db.add(
+                EntitlementGrant(
+                    user_id="u" * 32,
+                    key="pro",
+                    starts_at=now - timedelta(days=1),
+                    created_by="a" * 32,
+                )
+            )
+            db.commit()
+            for broken in (
+                EntitlementGrant(key="pro", starts_at=now, created_by="a" * 32),
+                EntitlementGrant(
+                    user_id="v" * 32,
+                    key="pro",
+                    starts_at=now,
+                    ends_at=now,
+                    created_by="a" * 32,
+                ),
+            ):
+                db.add(broken)
+                with pytest.raises(IntegrityError):
+                    db.commit()
+                db.rollback()
+        token = client.post(
+            "/v1/auth/login",
+            json={"email": "old@example.test", "password": "correct-horse-battery"},
+        ).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        body = client.get("/v1/me/entitlements", headers=headers).json()
+        assert [grant["key"] for grant in body["grants"]] == ["pro"]
+        # The grant goes with its account (the foreign key cascades on both databases).
+        assert client.delete("/v1/me", headers=headers).status_code == 204
+    app.state.engine.dispose()
+    engine = make_engine(url)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM entitlement_grants")).scalar() == 0
+        assert connection.execute(text("SELECT id FROM users")).scalar() == "v" * 32
+    engine.dispose()
+
+    # Downgrade removes only the three tables; the other account is kept.
+    command.downgrade(config, "0009")
+    engine = make_engine(url)
+    assert not ENTITLEMENT_TABLES & set(inspect(engine).get_table_names())
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT email FROM users")).scalar() == "other@example.test"
+        assert (
+            connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0009"
+        )
+    engine.dispose()
+
+    command.upgrade(config, "head")
+    engine = make_engine(url)
+    with engine.connect() as connection:
+        diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+        assert diff == [], diff
+    command.check(config)
+    engine.dispose()
+    command.downgrade(config, "base")
+    engine = make_engine(url)
+    assert set(inspect(engine).get_table_names()) == {"alembic_version"}
+    engine.dispose()
+    if backend != "sqlite":
+        _reset_external_database(url)
+
+
 def test_app_works_on_a_migrated_database_without_auto_create(
     tmp_path: Path, make_app: AppFactory
 ) -> None:
@@ -2138,6 +2277,14 @@ EXPECTED_OPERATIONS = {
     ("GET", "/v1/archive/events/{event_id}/status"): "get_archived_event_status",
     ("GET", "/v1/bets/{bet_id}/placement-prices"): "get_bet_placement_prices",
     ("GET", "/v1/admin/archive/stats"): "get_archive_stats",
+    ("GET", "/v1/b2b/entitlements"): "get_organization_entitlements",
+    ("POST", "/v1/admin/grants"): "admin_create_grant",
+    ("GET", "/v1/admin/grants"): "admin_list_grants",
+    ("POST", "/v1/admin/grants/{grant_id}/revoke"): "admin_revoke_grant",
+    ("POST", "/v1/admin/organizations"): "admin_create_organization",
+    ("GET", "/v1/admin/organizations"): "admin_list_organizations",
+    ("POST", "/v1/admin/organizations/{organization_id}/keys"): "admin_issue_organization_key",
+    ("POST", "/v1/admin/organization-keys/{key_id}/revoke"): "admin_revoke_organization_key",
 }
 
 

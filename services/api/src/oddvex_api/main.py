@@ -28,6 +28,7 @@ from .community import router as community_router
 from .config import Settings, get_settings
 from .db import Base, make_engine, make_session_factory
 from .deps import reject_nul_characters
+from .entitlements import admin_router as entitlements_admin_router
 from .entitlements import router as entitlements_router
 from .errors import ErrorResponse, install_error_handlers
 from .flags import router as flags_router
@@ -105,6 +106,13 @@ TAGS = [
             "Snapshot archive behind the `snapshot_archive` flag (off by default): book "
             "prices, event state and status records as captured at or before a time, and "
             "the best price at your books when you placed a bet. Read-only."
+        ),
+    },
+    {
+        "name": "b2b",
+        "description": (
+            "For organisation keys, behind the `entitlement_keys` flag (off by default). "
+            "Today the only route says what a key includes; there is no data route."
         ),
     },
     {
@@ -285,6 +293,7 @@ def create_app(
     app.include_router(community_admin_router.router, prefix="/v1")
     app.include_router(archive_router.router, prefix="/v1")
     app.include_router(archive_router.admin_router, prefix="/v1")
+    app.include_router(entitlements_admin_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

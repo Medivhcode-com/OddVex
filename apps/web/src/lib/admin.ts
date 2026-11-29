@@ -33,5 +33,8 @@ export function flagWarning(key: string): string | null {
   if (key === "premium_gating") {
     return "Enforcing plans is a pricing decision. It needs Founder approval before it is switched on.";
   }
+  if (key === "entitlement_keys") {
+    return "Lets an administrator give Pro, a one-league pass or an organisation key by hand. It sets no price. Do not use it for real customers before the Founder has decided the terms.";
+  }
   return null;
 }
