@@ -29,6 +29,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     event,
+    false,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -83,6 +84,9 @@ class User(Base):
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True, uselist=False
     )
     stake_reminder: Mapped[StakeReminder | None] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True, uselist=False
+    )
+    profile_settings: Mapped[ProfileSettings | None] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True, uselist=False
     )
     email_tokens: Mapped[list[EmailToken]] = relationship(
@@ -362,6 +366,49 @@ class StakeReminder(Base):
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
 
     user: Mapped[User] = relationship(back_populates="stake_reminder")
+
+
+class ProfileSettings(Base):
+    """A user's profile settings (P0.4): at most one row per account, created at the
+    first write. A user with no row has the column defaults at ``version`` 0.
+
+    Only ``profile/service.py`` writes this table. ``state`` is ``'unknown'`` or a state
+    code; unknown is a stored value, never a guess. Quiet Mode has two independent slots,
+    one per source (the user's own break, and a quiet a plan started): a write to one
+    never touches the other, and the user is quiet while either is in effect.
+    """
+
+    __tablename__ = "profile_settings"
+
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    state: Mapped[str] = mapped_column(String(8), default="unknown", server_default="unknown")
+    #: Provider sportsbook keys, at most 20, in provider order.
+    books_held: Mapped[list[str]] = mapped_column(JSON, default=list)
+    #: american | decimal | implied_probability; null until the user chooses one, so a
+    #: row created by another setting never stands for a choice nobody made.
+    odds_format: Mapped[str | None] = mapped_column(String(24))
+    #: US dollars. Null means not set.
+    unit_size: Mapped[Decimal | None] = mapped_column(MONEY)
+    display_mode: Mapped[str] = mapped_column(
+        String(16), default="standard", server_default="standard"
+    )
+    quiet_user_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    quiet_user_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: Null while the slot is on: until it is ended.
+    quiet_user_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    quiet_plan_on: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    quiet_plan_since: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    quiet_plan_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: off | on. Plan Mode (F23) is switched on for the user.
+    plan_mode: Mapped[str] = mapped_column(String(8), default="off", server_default="off")
+    #: Plus 1 on every write that changes something; clients keep the newer document.
+    version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+    user: Mapped[User] = relationship(back_populates="profile_settings")
 
 
 class FeatureFlag(Base):

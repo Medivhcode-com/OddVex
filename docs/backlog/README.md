@@ -31,7 +31,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | P0.1 | Snapshot archive | 0 | — | [MED-72](https://linear.app/medivh-code-team/issue/MED-72/p01-snapshot-archive) | Merged | [#28](https://github.com/Medivhcode-com/OddVex/pull/28) |
 | P0.2 | Calculation provenance | 0 | — | [MED-73](https://linear.app/medivh-code-team/issue/MED-73/p02-calculation-provenance) | Merged | [#29](https://github.com/Medivhcode-com/OddVex/pull/29) |
 | P0.3 | Entitlements | 0 | — | [MED-74](https://linear.app/medivh-code-team/issue/MED-74/p03-entitlements) | Merged | [#30](https://github.com/Medivhcode-com/OddVex/pull/30) |
-| P0.4 | Profile settings | 0 | — | [MED-75](https://linear.app/medivh-code-team/issue/MED-75/p04-profile-settings) | In progress | — |
+| P0.4 | Profile settings | 0 | — | [MED-75](https://linear.app/medivh-code-team/issue/MED-75/p04-profile-settings) | Merged | [#31](https://github.com/Medivhcode-com/OddVex/pull/31) |
 | P0.5 | Provider interfaces with synthetic fixtures | 0 | — | [MED-76](https://linear.app/medivh-code-team/issue/MED-76/p05-provider-interfaces-with-synthetic-fixtures) | In progress | — |
 | P0.6 | Copy guard and suppression hook | 0 | — | [MED-77](https://linear.app/medivh-code-team/issue/MED-77/p06-copy-guard-and-suppression-hook) | In progress | — |
 | F01 | Check My Bet | 1 | P0.1, P0.2 | [MED-80](https://linear.app/medivh-code-team/issue/MED-80/f01-check-my-bet) | Not started | — |

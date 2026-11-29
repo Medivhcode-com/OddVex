@@ -14,6 +14,7 @@ from ..notifications.schemas import (
     NotificationPreferencesOut,
     StakeReminderOut,
 )
+from ..profile.schemas import ProfileSettingsExportOut
 from ..sync.schemas import SyncConnectionOut, SyncRunOut
 from ..watchlist.schemas import WatchlistItemOut
 
@@ -73,5 +74,13 @@ class AccountExportOut(BaseModel):
         description=(
             "What an administrator has given the account (Premium, Pro or a pass), revoked "
             "and ended ones included, oldest first. Added later; older clients ignore it."
+        ),
+    )
+    profile_settings: ProfileSettingsExportOut | None = Field(
+        default=None,
+        description=(
+            "Your profile settings as stored: state, sportsbooks held, odds format, unit "
+            "size, display mode, and the Quiet Mode and Plan Mode state. Null when you "
+            "have set none. Added later; optional for older clients."
         ),
     )

@@ -477,6 +477,9 @@ def test_a_suspended_account_can_export_and_delete_and_nothing_else(
     public += ("/v1/archive",)
     # Behind entitlement_keys, off here, and for organisation keys, not user tokens.
     public += ("/v1/b2b",)
+    # Behind profile_settings, off here in the same way (test_profile_api.py checks a
+    # suspended account with the flag on).
+    public += ("/v1/me/profile",)
     refused = 0
     for path, item in schema["paths"].items():
         if path.startswith(public) or path.endswith("/placement-prices"):

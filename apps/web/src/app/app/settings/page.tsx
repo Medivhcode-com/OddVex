@@ -6,14 +6,17 @@ import { DeleteAccountForm } from "@/components/app/delete-account";
 import { NotificationPreferences, StakeReminderForm } from "@/components/app/notification-settings";
 import { api } from "@/lib/api";
 import type { Schemas } from "@oddvex/types";
-import { OddsFormatToggle } from "@/components/app/odds-format";
+import { AdoptProfile, OddsFormatToggle } from "@/components/app/odds-format";
 import { PageHeader } from "@/components/app/page-header";
+import { IMPLIED_NOTE, PROFILE_SYNC_NOTE, ProfileSettingsForm } from "@/components/app/profile-settings";
 import { HelplineLink } from "@/components/ui/helpline";
 import { Badge, Button, ButtonLink, Panel, PanelHeader } from "@/components/ui/primitives";
 import { titleCase } from "@/lib/format";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { logoutEverywhereAction } from "@/lib/auth-actions";
 import { flagOn, getFlags } from "@/lib/flags";
+import { PROFILE_FLAG } from "@/lib/profile";
+import { getProfile, getProfileOptions } from "@/lib/profile-server";
 import { currentUser } from "@/lib/session";
 import { HELPLINE } from "@/lib/site";
 
@@ -28,25 +31,42 @@ export default async function SettingsPage() {
         api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null),
       ])
     : [null, null, null];
-  const community = flagOn(await getFlags(), "community");
+  const flags = await getFlags();
+  const community = flagOn(flags, "community");
+  // Profile settings (P0.4): the panel and the options read exist only while the flag is on and someone is signed in.
+  const profileFlag = flagOn(flags, PROFILE_FLAG);
+  const profileOn = profileFlag && user !== null;
+  // The layout is not rendered again when an in-app link opens this page, so the page reads the profile itself: a
+  // change made on another device shows each time Settings is opened. On a full load this is the layout's read
+  // (`getProfile` is cached per render), so no second call is made.
+  const [profileOptions, profileLoad] = await Promise.all([getProfileOptions(profileFlag, user?.id ?? null), getProfile(profileFlag, user?.id ?? null)]);
   const plan = entitlements?.plan ?? user?.plan ?? null;
   return (
     <>
       <PageHeader title="Settings" />
       <div className="max-w-2xl space-y-5">
         <Panel>
-          <PanelHeader title="Display" description="Saved in this browser." />
+          <PanelHeader title="Display" description={profileOn ? "The odds format is saved to your account. The theme is saved in this browser." : "Saved in this browser."} />
           <div className="space-y-4 p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-4">
               <span>Odds format</span>
               <OddsFormatToggle />
             </div>
+            {profileFlag ? <p className="text-sm text-muted">{IMPLIED_NOTE}</p> : null}
             <div className="flex items-center justify-between gap-4">
               <span>Theme</span>
               <ThemeToggle />
             </div>
           </div>
         </Panel>
+
+        {profileOn ? (
+          <Panel aria-labelledby="settings-profile">
+            <PanelHeader id="settings-profile" title="Profile" description={PROFILE_SYNC_NOTE} />
+            <AdoptProfile load={profileLoad} />
+            <ProfileSettingsForm options={profileOptions} />
+          </Panel>
+        ) : null}
 
         <Panel aria-labelledby="settings-account">
           <PanelHeader id="settings-account" title="Account" />

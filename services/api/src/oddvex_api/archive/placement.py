@@ -19,6 +19,7 @@ from ..board import BestQuote, Board
 from ..config import Settings
 from ..db import Bet, BetLeg
 from ..errors import ApiError
+from ..profile.reader import profile_books
 from ..providers import Event, SportsDataProvider
 from ..schemas import price_out
 from ..textnorm import fold
@@ -49,7 +50,8 @@ def resolve_books(
 
     1. The ``books`` query parameter: a comma list of at most 20 keys the provider has
        (422 ``unknown_sportsbook`` or ``too_many_books`` otherwise).
-    2. The profile's books held, once P0.4 exists (not built yet).
+    2. The profile's books held (P0.4), when the ``profile_settings`` flag is on and the
+       user has set any.
     3. The books of the user's own recorded bets, matched to a provider sportsbook by its
        folded key or name.
     4. None.
@@ -74,7 +76,9 @@ def resolve_books(
                 details={"unknown": unknown[:MAX_BOOKS]},
             )
         return wanted, "query"
-    # P0.4 inserts the profile's books held here.
+    held = profile_books(session, provider, user_id)
+    if held:
+        return held, "profile"
     by_fold: dict[str, str] = {}
     for book in known:
         by_fold.setdefault(fold(book.key), book.key)

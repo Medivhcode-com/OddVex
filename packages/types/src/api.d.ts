@@ -1424,7 +1424,7 @@ export interface paths {
         };
         /**
          * Download everything stored about your account
-         * @description One JSON document with your profile, bets, watchlist, alert rules, notifications, notification preferences, staking reminder, sync connections, import runs and your own audit entries, plus your community data (profile, picks, comments, who you follow, likes, blocks and reports you made). It never contains the password hash. The export itself is recorded in the audit log. A suspended account can still call this route.
+         * @description One JSON document with your profile, bets, watchlist, alert rules, notifications, notification preferences, staking reminder, sync connections, import runs and your own audit entries, plus your community data (profile, picks, comments, who you follow, likes, blocks and reports you made) and your profile settings. It never contains the password hash. The export itself is recorded in the audit log. A suspended account can still call this route.
          *
          *     The document is streamed: bets, import runs, audit entries and your community picks, comments and reports are read in batches and sent as they are read, so the response has no `Content-Length`. It is still one JSON document of this schema; read it to the end and parse it once. Limited per user (`ODDVEX_RATE_LIMIT_EXPORT_PER_HOUR`, default 10 an hour), and it counts as one of the streamed responses an account can have in progress at the same moment (`ODDVEX_RATE_LIMIT_USER_STREAMS_AT_ONCE`, default 8, shared with the bet list): over either limit this answers 429 `rate_limited` with `Retry-After`.
          */
@@ -1475,6 +1475,50 @@ export interface paths {
          * @description Every access token issued before the change stops working immediately, including the one used for this request. The response carries a replacement token.
          */
         post: operations["change_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your profile settings
+         * @description State, sportsbooks held, odds format, unit size, display mode, and the Quiet Mode and Plan Mode state. A user who has set nothing gets the defaults at `version` 0, with `state` `unknown`: no state is ever assumed. `odds_format` is null until the user chooses one. The server holds the profile and every client reads this document, so a change made on one device is what the others get on their next read. There is no push. Behind the `profile_settings` flag.
+         */
+        get: operations["get_profile_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change your profile settings
+         * @description Only the fields in the body change, so two devices changing different settings both keep their change; send the fields the user changed, not the whole document. For the same field the later write wins. `quiet` and `plan_mode` cannot be set here. The state is what the user tells OddVex; it is not checked against their location, and choosing a state does not mean sports betting is legal there. The server holds the profile and every client reads this document, so a change made on one device is what the others get on their next read. There is no push. Behind the `profile_settings` flag.
+         */
+        patch: operations["update_profile_settings"];
+        trace?: never;
+    };
+    "/v1/me/profile/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the profile form offers
+         * @description The states, the data provider's sportsbooks, the odds formats, the display modes and the limits. Behind the `profile_settings` flag.
+         */
+        get: operations["get_profile_options"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2012,6 +2056,8 @@ export interface components {
              * @description Your notifications, oldest first.
              */
             notifications?: components["schemas"]["NotificationOut"][];
+            /** @description Your profile settings as stored: state, sportsbooks held, odds format, unit size, display mode, and the Quiet Mode and Plan Mode state. Null when you have set none. Added later; optional for older clients. */
+            profile_settings?: components["schemas"]["ProfileSettingsExportOut"] | null;
             /** @description Your weekly staking reminder and this week's total. */
             stake_reminder?: components["schemas"]["StakeReminderOut"] | null;
             /** Sync Connections */
@@ -3181,10 +3227,10 @@ export interface components {
             books: string[];
             /**
              * Books Source
-             * @description `query`: the `books` parameter. `bets`: the books of your own recorded bets that match a sportsbook of the data provider. `none`: neither.
+             * @description `query`: the `books` parameter. `profile`: the sportsbooks in your profile settings. `bets`: the books of your own recorded bets that match a sportsbook of the data provider. `none`: none of these.
              * @enum {string}
              */
-            books_source: "query" | "bets" | "none";
+            books_source: "query" | "profile" | "bets" | "none";
             /**
              * Data Mode
              * @enum {string}
@@ -5475,6 +5521,168 @@ export interface components {
             joined: string;
             record: components["schemas"]["CommunityRecordOut"];
         };
+        /**
+         * ProfileSettingsExportOut
+         * @description The stored profile row, column by column, in the account export.
+         */
+        ProfileSettingsExportOut: {
+            /** Books Held */
+            books_held: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Mode */
+            display_mode: string;
+            /** Odds Format */
+            odds_format: string | null;
+            /** Plan Mode */
+            plan_mode: string;
+            /** Quiet Plan On */
+            quiet_plan_on: boolean;
+            /** Quiet Plan Since */
+            quiet_plan_since: string | null;
+            /** Quiet Plan Until */
+            quiet_plan_until: string | null;
+            /** Quiet User On */
+            quiet_user_on: boolean;
+            /** Quiet User Since */
+            quiet_user_since: string | null;
+            /** Quiet User Until */
+            quiet_user_until: string | null;
+            /** State */
+            state: string;
+            /** Unit Size */
+            unit_size: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * ProfileSettingsOptionsOut
+         * @description What the profile form offers.
+         */
+        ProfileSettingsOptionsOut: {
+            /**
+             * Books
+             * @description The data provider's sportsbooks, in its order.
+             */
+            books: components["schemas"]["SportsbookRef"][];
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /** Display Modes */
+            display_modes: string[];
+            /** Max Books Held */
+            max_books_held: number;
+            /** Max Unit Size */
+            max_unit_size: number;
+            /** Odds Formats */
+            odds_formats: string[];
+            /**
+             * States
+             * @description The 50 states and DC, by name.
+             */
+            states: components["schemas"]["StateOptionOut"][];
+            /**
+             * Unknown State
+             * @description The value that means no state is set.
+             */
+            unknown_state: string;
+        };
+        /**
+         * ProfileSettingsOut
+         * @description One user's profile settings: the same document on every client.
+         */
+        ProfileSettingsOut: {
+            /**
+             * Books Held
+             * @description Sportsbook keys of the data provider, at most 20, in the provider's order.
+             */
+            books_held: string[];
+            /**
+             * Display Mode
+             * @description `standard` is the only mode for now.
+             * @constant
+             */
+            display_mode: "standard";
+            /**
+             * Odds Format
+             * @description `american`, `decimal` or `implied_probability`. Implied probability is 1 divided by the decimal price; it includes the sportsbook's margin, so it is not the chance of winning. Every price in the API already carries all three; nothing is converted here. Null until the user chooses a format: each client then shows the format saved on that device. Only a `PATCH` that sends `odds_format` sets it; changing another setting, or a quiet or Plan Mode written on the server, leaves it null. Once set it is the format on every client.
+             */
+            odds_format: ("american" | "decimal" | "implied_probability") | null;
+            /**
+             * Plan Mode
+             * @description Whether Plan Mode is switched on. Read-only on this route.
+             * @enum {string}
+             */
+            plan_mode: "off" | "on";
+            quiet: components["schemas"]["QuietOut"];
+            /**
+             * State
+             * @description `unknown`, or a US state code (the 50 states and `DC`). It is what the user tells OddVex and is not checked against their location. Features that depend on state rules stay hidden while it is `unknown`.
+             * @enum {string}
+             */
+            state: "unknown" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /**
+             * Unit Size
+             * @description The user's usual stake in US dollars. Null when not set. Not a limit.
+             */
+            unit_size: number | null;
+            /**
+             * Updated At
+             * @description Null for a user who has set nothing.
+             */
+            updated_at: string | null;
+            /**
+             * Version
+             * @description Plus 1 on every write that changes something; 0 for a user who has set nothing. Of two documents a client keeps the one with the higher version, and of two with the same version the one it received later.
+             */
+            version: number;
+        };
+        /**
+         * ProfileSettingsUpdate
+         * @description Only the fields that are sent change; at least one is required. Send the fields
+         *     the user changed, not the whole document: a field sent with a stale value overwrites
+         *     a newer one. ``null`` is accepted for ``unit_size`` only (it clears it).
+         */
+        ProfileSettingsUpdate: {
+            /**
+             * Books Held
+             * @description Sportsbook keys of the data provider, at most 20, in the provider's order. The list replaces the stored one as a whole. A key the provider does not have is a 422 `unknown_sportsbook`.
+             */
+            books_held?: string[];
+            /**
+             * Display Mode
+             * @description `standard` is the only mode for now.
+             * @constant
+             */
+            display_mode?: "standard";
+            /**
+             * Odds Format
+             * @description `american`, `decimal` or `implied_probability`. Implied probability is 1 divided by the decimal price; it includes the sportsbook's margin, so it is not the chance of winning. Every price in the API already carries all three; nothing is converted here.
+             * @enum {string}
+             */
+            odds_format?: "american" | "decimal" | "implied_probability";
+            /**
+             * State
+             * @description `unknown`, or a US state code (the 50 states and `DC`). It is what the user tells OddVex and is not checked against their location. Features that depend on state rules stay hidden while it is `unknown`.
+             * @enum {string}
+             */
+            state?: "unknown" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /**
+             * Unit Size
+             * @description US dollars, stored in cents. Null clears it. An amount that rounds to 0.00 is a 422 `invalid_unit_size`.
+             */
+            unit_size?: number | null;
+        };
         /** ProfileUpsert */
         ProfileUpsert: {
             /**
@@ -5662,6 +5870,32 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded" | "down";
+        };
+        /**
+         * QuietOut
+         * @description Quiet Mode at the time of the request. Read-only on this route.
+         */
+        QuietOut: {
+            /**
+             * On
+             * @description Whether Quiet Mode is in effect now.
+             */
+            on: boolean;
+            /**
+             * Since
+             * @description When it started. Null when off.
+             */
+            since: string | null;
+            /**
+             * Source
+             * @description Who started it: `user` (the user's own break) or `plan` (Plan Mode). `user` when both are in effect. Null when off.
+             */
+            source: ("user" | "plan") | null;
+            /**
+             * Until
+             * @description When it ends by itself. Null when off, and null when it has no end.
+             */
+            until: string | null;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -5864,6 +6098,13 @@ export interface components {
              * @description Total stake per week at which you want a reminder. Null turns it off.
              */
             weekly_stake_threshold: number | null;
+        };
+        /** StateOptionOut */
+        StateOptionOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
         };
         /** StatusCoverageOut */
         StatusCoverageOut: {
@@ -10956,6 +11197,160 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSettingsOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_profile_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileSettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSettingsOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileSettingsOptionsOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

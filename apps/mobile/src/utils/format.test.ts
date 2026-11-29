@@ -27,7 +27,7 @@ describe('formatAmerican', () => {
 });
 
 describe('formatDecimal and formatPrice', () => {
-  const price = { american: -110, decimal: 1.9090909 };
+  const price = { american: -110, decimal: 1.9090909, implied_probability: 0.5238 };
   it('shows two decimal places', () => {
     expect(formatDecimal(2.5)).toBe('2.50');
     expect(formatDecimal(1.9090909)).toBe('1.91');
@@ -35,6 +35,11 @@ describe('formatDecimal and formatPrice', () => {
   it('follows the chosen format without converting anything', () => {
     expect(formatPrice(price, 'american')).toBe('−110');
     expect(formatPrice(price, 'decimal')).toBe('1.91');
+    expect(formatPrice(price, 'implied_probability')).toBe('52.4%');
+  });
+  it("prints the API's implied probability, never one worked out from the other fields", () => {
+    // Deliberately inconsistent: 1 / 1.9091 would be 52.4%. A client that converted would print that.
+    expect(formatPrice({ american: -110, decimal: 1.9091, implied_probability: 0.5 }, 'implied_probability')).toBe('50.0%');
   });
 });
 

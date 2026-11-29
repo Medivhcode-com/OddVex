@@ -1,0 +1,152 @@
+/**
+ * The profile panel and the odds format on the Settings screen (P0.4). Each control sends only its own field, Settings
+ * reads the profile again each time it comes into focus, and the format cannot be changed while the profile could not
+ * be loaded.
+ */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { EffectCallback } from 'react';
+
+import { setAuthToken } from '@/api/client';
+import { IMPLIED_NOTE, NO_STATE_NOTE, PROFILE_NOT_LOADED, PROFILE_SYNC_NOTE } from '@/components/profile-settings';
+import { OddsFormatProvider } from '@/providers/odds-format';
+import { ProfileProvider } from '@/providers/profile';
+import { SettingsScreen } from '@/screens/settings';
+import { errorResponse } from '@/test/api';
+import { flagsAllOn } from '@/test/fixtures';
+import { WithFlags } from '@/test/flags';
+import { fakeServer, NOTHING_SET } from '@/test/profile';
+import { fakeSession, WithSession } from '@/test/session';
+
+// Focus is driven by the test: each `focus()` runs the screen's focus effects again, as a tab coming back does.
+const mockFocusEffects = new Set<EffectCallback>();
+jest.mock('expo-router', () => {
+  const router = { push: jest.fn(), navigate: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
+  const React = jest.requireActual<typeof import('react')>('react');
+  return {
+    router,
+    useRouter: () => router,
+    useLocalSearchParams: () => ({}),
+    useFocusEffect: (effect: EffectCallback) =>
+      React.useEffect(() => {
+        mockFocusEffects.add(effect);
+        effect();
+        return () => {
+          mockFocusEffects.delete(effect);
+        };
+      }, [effect]),
+    Link: ({ children }: { children: unknown }) => children,
+    Stack: Object.assign(() => null, { Screen: () => null }),
+  };
+});
+const focus = () => act(async () => mockFocusEffects.forEach((effect) => effect()));
+
+const ON = { ...flagsAllOn, profile_settings: true };
+
+async function renderSettings(flags: Record<string, boolean> = ON) {
+  return render(
+    <WithSession value={fakeSession()}>
+      <WithFlags flags={flags}>
+        <OddsFormatProvider>
+          <ProfileProvider>
+            <SettingsScreen />
+          </ProfileProvider>
+        </OddsFormatProvider>
+      </WithFlags>
+    </WithSession>,
+  );
+}
+
+beforeEach(async () => {
+  await AsyncStorage.clear();
+  mockFocusEffects.clear();
+  setAuthToken('token-a');
+});
+afterEach(() => {
+  setAuthToken(null);
+  jest.restoreAllMocks();
+});
+
+describe('Settings with profile settings on', () => {
+  it('reads the profile again each time Settings comes into focus', async () => {
+    const { server, profileCalls } = fakeServer({ ...NOTHING_SET, version: 1 });
+    await renderSettings();
+    expect(await screen.findByText('State: Not set')).toBeOnTheScreen();
+    const before = profileCalls('GET').length;
+
+    server.doc = { ...server.doc, version: 2, state: 'NJ' };
+    await focus();
+    expect(profileCalls('GET')).toHaveLength(before + 1);
+    expect(await screen.findByText('State: New Jersey')).toBeOnTheScreen();
+  });
+
+  it('sends only the state when a state is chosen', async () => {
+    const { profileCalls } = fakeServer({ ...NOTHING_SET, version: 1, books_held: ['summit'], unit_size: 10 });
+    await renderSettings();
+    expect(screen.getByText(PROFILE_SYNC_NOTE)).toBeOnTheScreen();
+    expect(await screen.findByText(new RegExp(`^${NO_STATE_NOTE}`))).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Change state' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'State: New Jersey' }));
+    expect(profileCalls('PATCH').map((r) => r.body)).toEqual([{ state: 'NJ' }]);
+    expect(await screen.findByText('State: New Jersey')).toBeOnTheScreen();
+  });
+
+  it('builds the sportsbook list from the freshest document held, including a book added on another device', async () => {
+    const { server, profileCalls } = fakeServer({ ...NOTHING_SET, version: 1, books_held: ['northline'] });
+    await renderSettings();
+    expect(await screen.findByRole('switch', { name: 'Northline' })).toBeChecked();
+    // The web adds Kestrel; Settings comes back into focus and reads it.
+    server.doc = { ...server.doc, version: 2, books_held: ['northline', 'kestrel'] };
+    await focus();
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Kestrel' })).toBeChecked());
+
+    await fireEvent.press(screen.getByRole('switch', { name: 'Summit' }));
+    expect(profileCalls('PATCH').map((r) => r.body)).toEqual([{ books_held: ['northline', 'kestrel', 'summit'] }]);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Northline' }));
+    expect(profileCalls('PATCH').map((r) => r.body)[1]).toEqual({ books_held: ['kestrel', 'summit'] });
+  });
+
+  it('sends only the unit size, and clears it with null', async () => {
+    const { profileCalls } = fakeServer({ ...NOTHING_SET, version: 1, state: 'NV' });
+    await renderSettings();
+    await fireEvent.changeText(await screen.findByLabelText('Unit size ($)'), '25');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save unit size' }));
+    expect(profileCalls('PATCH').map((r) => r.body)).toEqual([{ unit_size: 25 }]);
+    expect(await screen.findByText('Your unit size is $25.00.')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Clear the unit size' }));
+    expect(profileCalls('PATCH').map((r) => r.body)[1]).toEqual({ unit_size: null });
+    expect(await screen.findByText('No unit size is set.')).toBeOnTheScreen();
+  });
+
+  it('offers implied % with its explanation and sends only the format', async () => {
+    const { profileCalls } = fakeServer({ ...NOTHING_SET, version: 1 });
+    await renderSettings();
+    expect(await screen.findByText(new RegExp(IMPLIED_NOTE.replace(/[.%]/g, '\\$&')))).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Implied %' })).toBeEnabled());
+    await fireEvent.press(screen.getByRole('radio', { name: 'Implied %' }));
+    expect(profileCalls('PATCH').map((r) => r.body)).toEqual([{ odds_format: 'implied_probability' }]);
+  });
+
+  it('does not offer the odds format while the profile could not be loaded', async () => {
+    const { server, profileCalls } = fakeServer();
+    server.failing = () => errorResponse(500, 'server_error', 'Something went wrong');
+    await renderSettings();
+    expect((await screen.findAllByText(PROFILE_NOT_LOADED)).length).toBeGreaterThan(0);
+    expect(screen.getByRole('radio', { name: 'Decimal' })).toBeDisabled();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Decimal' }));
+    expect(profileCalls('PATCH')).toHaveLength(0);
+  });
+});
+
+describe('Settings with profile settings off', () => {
+  it('is the screen it was: two formats, saved on this device, no profile panel and no profile call', async () => {
+    const { profileCalls } = fakeServer();
+    await renderSettings(flagsAllOn);
+    expect(screen.getByText('American shows prices like +150 or −110. Decimal shows the same prices as 2.50 or 1.91. Your choice is saved on this device.')).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Implied %' })).toBeNull();
+    expect(screen.queryByText(PROFILE_SYNC_NOTE)).toBeNull();
+    await focus();
+    expect(profileCalls('GET')).toHaveLength(0);
+    expect(profileCalls('PATCH')).toHaveLength(0);
+  });
+});

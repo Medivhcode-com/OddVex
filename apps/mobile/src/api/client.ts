@@ -55,6 +55,9 @@ import type {
   ParlayResult,
   PasswordResetConfirm,
   PasswordResetRequest,
+  Profile,
+  ProfileOptions,
+  ProfileUpdate,
   PropAnalysis,
   PropBoardRow,
   PropSplit,
@@ -545,6 +548,21 @@ export function setStakeReminder(weeklyStakeThreshold: number | null): Promise<S
     auth: 'required',
     body: { weekly_stake_threshold: weeklyStakeThreshold },
   });
+}
+
+// Profile settings. Behind the `profile_settings` flag; the server holds the one document every client reads.
+
+export function getProfile(signal?: AbortSignal): Promise<Profile> {
+  return apiRequest<Profile>('/v1/me/profile', { auth: 'required', signal });
+}
+
+/** Sends only the fields that changed; the API leaves the others alone. */
+export function updateProfile(change: ProfileUpdate): Promise<Profile> {
+  return apiRequest<Profile>('/v1/me/profile', { method: 'PATCH', auth: 'required', body: change });
+}
+
+export function getProfileOptions(signal?: AbortSignal): Promise<ProfileOptions> {
+  return apiRequest<ProfileOptions>('/v1/me/profile/options', { auth: 'required', signal });
 }
 
 // Community. Behind the `community` flag; the leaderboard also needs `community_leaderboard`. Every route

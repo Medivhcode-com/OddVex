@@ -9,8 +9,10 @@ import { Badge, Button, ButtonLink } from "@/components/ui/primitives";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { api } from "@/lib/api";
 import { logoutAction } from "@/lib/auth-actions";
-import { getFlags } from "@/lib/flags";
-import { currentUser, oddsFormat } from "@/lib/session";
+import { flagOn, getFlags } from "@/lib/flags";
+import { PROFILE_FLAG } from "@/lib/profile";
+import { getProfile } from "@/lib/profile-server";
+import { currentUser, oddsCookie } from "@/lib/session";
 import type { Meta } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -19,23 +21,29 @@ export const metadata: Metadata = { robots: { index: false } };
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Chrome must render even when the API is down, so the error boundary has somewhere to live.
   // Feature flags that can't be read count as off, so a flagged entry point never shows by accident.
-  const [user, format, meta, flags] = await Promise.all([
+  const [user, cookie, meta, flags] = await Promise.all([
     currentUser().catch((error) => {
       unstable_rethrow(error); // a suspended account or a dead session token is redirected to have its cookie cleared
       return null;
     }),
-    oddsFormat(),
+    oddsCookie(),
     api<Meta>("/v1/meta").catch(() => null),
     getFlags(),
   ]);
-  const unread = user
-    ? await api<{ unread_count: number }>("/v1/notifications/unread-count", { auth: true })
-        .then((out) => out.unread_count)
-        .catch(() => 0)
-    : 0;
+  // Profile settings (P0.4): read only while the flag is on and someone is signed in; otherwise no call is made.
+  const profileFlag = flagOn(flags, PROFILE_FLAG);
+  const [unread, profile] = await Promise.all([
+    user
+      ? api<{ unread_count: number }>("/v1/notifications/unread-count", { auth: true })
+          .then((out) => out.unread_count)
+          .catch(() => 0)
+      : 0,
+    getProfile(profileFlag, user?.id ?? null),
+  ]);
 
   return (
-    <OddsFormatProvider initial={format}>
+    // Keyed by the account, so a document held for one account is never compared with the next one's.
+    <OddsFormatProvider key={user?.id ?? "signed-out"} cookie={cookie} flagOn={profileFlag} load={profile}>
       <div className="lg:grid lg:grid-cols-[15rem_1fr]">
         <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
           <Link href="/app" aria-label="OddVex home" className="mb-6 px-3">

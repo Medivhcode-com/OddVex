@@ -6,7 +6,7 @@ import { Freshness } from "@/components/app/freshness";
 import { WatchButton } from "@/components/app/watch-button";
 import { currentUser } from "@/lib/session";
 import { getWatchlist, watchId } from "@/lib/watchlist";
-import { Price } from "@/components/app/odds-format";
+import { Price, PriceNote } from "@/components/app/odds-format";
 import { GameLogBars } from "@/components/ui/charts";
 import { Notice, Panel, PanelHeader, Segmented, Stat } from "@/components/ui/primitives";
 import { apiOrNull, withQuery } from "@/lib/api";
@@ -34,7 +34,7 @@ function PriceCell({ price, best }: { price?: PriceT | null; best: boolean }) {
   return (
     <span className={clsx("inline-flex min-w-16 flex-col items-end rounded-cell px-2 py-1", best && "bg-accent-soft text-accent shadow-[inset_2px_0_0_var(--ov-accent)]")}>
       <Price price={price} className="font-medium" />
-      <span className="text-[0.6875rem] leading-4">{best ? "Best" : formatPercent(price.implied_probability)}</span>
+      <span className="text-[0.6875rem] leading-4"><PriceNote price={price} best={best} /></span>
     </span>
   );
 }

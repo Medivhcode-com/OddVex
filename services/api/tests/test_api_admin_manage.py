@@ -370,6 +370,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "snapshot_archive",
         "calculation_provenance",
         "entitlement_keys",
+        "profile_settings",
     ]
     community = listed[0]
     assert community == {

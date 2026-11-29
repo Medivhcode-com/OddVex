@@ -15,26 +15,30 @@ export function Segmented<T extends string>({
   options,
   value,
   onChange,
+  disabled = false,
 }: {
   label: string;
   options: readonly Option<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** Shown but not offered: every option is announced as disabled and ignores presses. */
+  disabled?: boolean;
 }) {
   const theme = useTheme();
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[styles.segmented, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+      style={[styles.segmented, { backgroundColor: theme.surface, borderColor: theme.border }, disabled && styles.disabled]}>
       {options.map((option) => {
         const selected = option.value === value;
         return (
           <Pressable
             key={option.value}
             accessibilityRole="radio"
-            accessibilityState={{ checked: selected }}
+            accessibilityState={{ checked: selected, disabled }}
             accessibilityLabel={option.label}
+            disabled={disabled}
             onPress={() => onChange(option.value)}
             style={({ pressed }) => [
               styles.segment,
@@ -117,6 +121,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'transparent',
   },
+  disabled: { opacity: 0.5 },
   notch: { position: 'absolute', bottom: 4, width: 16, height: 2, borderRadius: 1 },
   chips: { gap: space[2], paddingHorizontal: space[4], paddingVertical: space[2] },
   chip: {

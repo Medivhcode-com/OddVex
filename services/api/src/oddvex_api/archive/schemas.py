@@ -213,10 +213,11 @@ class BetPlacementPricesOut(BaseModel):
     bet_id: str
     placed_at: datetime
     books: list[str] = Field(description="The sportsbook keys counted as your books.")
-    books_source: Literal["query", "bets", "none"] = Field(
+    books_source: Literal["query", "profile", "bets", "none"] = Field(
         description=(
-            "`query`: the `books` parameter. `bets`: the books of your own recorded bets "
-            "that match a sportsbook of the data provider. `none`: neither."
+            "`query`: the `books` parameter. `profile`: the sportsbooks in your profile "
+            "settings. `bets`: the books of your own recorded bets that match a "
+            "sportsbook of the data provider. `none`: none of these."
         )
     )
     data_mode: DataMode

@@ -91,6 +91,13 @@ _SPECS = (
         "an administrator. Off by default; while off, access is decided by the plan alone. "
         "It sets no price: premium_gating still decides whether anything is enforced.",
     ),
+    FlagSpec(
+        "profile_settings",
+        False,
+        "Profile settings: state, sportsbooks held, odds format with implied probability, "
+        "unit size and display mode, stored on the server and read by web and mobile. "
+        "While off, both clients keep the odds format on the device.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}
