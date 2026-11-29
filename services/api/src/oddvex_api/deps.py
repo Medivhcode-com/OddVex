@@ -260,7 +260,7 @@ def get_optional_user(
 OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]
 
 
-def _not_authenticated() -> ApiError:
+def not_authenticated() -> ApiError:
     return ApiError(
         401,
         "not_authenticated",
@@ -271,7 +271,7 @@ def _not_authenticated() -> ApiError:
 
 def get_current_user(user: OptionalUserDep) -> User:
     if user is None:
-        raise _not_authenticated()
+        raise not_authenticated()
     return user
 
 
@@ -292,7 +292,7 @@ def get_data_rights_user(
     """
     user = _authenticate(request, db, settings, credentials, allow_suspended=True)
     if user is None:
-        raise _not_authenticated()
+        raise not_authenticated()
     return user
 
 

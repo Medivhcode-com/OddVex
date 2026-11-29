@@ -32,6 +32,14 @@ ADMIN_CALLS: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/v1/admin/audit", None),
     ("GET", "/v1/admin/email-outbox", None),
     ("GET", "/v1/admin/archive/stats", None),
+    # Entitlement keys (P0.3): the role is checked before the entitlement_keys flag.
+    ("POST", "/v1/admin/grants", {"user_id": "x", "key": "pro"}),
+    ("GET", "/v1/admin/grants", None),
+    ("POST", "/v1/admin/grants/{grant_id}/revoke", None),
+    ("POST", "/v1/admin/organizations", {"name": "Example"}),
+    ("GET", "/v1/admin/organizations", None),
+    ("POST", "/v1/admin/organizations/{organization_id}/keys", {"label": "bot"}),
+    ("POST", "/v1/admin/organization-keys/{key_id}/revoke", None),
 ]
 #: Behind the ``community`` flag: 404 for everyone while it is off (see
 #: tests/test_api_community_moderation.py for the same checks with the flag on).
@@ -361,6 +369,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "premium_gating",
         "snapshot_archive",
         "calculation_provenance",
+        "entitlement_keys",
     ]
     community = listed[0]
     assert community == {

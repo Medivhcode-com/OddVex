@@ -154,6 +154,8 @@ Errors always use one envelope, including validation errors and 404s:
 | Assistant | `POST /v1/assistant/query` |
 | Community (flag `community`) | `GET /v1/community/guidelines`, `PUT/GET /v1/community/profile`, `GET /v1/community/profiles/{handle}`, `POST/GET /v1/community/picks`, `GET/DELETE /v1/community/picks/{id}`, `GET /v1/community/feed`, `PUT/DELETE /v1/community/picks/{id}/like`, `POST/GET /v1/community/picks/{id}/comments`, `DELETE /v1/community/comments/{id}`, `POST/DELETE /v1/community/follows/{handle}`, `GET /v1/community/following`, `GET /v1/community/followers`, `PUT/DELETE /v1/community/blocks/{handle}`, `GET /v1/community/blocks`, `POST /v1/community/reports`, `GET /v1/community/leaderboard` (also flag `community_leaderboard`) |
 | Admin | `GET /v1/admin/overview`, `GET /v1/admin/users`, `POST /v1/admin/users/{id}/suspend`, `POST /v1/admin/users/{id}/unsuspend`, `PUT /v1/admin/users/{id}/plan`, `POST /v1/admin/users/{id}/export`, `POST /v1/admin/users/{id}/delete`, `GET /v1/admin/flags`, `PUT /v1/admin/flags/{key}`, `GET /v1/admin/audit`, `GET /v1/admin/email-outbox` |
+| Entitlement keys (admin, flag `entitlement_keys`) | `POST/GET /v1/admin/grants`, `POST /v1/admin/grants/{id}/revoke`, `POST/GET /v1/admin/organizations`, `POST /v1/admin/organizations/{id}/keys`, `POST /v1/admin/organization-keys/{id}/revoke` |
+| Organisations (organisation key, flag `entitlement_keys`) | `GET /v1/b2b/entitlements` |
 | Moderation (admin, flag `community`) | `GET /v1/admin/community/overview`, `GET /v1/admin/community/reports`, `POST /v1/admin/community/reports/{id}/resolve`, `POST /v1/admin/community/restore` |
 | Dev (404 in production) | `GET /v1/dev/email-outbox/latest?to=` |
 
@@ -174,6 +176,7 @@ that is off answers `404 feature_disabled` with `details.flag`. In code:
 | `tracker_analytics` | on | `GET /v1/bets/analytics` |
 | `email_flows` | on, **off when `ODDVEX_ENV=production`** | The four email-flow routes and the verification email queued at registration. It has no say in the admin role, which needs a verified address whether the flag is on or off. Off in production because no email provider is connected there: a reset request would be accepted and go nowhere. Turn it on in production only together with a real sender |
 | `premium_gating` | off | Whether plan entitlements are enforced. **Turning it on is a pricing decision: Founder approval first** |
+| `entitlement_keys` | off | Whether grants (Pro, a one-league pass, a Premium grant) and organisation (b2b) keys are read, and the eight routes that manage and use them. It sets no price; `premium_gating` still decides whether anything is enforced (`docs/features/p0-3.md`) |
 
 ### Plans and entitlements (no billing)
 
@@ -186,12 +189,21 @@ approval gates (`PROJECT_CONSTITUTION.md`, section 3).
 `GET /v1/me/entitlements` → `{plan, preview, features: {key: {enabled, limit}}}`, computed
 from one catalog, `entitlements/catalog.py`: `alerts.max_active` (100), `value_screen`,
 `tracker_analytics`, `odds_history_hours` (48). While `premium_gating` is off, `preview` is
-`true` and every feature is enabled for everyone. The enforcement helper
-`require_entitlement("feature")` exists and answers `403 plan_required` with
-`details: {feature, plan, required_plan}` (403, not 402: nothing can be paid for), but **no
-route uses it**, and the shipped catalog gives both plans the same thing, so nothing is gated
-even with the flag on. Which feature is premium-only is a packaging decision nobody has made;
-the tests exercise the helper with a premium-only feature that exists only in the tests.
+`true` and every feature is enabled for every signed-in account. The helper (P0.3,
+`docs/features/p0-3.md`) is the one place that answers "may this caller use feature X":
+`EntitlementsDep` (`ent.check(feature)` gives an `Access`, `ent.require(feature, league=)`
+refuses), `require_entitlement("feature")` as a route dependency, and `require_b2b` for an
+organisation key. `ent.check()` gives a visitor the free column; the `require` forms imply an
+account: `401 not_authenticated` for every visitor and `403 plan_required` with
+`details: {feature, plan, required_plan}` for an account without the feature (403, not 402:
+nothing can be paid for). Web and mobile read the same answers from `GET /v1/me/entitlements` with
+`mayUse(document, feature, league?)`. Five keys resolve: `free`, `premium` (the plan or a
+grant), `pro` and a one-league `pass` (grants), and `b2b` (an organisation's key and grant);
+grants are given by an administrator only and are read only while `entitlement_keys` is on.
+**No route uses the helper yet**, and the shipped catalog gives every tier the same thing, so
+nothing is gated even with both flags on. Which feature is premium-only is a packaging
+decision nobody has made; the tests exercise the helper with features that exist only in the
+tests.
 
 Behaviour worth knowing:
 
@@ -857,7 +869,9 @@ src/oddvex_api/
   auth/              argon2id passwords, HS256 JWT, register/login/me, password change,
                      email verification and password reset routes
   flags/             feature flag catalog (defaults), DB overrides, require_flag, GET /v1/flags
-  entitlements/      plan catalog, require_entitlement, GET /v1/me/entitlements. No billing
+  entitlements/      tier catalog, the resolver and helper (EntitlementsDep, require_entitlement),
+                     grants, organisations and their keys, GET /v1/me/entitlements,
+                     GET /v1/b2b/entitlements and the admin routes for them. No billing
   mailer/            EmailSender protocol, OutboxEmailSender, ResendEmailSender stub, email
                      templates (all wording), hashed single-use tokens, dev outbox route
   account/           data export (export.py streams the document) and account deletion
@@ -925,7 +939,7 @@ docs/QUANT_METHODOLOGY.md
 
 | Thing | What exists | What does not |
 | --- | --- | --- |
-| Plans | `users.plan` (`free` / `premium`), set by an administrator; an entitlement catalog and `require_entitlement`, enforced only with the `premium_gating` flag (off) and gating nothing as shipped | Prices, a purchase or subscription route, a payment provider, invoices, trials, webhooks. All of it needs Founder approval |
+| Plans | `users.plan` (`free` / `premium`), set by an administrator; Pro, one-league passes and organisation keys given by an administrator behind `entitlement_keys` (off); an entitlement catalog and one helper, enforced only with the `premium_gating` flag (off) and gating nothing as shipped | Prices, a purchase or subscription route, a payment provider, invoices, trials, webhooks. All of it needs Founder approval |
 | Email | The verification and reset flows end to end against an `EmailSender` protocol. `OutboxEmailSender` (the default) writes `to`, `template`, `subject`, `body_text`, `created_at` and a `dev_link` to `email_outbox` | Delivery. Nothing leaves the process. `ResendEmailSender` is a class that raises `NotImplementedError("Requires Founder approval and a Resend account")`; it is only selected by `ODDVEX_EMAIL_PROVIDER=resend`, and then the app refuses to start. No email SDK is installed and no HTTP call is made |
 | Email in production | `email_flows` is **off by default in production**, so the four routes answer `404 feature_disabled` and no email is queued. If an operator turns it on, the outbox row is written with the link replaced by a placeholder and `dev_link` empty, so the database never holds a usable token | A way for a real user to receive a link: **in production the verification and reset flows cannot be completed until a provider is approved and connected**, which is why the flag is off there |
 | Community | Everything described under "Community", behind the `community` flag (off) and, for the leaderboard, `community_leaderboard` (off). The demo seed adds fictional profiles only when the flag is on or `--with-community` is passed | Self-reported or free-text picks, stakes or units, paid picks, links, direct messages, images, mentions, editing a pick or a comment, appeals, per-moderator roles, and any review of the guidelines by counsel or of the leaderboard by a responsible-gambling adviser |

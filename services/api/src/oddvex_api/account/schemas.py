@@ -29,6 +29,17 @@ class ExportAuditEntryOut(BaseModel):
     details: dict[str, Any] | None = None
 
 
+class ExportGrantOut(BaseModel):
+    """Something an administrator gave the account (P0.3). No administrator id."""
+
+    key: str = Field(description="premium, pro or pass.")
+    league: str | None = Field(default=None, description="The league of a pass.")
+    starts_at: datetime
+    ends_at: datetime | None = Field(default=None, description="Exclusive. Null: no end.")
+    created_at: datetime
+    revoked_at: datetime | None = None
+
+
 class AccountExportOut(BaseModel):
     """Everything OddVex stores about one account. Never contains the password hash."""
 
@@ -55,5 +66,12 @@ class AccountExportOut(BaseModel):
         description=(
             "Your community data: profile, picks, comments, who you follow, likes, blocks "
             "and reports you made. Added later; optional for older clients."
+        ),
+    )
+    entitlement_grants: list[ExportGrantOut] = Field(
+        default_factory=list,
+        description=(
+            "What an administrator has given the account (Premium, Pro or a pass), revoked "
+            "and ended ones included, oldest first. Added later; older clients ignore it."
         ),
     )

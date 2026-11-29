@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 const REFUSED: Record<string, string[]> = {
-  "a path that is not on the list": ["v1/admin/users", "v1/admin/flags/community", "v1/auth/login", "v1/dev/email-outbox/latest", "v1/meta", "v1", "health", "v2/me", "V1/me", "v1/Me", "v1/mexico", ""],
+  "a path that is not on the list": ["v1/admin/users", "v1/admin/flags/community", "v1/admin/grants", "v1/b2b/entitlements", "v1/auth/login", "v1/dev/email-outbox/latest", "v1/meta", "v1", "health", "v2/me", "V1/me", "v1/Me", "v1/mexico", ""],
   "an encoded slash": [
     "v1/me%2F..%2Fadmin%2Fusers",
     "v1/me%2f..%2fadmin%2fflags%2fcommunity",

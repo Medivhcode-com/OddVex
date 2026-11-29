@@ -1,11 +1,26 @@
-"""The one place that says what each plan includes.
+"""The one place that says what each tier includes.
 
 **No pricing or packaging decision has been made.** Every feature below is included in
-both plans with the same limits, so turning the ``premium_gating`` flag on changes
+every user tier with the same limits, so turning the ``premium_gating`` flag on changes
 nothing until this catalog is edited. Deciding that a feature is premium-only, setting a
 price or activating billing are Founder approval gates (PROJECT_CONSTITUTION.md,
 section 3). There is no purchase route: a plan can only be set by an administrator
-(``PUT /v1/admin/users/{id}/plan``).
+(``PUT /v1/admin/users/{id}/plan``), and Pro, a pass or an organisation's b2b key can
+only be given by an administrator (``POST /v1/admin/grants``, behind the
+``entitlement_keys`` flag).
+
+How to add a feature (every backlog item with a Tier does this)::
+
+    "leak_report.breakdown": Feature(
+        free=NOT_INCLUDED, premium=Entitlement(True), pro=Entitlement(True)
+    ),
+
+All three user tiers must be stated: no tier is implied by another. ``b2b`` is what an
+organisation with an active b2b key gets (nothing, unless stated). ``per_league=True``
+means a pass for a league counts for that league. A limit is "larger is more generous";
+a restriction where smaller is better (a delay) is written as an on/off feature. The
+numbers live in this file and nowhere else. Nothing outside this package reads this
+module: routes ask :mod:`.service`.
 """
 
 from __future__ import annotations
@@ -15,24 +30,55 @@ from typing import Literal
 
 from ..alerts.schemas import MAX_ACTIVE_ALERTS
 
+#: The values ``users.plan`` can hold. Pro, a pass and b2b are grants, not plans.
 Plan = Literal["free", "premium"]
 PLANS: tuple[Plan, ...] = ("free", "premium")
+
+#: The user tiers, in the order an upgrade is suggested (``service.required_plan``).
+TIERS: tuple[str, ...] = ("free", "premium", "pro")
+#: Every key the resolver knows. ``pass`` gives the premium column for one league.
+KEYS: tuple[str, ...] = ("free", "premium", "pro", "pass", "b2b")
 
 
 @dataclass(frozen=True, slots=True)
 class Entitlement:
     enabled: bool
-    #: A numeric allowance where the feature has one (alerts, hours of history).
+    #: A numeric allowance where the feature has one (alerts, hours of history). ``None``
+    #: means no numeric limit. A larger number is more generous.
     limit: int | None = None
 
 
-#: feature key -> plan -> entitlement.
-CATALOG: dict[str, dict[str, Entitlement]] = {
-    "alerts.max_active": {
-        "free": Entitlement(True, MAX_ACTIVE_ALERTS),
-        "premium": Entitlement(True, MAX_ACTIVE_ALERTS),
-    },
-    "value_screen": {"free": Entitlement(True), "premium": Entitlement(True)},
-    "tracker_analytics": {"free": Entitlement(True), "premium": Entitlement(True)},
-    "odds_history_hours": {"free": Entitlement(True, 48), "premium": Entitlement(True, 48)},
+NOT_INCLUDED = Entitlement(False)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Feature:
+    """What each tier gets for one feature."""
+
+    free: Entitlement
+    premium: Entitlement
+    pro: Entitlement
+    #: What an organisation with an active b2b grant gets. Never given to a user.
+    b2b: Entitlement = NOT_INCLUDED
+    #: True: the feature is used for one league at a time, and a pass for that league
+    #: gives the premium column there.
+    per_league: bool = False
+
+    def tier(self, name: str) -> Entitlement:
+        """The column of one user tier; ``KeyError`` for anything else."""
+        if name not in TIERS:
+            raise KeyError(f"unknown tier {name!r}")
+        return getattr(self, name)  # type: ignore[no-any-return]
+
+
+def _same_for_everyone(entitlement: Entitlement) -> Feature:
+    return Feature(free=entitlement, premium=entitlement, pro=entitlement)
+
+
+#: feature key -> what each tier gets. Read through ``catalog.CATALOG`` at call time.
+CATALOG: dict[str, Feature] = {
+    "alerts.max_active": _same_for_everyone(Entitlement(True, MAX_ACTIVE_ALERTS)),
+    "value_screen": _same_for_everyone(Entitlement(True)),
+    "tracker_analytics": _same_for_everyone(Entitlement(True)),
+    "odds_history_hours": _same_for_everyone(Entitlement(True, 48)),
 }

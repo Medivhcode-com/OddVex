@@ -328,11 +328,15 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
     #: ``test_every_community_route_requires_a_token`` repeats this with the flag on.
     #: The snapshot archive routes are behind ``snapshot_archive`` (off) in the same way;
     #: ``test_every_archive_route_requires_a_token`` repeats them with the flag on.
+    #: The organisation route is behind ``entitlement_keys`` (off) and takes an
+    #: organisation key, not a user token: its key and token checks are in
+    #: ``test_entitlements_b2b.py`` and ``test_entitlements_contract.py``.
     flagged_off = (
         "/v1/community",
         "/v1/admin/community",
         "/v1/archive",
         "/v1/bets/{bet_id}/placement-prices",
+        "/v1/b2b",
     )
     checked = 0
     for path, item in schema["paths"].items():

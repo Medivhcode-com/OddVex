@@ -195,6 +195,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Grants, newest first
+         * @description All grants, or those of one account (`user_id`) or one organisation (`organization_id`). `live_only` leaves out the revoked and the ended. Behind the `entitlement_keys` flag. Each call is recorded in the audit log as `admin.read`.
+         */
+        get: operations["admin_list_grants"];
+        put?: never;
+        /**
+         * Give an account or an organisation an entitlement key
+         * @description An account can be given `premium`, `pro` or a one-league `pass`; an organisation `b2b`. Nothing is bought and no price is involved: this is the only way these keys exist. `starts_at` is inclusive and `ends_at` exclusive. Behind the `entitlement_keys` flag. Audited as `admin.grant_created`.
+         */
+        post: operations["admin_create_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/grants/{grant_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a grant
+         * @description The grant stops counting at once and stays on record. Revoking it again changes nothing. Behind the `entitlement_keys` flag. Audited as `admin.grant_revoked`.
+         */
+        post: operations["admin_revoke_grant"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organization-keys/{key_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an organisation key
+         * @description The key stops working at once. Revoking it again changes nothing. Behind the `entitlement_keys` flag. Audited as `admin.organization_key_revoked`.
+         */
+        post: operations["admin_revoke_organization_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Organisations, newest first
+         * @description Behind the `entitlement_keys` flag. Each call is recorded in the audit log as `admin.read`.
+         */
+        get: operations["admin_list_organizations"];
+        put?: never;
+        /**
+         * Create an organisation
+         * @description An organisation is a name that keys and a `b2b` grant belong to. Names are compared without regard to case or spacing. Behind the `entitlement_keys` flag. Audited as `admin.organization_created`.
+         */
+        post: operations["admin_create_organization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/organizations/{organization_id}/keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue a key for an organisation
+         * @description The response is the only time the key is shown: only its hash is stored. Behind the `entitlement_keys` flag. Audited as `admin.organization_key_issued`, without the key.
+         */
+        post: operations["admin_issue_organization_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/overview": {
         parameters: {
             query?: never;
@@ -619,6 +727,26 @@ export interface paths {
          * @description Queues a confirmation email for the signed-in user. **No email is sent in this build**: the message is written to the outbox table. The link works once and expires after 24 hours; a new request replaces the earlier link. An unconfirmed address blocks nothing. Behind the `email_flows` flag.
          */
         post: operations["request_email_verification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/b2b/entitlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What an organisation key includes
+         * @description For an organisation key (`Authorization: Bearer ovk_...`), not a user token. Every feature is off unless the organisation holds an active `b2b` grant and the feature has a b2b allowance. Behind the `entitlement_keys` flag; limited per client address like the sign-in routes. No data route for organisations exists yet.
+         */
+        get: operations["get_organization_entitlements"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1276,7 +1404,7 @@ export interface paths {
         };
         /**
          * Your plan and what it includes
-         * @description Computed from one in-code catalog. There is no billing and no purchase route: a plan can only be set by an administrator. While `preview` is true nothing is gated.
+         * @description The answer to "may I use feature X" for every feature, computed by the same code the API's own routes ask. There is no billing and no purchase route: a plan, Pro or a pass can only be given by an administrator. While `preview` is true nothing is gated. `grants` and `by_league` appear only while the `entitlement_keys` flag is on.
          */
         get: operations["get_entitlements"];
         put?: never;
@@ -1863,6 +1991,11 @@ export interface components {
             /** @description Your community data: profile, picks, comments, who you follow, likes, blocks and reports you made. Added later; optional for older clients. */
             community?: components["schemas"]["CommunityExportOut"] | null;
             /**
+             * Entitlement Grants
+             * @description What an administrator has given the account (Premium, Pro or a pass), revoked and ended ones included, oldest first. Added later; older clients ignore it.
+             */
+            entitlement_grants?: components["schemas"]["ExportGrantOut"][];
+            /**
              * Exported At
              * Format: date-time
              */
@@ -1888,6 +2021,29 @@ export interface components {
             user: components["schemas"]["UserOut"];
             /** Watchlist */
             watchlist: components["schemas"]["WatchlistItemOut"][];
+        };
+        /** ActiveGrantOut */
+        ActiveGrantOut: {
+            /**
+             * Ends At
+             * @description Exclusive: the grant no longer counts from this instant.
+             */
+            ends_at?: string | null;
+            /**
+             * Key
+             * @description premium, pro or pass.
+             */
+            key: string;
+            /**
+             * League
+             * @description The league of a pass.
+             */
+            league?: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
         };
         /** AdminAuditPageOut */
         AdminAuditPageOut: {
@@ -3651,6 +3807,13 @@ export interface components {
         };
         /** EntitlementOut */
         EntitlementOut: {
+            /**
+             * By League
+             * @description Present only where a pass makes the answer for one league differ from the answer above: league key to the answer for that league. For a feature used in one league, read `by_league[league]` if it is there, else `enabled`.
+             */
+            by_league?: {
+                [key: string]: components["schemas"]["LeagueEntitlementOut"];
+            } | null;
             /** Enabled */
             enabled: boolean;
             /**
@@ -3665,6 +3828,11 @@ export interface components {
             features: {
                 [key: string]: components["schemas"]["EntitlementOut"];
             };
+            /**
+             * Grants
+             * @description What an administrator has given this account and is active now. Present only while the `entitlement_keys` flag is on. At most 20.
+             */
+            grants?: components["schemas"]["ActiveGrantOut"][] | null;
             /**
              * Plan
              * @enum {string}
@@ -3825,6 +3993,39 @@ export interface components {
             ip?: string | null;
             /** Request Id */
             request_id?: string | null;
+        };
+        /**
+         * ExportGrantOut
+         * @description Something an administrator gave the account (P0.3). No administrator id.
+         */
+        ExportGrantOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Ends At
+             * @description Exclusive. Null: no end.
+             */
+            ends_at?: string | null;
+            /**
+             * Key
+             * @description premium, pro or pass.
+             */
+            key: string;
+            /**
+             * League
+             * @description The league of a pass.
+             */
+            league?: string | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
         };
         /** ExportUserRequest */
         ExportUserRequest: {
@@ -4034,6 +4235,77 @@ export interface components {
             /** Team Id */
             team_id?: string | null;
         };
+        /** GrantCreate */
+        GrantCreate: {
+            /**
+             * Ends At
+             * @description Exclusive, and later than now. Omitted: no end. A pass needs one.
+             */
+            ends_at?: string | null;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "premium" | "pro" | "pass" | "b2b";
+            /**
+             * League
+             * @description The league of a pass, as `GET /v1/leagues` names it. Only for `pass`.
+             */
+            league?: string | null;
+            /** Organization Id */
+            organization_id?: string | null;
+            /**
+             * Starts At
+             * @description Inclusive. Defaults to now. Can be in the past.
+             */
+            starts_at?: string | null;
+            /** User Id */
+            user_id?: string | null;
+        };
+        /** GrantListOut */
+        GrantListOut: {
+            /** Grants */
+            grants: components["schemas"]["GrantOut"][];
+            /** Total */
+            total: number;
+        };
+        /** GrantOut */
+        GrantOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** League */
+            league: string | null;
+            /** Organization Id */
+            organization_id: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Revoked By */
+            revoked_by: string | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * State
+             * @description At the time of this response.
+             * @enum {string}
+             */
+            state: "scheduled" | "active" | "ended" | "revoked";
+            /** User Id */
+            user_id: string | null;
+        };
         /** GuidelineRuleOut */
         GuidelineRuleOut: {
             /** Key */
@@ -4239,6 +4511,16 @@ export interface components {
             /** Rank */
             rank: number;
             record: components["schemas"]["CommunityRecordOut"];
+        };
+        /** LeagueEntitlementOut */
+        LeagueEntitlementOut: {
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Limit
+             * @description Numeric allowance, for features that have one.
+             */
+            limit?: number | null;
         };
         /** LeagueOut */
         LeagueOut: {
@@ -4634,6 +4916,120 @@ export interface components {
             /** Name */
             name: string;
             price: components["schemas"]["PriceOut"];
+        };
+        /** OrganizationCreate */
+        OrganizationCreate: {
+            /** Name */
+            name: string;
+        };
+        /** OrganizationEntitlementsOut */
+        OrganizationEntitlementsOut: {
+            /** Features */
+            features: {
+                [key: string]: components["schemas"]["LeagueEntitlementOut"];
+            };
+            organization: components["schemas"]["OrganizationRefOut"];
+        };
+        /** OrganizationKeyCreate */
+        OrganizationKeyCreate: {
+            /**
+             * Label
+             * @description What the key is for.
+             */
+            label: string;
+        };
+        /** OrganizationKeyIssuedOut */
+        OrganizationKeyIssuedOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description The administrator who issued the key.
+             */
+            created_by: string;
+            /** Id */
+            id: string;
+            /**
+             * Key
+             * @description The key, shown this one time. Only its hash is stored, so it cannot be shown again: issue another key if it is lost.
+             */
+            key: string;
+            /** Label */
+            label: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Revoked By
+             * @description The administrator who revoked the key.
+             */
+            revoked_by: string | null;
+        };
+        /** OrganizationKeyOut */
+        OrganizationKeyOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * @description The administrator who issued the key.
+             */
+            created_by: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Organization Id */
+            organization_id: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /**
+             * Revoked By
+             * @description The administrator who revoked the key.
+             */
+            revoked_by: string | null;
+        };
+        /** OrganizationListOut */
+        OrganizationListOut: {
+            /** Organizations */
+            organizations: components["schemas"]["OrganizationOut"][];
+            /** Total */
+            total: number;
+        };
+        /** OrganizationOut */
+        OrganizationOut: {
+            /**
+             * Active Keys
+             * @description Keys that are not revoked.
+             */
+            active_keys: number;
+            /**
+             * B2B Active
+             * @description Whether a b2b grant is active now.
+             */
+            b2b_active: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** OrganizationRefOut */
+        OrganizationRefOut: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
         };
         /** ParlayLegIn */
         ParlayLegIn: {
@@ -6393,6 +6789,452 @@ export interface operations {
             };
         };
     };
+    admin_list_grants: {
+        parameters: {
+            query?: {
+                user_id?: string | null;
+                organization_id?: string | null;
+                live_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantListOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_create_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GrantCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A limit is reached, or the name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_revoke_grant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                grant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GrantOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_revoke_organization_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationKeyOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_list_organizations: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationListOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_create_organization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A limit is reached, or the name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    admin_issue_organization_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizationKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationKeyIssuedOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Administrator role required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off, or the resource was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A limit is reached, or the name is taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_admin_overview: {
         parameters: {
             query?: never;
@@ -7661,6 +8503,53 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_organization_entitlements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizationEntitlementsOut"];
+                };
+            };
+            /** @description The organisation key is missing or not valid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The `entitlement_keys` flag is off */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

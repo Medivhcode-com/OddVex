@@ -475,6 +475,8 @@ def test_a_suspended_account_can_export_and_delete_and_nothing_else(
     # Behind the snapshot_archive flag, off here: 404 for everyone (test_security.py
     # checks them with the flag on).
     public += ("/v1/archive",)
+    # Behind entitlement_keys, off here, and for organisation keys, not user tokens.
+    public += ("/v1/b2b",)
     refused = 0
     for path, item in schema["paths"].items():
         if path.startswith(public) or path.endswith("/placement-prices"):
