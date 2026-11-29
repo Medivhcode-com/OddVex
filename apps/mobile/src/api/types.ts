@@ -101,6 +101,13 @@ export type NotificationPreferences = Schemas['NotificationPreferencesOut'];
 export type NotificationPreferencesUpdate = { in_app: Partial<Record<NotificationKind, boolean>> };
 export type StakeReminder = Schemas['StakeReminderOut'];
 
+// Profile settings (flag `profile_settings`, P0.4). One document per account, held by the server.
+export type Profile = Schemas['ProfileSettingsOut'];
+/** Only the fields the user changed: a field sent with a stale value would overwrite a newer one. */
+export type ProfileUpdate = Partial<Pick<Schemas['ProfileSettingsUpdate'], 'state' | 'books_held' | 'odds_format' | 'unit_size'>>;
+export type ProfileOptions = Schemas['ProfileSettingsOptionsOut'];
+export type ProfileState = Profile['state'];
+
 // Community (flags `community` and `community_leaderboard`). Other people are known by handle only.
 export type CommunityGuidelines = Schemas['CommunityGuidelinesOut'];
 export type CommunityProfile = Schemas['ProfileOut'];

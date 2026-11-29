@@ -2,18 +2,25 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import type { OddsFormat } from '@/utils/format';
+import { isOddsFormat } from '@/utils/profile';
 
 export const ODDS_FORMAT_KEY = 'oddvex.odds-format';
 
-type OddsFormatValue = { format: OddsFormat; setFormat: (format: OddsFormat) => void };
+export type OddsFormatValue = {
+  format: OddsFormat;
+  setFormat: (format: OddsFormat) => void;
+  /** False while the account's profile is loading or could not be loaded: the choice cannot be saved, so it is not offered. */
+  available: boolean;
+};
 
-const OddsFormatContext = createContext<OddsFormatValue>({ format: 'american', setFormat: () => {} });
+/** Provided twice: by the device store below, and again by `ProfileProvider` for everything inside it. */
+export const OddsFormatContext = createContext<OddsFormatValue>({ format: 'american', setFormat: () => {}, available: true });
 
-function isOddsFormat(value: unknown): value is OddsFormat {
-  return value === 'american' || value === 'decimal';
-}
-
-/** Holds the odds format and persists it on the device. Defaults to American until the stored value is read. */
+/**
+ * Holds the odds format and persists it on the device. Defaults to American until the stored value is read.
+ * It keeps whichever of the three formats was stored; `ProfileProvider` narrows implied % to American while the
+ * `profile_settings` flag is off, and replaces this value with the account's once the account holds one.
+ */
 export function OddsFormatProvider({ children }: { children: ReactNode }) {
   const [format, setFormatState] = useState<OddsFormat>('american');
 
@@ -39,7 +46,7 @@ export function OddsFormatProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const value = useMemo(() => ({ format, setFormat }), [format, setFormat]);
+  const value = useMemo(() => ({ format, setFormat, available: true }), [format, setFormat]);
   return <OddsFormatContext value={value}>{children}</OddsFormatContext>;
 }
 

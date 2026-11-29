@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatStreak, shareOf, typographicMinus, formatSignedPercent, formatAge, formatAmerican, formatDecimal, formatLine, formatMoney, formatPercent, formatPrice, titleCase } from "./format";
+import { formatDateTime, formatStreak, shareOf, typographicMinus, formatSignedPercent, formatAge, formatAmerican, formatDecimal, formatLine, formatMoney, formatPercent, formatPrice, priceNote, titleCase } from "./format";
 
 describe("formatAmerican", () => {
   it("signs positive prices and uses a true minus for negatives", () => {
@@ -13,11 +13,28 @@ describe("formatAmerican", () => {
 });
 
 describe("formatPrice", () => {
-  const price = { american: -110, decimal: 1.9090909 };
+  const price = { american: -110, decimal: 1.9090909, implied_probability: 0.5238 };
   it("follows the chosen format", () => {
     expect(formatPrice(price, "american")).toBe("−110");
     expect(formatPrice(price, "decimal")).toBe("1.91");
+    expect(formatPrice(price, "implied_probability")).toBe("52.4%");
     expect(formatDecimal(2.5)).toBe("2.50");
+  });
+  it("prints the API's implied probability, never one worked out from the other fields", () => {
+    // Deliberately inconsistent: 1 / 1.9091 would be 52.4%. A client that converted would print that.
+    expect(formatPrice({ american: -110, decimal: 1.9091, implied_probability: 0.5 }, "implied_probability")).toBe("50.0%");
+  });
+});
+
+describe("priceNote", () => {
+  const price = { implied_probability: 0.5238 };
+  it("shows the implied probability under an American or decimal price, and not again under an implied % price", () => {
+    expect(priceNote(price, "american", false)).toBe("52.4%");
+    expect(priceNote(price, "decimal", false)).toBe("52.4%");
+    expect(priceNote(price, "implied_probability", false)).toBe("");
+  });
+  it("says Best for the best price in every format", () => {
+    for (const format of ["american", "decimal", "implied_probability"] as const) expect(priceNote(price, format, true)).toBe("Best");
   });
 });
 

@@ -13,6 +13,7 @@ import { MonoFontContext } from '@/providers/fonts';
 import { FlagsProvider } from '@/providers/flags';
 import { MetaProvider } from '@/providers/meta';
 import { OddsFormatProvider } from '@/providers/odds-format';
+import { ProfileProvider } from '@/providers/profile';
 import { SessionProvider } from '@/providers/session';
 import { useStackOptions } from '@/hooks/use-stack-options';
 
@@ -54,15 +55,18 @@ export default function RootLayout() {
             <SessionProvider>
               {/* Log in and sign up sit above the tabs as modals, so they can open from any screen and close back to it. */}
               <FlagsProvider>
-                <Stack screenOptions={stackOptions}>
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
-                  <Stack.Screen name="signup" options={{ title: 'Create account', presentation: 'modal' }} />
-                  <Stack.Screen name="forgot-password" options={{ title: 'Reset your password', presentation: 'modal' }} />
-                  {/* Opened by a link (oddvex://verify-email?token=..., oddvex://reset-password?token=...). */}
-                  <Stack.Screen name="verify-email" options={{ title: 'Confirm your email address', presentation: 'modal' }} />
-                  <Stack.Screen name="reset-password" options={{ title: 'Set a new password', presentation: 'modal' }} />
-                </Stack>
+                {/* Re-provides the odds format: the account's while the `profile_settings` flag is on and someone is signed in. */}
+                <ProfileProvider>
+                  <Stack screenOptions={stackOptions}>
+                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                    <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
+                    <Stack.Screen name="signup" options={{ title: 'Create account', presentation: 'modal' }} />
+                    <Stack.Screen name="forgot-password" options={{ title: 'Reset your password', presentation: 'modal' }} />
+                    {/* Opened by a link (oddvex://verify-email?token=..., oddvex://reset-password?token=...). */}
+                    <Stack.Screen name="verify-email" options={{ title: 'Confirm your email address', presentation: 'modal' }} />
+                    <Stack.Screen name="reset-password" options={{ title: 'Set a new password', presentation: 'modal' }} />
+                  </Stack>
+                </ProfileProvider>
               </FlagsProvider>
             </SessionProvider>
           </OddsFormatProvider>

@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { API_URL } from '@/api/client';
@@ -14,13 +14,16 @@ import {
   STAKE_REMINDER_DESCRIPTION,
   StakeReminderForm,
 } from '@/components/notification-settings';
+import { IMPLIED_NOTE, PROFILE_NOT_LOADED, PROFILE_SYNC_NOTE, ProfileSettingsForm } from '@/components/profile-settings';
 import { Screen } from '@/components/screen';
 import { Button, Panel, PanelHeading } from '@/components/states';
 import { Num, Txt } from '@/components/text';
 import { HELPLINE_ABOUT, HELPLINE_CHAT, HELPLINE_NOT_EMERGENCY, RESPONSIBLE_GAMBLING_LINE } from '@/helpline';
 import { useTheme } from '@/hooks/use-theme';
 import { isReplay, isSynthetic, useMeta } from '@/providers/meta';
+import { useFlag } from '@/providers/flags';
 import { useOddsFormat } from '@/providers/odds-format';
+import { useProfile } from '@/providers/profile';
 import { openLogin, useSession } from '@/providers/session';
 import { fontSize, space } from '@/theme';
 import type { OddsFormat } from '@/utils/format';
@@ -29,6 +32,33 @@ const FORMATS: readonly { value: OddsFormat; label: string }[] = [
   { value: 'american', label: 'American' },
   { value: 'decimal', label: 'Decimal' },
 ];
+/** Offered only while the `profile_settings` flag is on. */
+const FORMATS_WITH_IMPLIED: readonly { value: OddsFormat; label: string }[] = [...FORMATS, { value: 'implied_probability', label: 'Implied %' }];
+const FORMATS_NOTE = 'American shows prices like +150 or −110. Decimal shows the same prices as 2.50 or 1.91.';
+
+/** The odds format: on the device, or on the account while the `profile_settings` flag is on and someone is signed in. */
+function OddsFormatSetting() {
+  const profileFlag = useFlag('profile_settings');
+  const profile = useProfile();
+  const { format, setFormat, available } = useOddsFormat();
+  const where = profile.active ? 'Your choice is saved to your account.' : 'Your choice is saved on this device.';
+  return (
+    <>
+      <Segmented label="Odds format" options={profileFlag ? FORMATS_WITH_IMPLIED : FORMATS} value={format} onChange={setFormat} disabled={!available} />
+      {profile.active && profile.status === 'error' ? (
+        <View style={styles.block} accessibilityRole="alert">
+          <Txt variant="secondary" tone="muted">
+            {PROFILE_NOT_LOADED}
+          </Txt>
+          <Button label="Try again" variant="secondary" accessibilityLabel="Try loading profile settings again" onPress={profile.reload} />
+        </View>
+      ) : null}
+      <Txt variant="caption" tone="muted">
+        {profileFlag ? `${FORMATS_NOTE} ${IMPLIED_NOTE} ${where}` : `${FORMATS_NOTE} Your choice is saved on this device.`}
+      </Txt>
+    </>
+  );
+}
 
 function DataSource() {
   const theme = useTheme();
@@ -180,7 +210,14 @@ export function SettingsScreen() {
   const router = useRouter();
   const session = useSession();
   const meta = useMeta();
-  const { format, setFormat } = useOddsFormat();
+  const profile = useProfile();
+  const { reload: reloadProfile } = profile;
+  // Settings is a tab and stays mounted, so the account's profile is read again each time it comes into focus.
+  useFocusEffect(
+    useCallback(() => {
+      reloadProfile();
+    }, [reloadProfile]),
+  );
 
   return (
     <Screen>
@@ -198,13 +235,18 @@ export function SettingsScreen() {
           <Txt variant="heading" accessibilityRole="header">
             Odds format
           </Txt>
-          <Segmented label="Odds format" options={FORMATS} value={format} onChange={setFormat} />
-          <Txt variant="caption" tone="muted">
-            American shows prices like +150 or −110. Decimal shows the same prices as 2.50 or 1.91. Your choice is
-            saved on this device.
-          </Txt>
+          <OddsFormatSetting />
         </View>
       </Panel>
+
+      {session.user && profile.active ? (
+        <Panel>
+          <View style={styles.block}>
+            <PanelHeading title="Profile" description={PROFILE_SYNC_NOTE} />
+            <ProfileSettingsForm userId={session.user.id} />
+          </View>
+        </Panel>
+      ) : null}
 
       <Panel>
         <View style={styles.block}>

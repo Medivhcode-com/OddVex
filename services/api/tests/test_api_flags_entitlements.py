@@ -36,6 +36,7 @@ DEFAULTS = {
     "snapshot_archive": False,
     "calculation_provenance": False,
     "entitlement_keys": False,
+    "profile_settings": False,
 }
 
 

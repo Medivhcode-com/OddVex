@@ -1,6 +1,6 @@
 import clsx from "clsx";
 import { Freshness, UndatedFreshness } from "@/components/app/freshness";
-import { Price } from "@/components/app/odds-format";
+import { Price, PriceNote } from "@/components/app/odds-format";
 import { formatLine, formatPercent } from "@/lib/format";
 import type { OddsComparison, Outcome } from "@/lib/types";
 
@@ -94,7 +94,7 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                             <Price price={outcome.price} className="font-medium" />
                           </span>
                           <span className="text-[0.6875rem] leading-4">
-                            {outcome.is_best ? "Best" : formatPercent(outcome.price.implied_probability)}
+                            <PriceNote price={outcome.price} best={outcome.is_best} />
                           </span>
                         </span>
                       </td>

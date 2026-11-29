@@ -3,7 +3,8 @@
  * No odds math lives here: prices arrive from the API already converted.
  */
 
-export type OddsFormat = 'american' | 'decimal';
+/** `implied_probability` is offered only while the `profile_settings` flag is on. */
+export type OddsFormat = 'american' | 'decimal' | 'implied_probability';
 
 /** Uses a true minus sign (U+2212) so negatives align with plus signs in a tabular face. */
 export function formatAmerican(value: number): string {
@@ -15,7 +16,10 @@ export function formatDecimal(value: number): string {
   return value.toFixed(2);
 }
 
-export function formatPrice(price: { american: number; decimal: number }, format: OddsFormat): string {
+/** Prints the field of the API's price that matches the format. Nothing is converted here: implied probability
+ * is the API's own `implied_probability` (1 divided by the decimal price, computed in quant/odds.py). */
+export function formatPrice(price: { american: number; decimal: number; implied_probability: number }, format: OddsFormat): string {
+  if (format === 'implied_probability') return formatPercent(price.implied_probability);
   return format === 'american' ? formatAmerican(price.american) : formatDecimal(price.decimal);
 }
 

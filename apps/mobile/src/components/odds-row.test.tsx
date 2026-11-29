@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { ConsensusRow, OddsRow, lineText } from '@/components/odds-row';
+import { OddsFormatContext } from '@/providers/odds-format';
 import { columns, moneyline, now, openBook, outcome, price, staleBook, suspendedBook, unavailableBook } from '@/test/fixtures';
 
 describe('OddsRow', () => {
@@ -18,6 +19,20 @@ describe('OddsRow', () => {
     expect(screen.getByText('42s ago')).toBeOnTheScreen();
     expect(screen.queryByText(/Stale/)).toBeNull();
     expect(screen.getByText('4.2%')).toBeOnTheScreen();
+  });
+
+  it('shows and says the implied probability once when it is the chosen format', async () => {
+    await render(
+      <OddsFormatContext value={{ format: 'implied_probability', setFormat: () => {}, available: true }}>
+        <OddsRow book={openBook} market="moneyline" columns={columns} hold={0.042} now={now} />
+      </OddsFormatContext>,
+    );
+
+    expect(screen.getAllByText('58.3%')).toHaveLength(1);
+    expect(screen.getAllByText('45.9%')).toHaveLength(1);
+    expect(screen.getAllByText('Best')).toHaveLength(1);
+    expect(screen.getByLabelText('Iron Valley Forge, implied probability 45.9%, best price')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Harbor City Gulls, implied probability 58.3%')).toBeOnTheScreen();
   });
 
   it('marks a book stale when the API says so, even with no update time', async () => {

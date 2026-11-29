@@ -3,7 +3,6 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { api, ApiError, SESSION_COOKIE, sessionToken } from "@/lib/api";
 import { PAGE_PATH_HEADER, servedOverHttps } from "@/lib/config";
-import type { OddsFormat } from "@/lib/format";
 import { withNext } from "@/lib/safe-next";
 import type { User } from "@/lib/types";
 
@@ -68,6 +67,7 @@ export async function clearSession() {
   (await cookies()).delete(SESSION_COOKIE);
 }
 
-export async function oddsFormat(): Promise<OddsFormat> {
-  return (await cookies()).get("ov_odds")?.value === "decimal" ? "decimal" : "american";
+/** The `ov_odds` cookie as it is; `cookieFormat` and `activeOddsFormat` (lib/profile.ts) decide what it means. */
+export async function oddsCookie(): Promise<string | undefined> {
+  return (await cookies()).get("ov_odds")?.value;
 }

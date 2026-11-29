@@ -82,6 +82,8 @@ def test_export_contains_everything_of_mine_and_nothing_else(client: TestClient,
         "community",
         # Added with entitlement keys (P0.3); older clients ignore it.
         "entitlement_grants",
+        # Added with profile settings (P0.4); null for a user who has set none.
+        "profile_settings",
     }
     assert body["format_version"] == 1
     assert body["user"] == ada["user"]

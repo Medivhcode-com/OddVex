@@ -88,6 +88,7 @@ TABLES = {
     "organizations",
     "organization_keys",
     "entitlement_grants",
+    "profile_settings",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -2285,6 +2286,9 @@ EXPECTED_OPERATIONS = {
     ("GET", "/v1/admin/organizations"): "admin_list_organizations",
     ("POST", "/v1/admin/organizations/{organization_id}/keys"): "admin_issue_organization_key",
     ("POST", "/v1/admin/organization-keys/{key_id}/revoke"): "admin_revoke_organization_key",
+    ("GET", "/v1/me/profile"): "get_profile_settings",
+    ("PATCH", "/v1/me/profile"): "update_profile_settings",
+    ("GET", "/v1/me/profile/options"): "get_profile_options",
 }
 
 

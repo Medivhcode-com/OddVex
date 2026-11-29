@@ -77,6 +77,8 @@ jobs:
     # that depends on the server's version: its index rebuilds use REINDEX INDEX
     # CONCURRENTLY and its tests look at locks and invalid indexes. They and the
     # migration tests run here on 17.
+    # The profile settings tests (P0.4) run here too: their writer takes a row lock and
+    # stores a JSON column, and migration 0011 has a test of its own.
     name: Snapshot archive on PostgreSQL 17
     runs-on: ubuntu-latest
     services:
@@ -105,7 +107,7 @@ jobs:
         env:
           # Throwaway credentials for the job's own service container.
           ODDVEX_TEST_DATABASE_URL: postgresql+psycopg://oddvex:oddvex@localhost:5432/oddvex_test
-        run: pytest -q tests/test_archive_*.py tests/test_migrations_seed_openapi.py
+        run: pytest -q tests/test_archive_*.py tests/test_migrations_seed_openapi.py tests/test_profile_*.py
 
   web:
     name: Web (lint, types, unit, build)

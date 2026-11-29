@@ -46,11 +46,13 @@ function PriceCell({ market, column, outcome, stale }: { market: string; column:
   const best = outcome.is_best;
   const tone = best ? 'accent' : stale ? 'muted' : 'text';
   const implied = formatPercent(outcome.price.implied_probability);
+  // With Implied % chosen the price is the implied probability: it is said and shown once, not again underneath.
+  const priceIsImplied = format === 'implied_probability';
   const label = [
     line ? `${outcome.name} ${line}` : outcome.name,
-    formatPrice(outcome.price, format),
+    priceIsImplied ? `implied probability ${implied}` : formatPrice(outcome.price, format),
     best ? 'best price' : null,
-    `implied probability ${implied}`,
+    priceIsImplied ? null : `implied probability ${implied}`,
   ]
     .filter(Boolean)
     .join(', ');
@@ -79,7 +81,7 @@ function PriceCell({ market, column, outcome, stale }: { market: string; column:
         <Txt variant="caption" tone="accent" weight="semibold">
           Best
         </Txt>
-      ) : (
+      ) : priceIsImplied ? null : (
         <Num size={fontSize.caption} tone="muted" weight="regular">
           {implied}
         </Num>

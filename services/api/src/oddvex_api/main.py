@@ -37,6 +37,7 @@ from .mailer import router as mailer_router
 from .mailer.sender import make_sender
 from .middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from .notifications import router as notifications_router
+from .profile import router as profile_router
 from .providers import ReplayProvider, SportsDataProvider, SyntheticProvider
 from .providers.replay import load_replay_dataset
 from .ratelimit import SlidingWindowRateLimiter
@@ -113,6 +114,15 @@ TAGS = [
         "description": (
             "For organisation keys, behind the `entitlement_keys` flag (off by default). "
             "Today the only route says what a key includes; there is no data route."
+        ),
+    },
+    {
+        "name": "profile",
+        "description": (
+            "Profile settings behind the `profile_settings` flag (off by default): state, "
+            "sportsbooks held, odds format, unit size, display mode, and the Quiet Mode "
+            "and Plan Mode state. One document per account, the same on every client; "
+            "owner-scoped."
         ),
     },
     {
@@ -294,6 +304,7 @@ def create_app(
     app.include_router(archive_router.router, prefix="/v1")
     app.include_router(archive_router.admin_router, prefix="/v1")
     app.include_router(entitlements_admin_router.router, prefix="/v1")
+    app.include_router(profile_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

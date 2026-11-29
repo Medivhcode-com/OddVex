@@ -61,6 +61,11 @@ _STAKE = (
 )
 _SYNC = ("F02", "Import run tallies and connection settings: counts of rows, no calculation.")
 _ADMIN = ("none", "Administrative counts and identifiers: tallies of rows, no calculation.")
+_PROFILE = (
+    "P0.4",
+    "Profile settings: the unit size the user entered and the document's version counter, "
+    "no calculation.",
+)
 _COMMUNITY = (
     "F38",
     "Community is behind its own flag; pick prices and records are picked up there.",
@@ -82,6 +87,12 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
     "admin_list_grants": _ADMIN,
     "admin_create_organization": _ADMIN,
     "admin_list_organizations": _ADMIN,
+    "get_profile_settings": _PROFILE,
+    "update_profile_settings": _PROFILE,
+    "get_profile_options": (
+        "P0.4",
+        "Profile setting bounds (most books held, largest unit size) are catalog settings.",
+    ),
     "export_my_data": _DATA_RIGHTS,
     "admin_export_user": _DATA_RIGHTS,
     "list_watchlist": _WATCHLIST,

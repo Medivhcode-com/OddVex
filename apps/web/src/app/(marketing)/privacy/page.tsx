@@ -24,6 +24,7 @@ export default function Page() {
           <li><strong>Watchlist:</strong> the teams, players and games you follow.</li>
           <li><strong>Alerts and notifications:</strong> the alert rules you set, the notifications they produce inside OddVex, and your choices about which kinds of notification you see.</li>
           <li><strong>Weekly staking reminder:</strong> the weekly amount you set, if you set one.</li>
+          <li><strong>Profile settings:</strong> if you set any, your state, the sportsbooks you use, your odds format and your unit size, kept with your account so each device you sign in on shows the same.</li>
           <li><strong>Sync connections:</strong> in the preview these are mock connections. They hold no sportsbook credentials.</li>
           <li><strong>Account messages:</strong> the email-confirmation and password-reset messages addressed to you. In the preview they are stored on our server and not sent.</li>
           <li>
@@ -37,7 +38,7 @@ export default function Page() {
         <h2>What stays in your browser</h2>
         <ul>
           <li><strong>A session cookie</strong> (<code>ov_session</code>) that keeps you signed in. Scripts on the page cannot read it.</li>
-          <li><strong>An odds-format cookie</strong> (<code>ov_odds</code>) that remembers American or decimal odds.</li>
+          <li><strong>An odds-format cookie</strong> (<code>ov_odds</code>) that remembers the odds format you chose in this browser.</li>
           <li><strong>Browser storage</strong> for your theme and for whether live screens refresh automatically.</li>
         </ul>
         <h2>What we don&rsquo;t collect</h2>

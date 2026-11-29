@@ -21,9 +21,9 @@ def delete_account(db: Session, request: Request | None, user: User) -> str:
 
     Removed with the user row, through the model's cascades and the foreign keys: bets
     and their legs, watchlist items, alert rules, notifications and their preferences,
-    the staking reminder, sync connections and import runs, email tokens, outbox emails
-    and all community data (profile, picks, comments, follows in both directions, likes,
-    blocks, reports made).
+    the staking reminder, the profile settings, sync connections and import runs, email
+    tokens, outbox emails and all community data (profile, picks, comments, follows in
+    both directions, likes, blocks, reports made).
 
     Kept: the audit log. Its rows are not tied to the user row, name the account by its
     opaque id only and carry no personal data. One ``account.deleted`` entry is added

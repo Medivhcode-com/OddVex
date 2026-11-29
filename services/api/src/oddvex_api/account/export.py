@@ -60,6 +60,7 @@ from ..db import (
 )
 from ..errors import not_found
 from ..notifications import service as notifications_service
+from ..profile import service as profile_service
 from ..ratelimit import UserStreamResponse
 from ..sync import service as sync_service
 from ..watchlist import service as watchlist_service
@@ -180,6 +181,7 @@ def _head(app: FastAPI, session: Session, user: User) -> tuple[dict[str, Any], s
         stake_reminder=notifications_service.stake_reminder_out(session, user.id, board.now),
         community=community,
         entitlement_grants=grants,
+        profile_settings=profile_service.export_out(session, user.id),
     )
     return document.model_dump(mode="json"), handle, board.provider.data_mode
 
