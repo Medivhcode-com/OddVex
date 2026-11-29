@@ -1,0 +1,182 @@
+{
+ "calc.clv@1": {
+  "retired": false,
+  "seeded_sha256": "547cda30e20555be5c78596ca2f3849eb6c58d3cd22439bccbff9de19aa65c7b",
+  "vectors_sha256": "ac7f29b10fbd66c4b89a6c7db0e8d6b3abdcaca81b0d6acbfc93df95e2a40e99"
+ },
+ "calc.convert@1": {
+  "retired": false,
+  "seeded_sha256": "4b122610ceed8b060cb6aaca721a32b839c1b820e2940c030df93f04a74c5e63",
+  "vectors_sha256": "ce2aa39ae9ac7107430a2099517d01706e4acff0f18c27159625eb5c2c721722"
+ },
+ "calc.ev@1": {
+  "retired": false,
+  "seeded_sha256": "91c54a5075b25df53d549eb7328a92e45dc7635b8aab18a7bba7a52f0ecbadfa",
+  "vectors_sha256": "34aa51966fd32a8ccabef20662c40185d6476b49f2366922af8b66ec15a376e5"
+ },
+ "calc.no_vig@1": {
+  "retired": false,
+  "seeded_sha256": "14e42d76181451ef524f9bf825e03f1466bb0c18011d4f7f93f0706642887f53",
+  "vectors_sha256": "a24ec88dc784cd628da2af7fe02d5ae7316a0abc7138be3623adc4d525641bd4"
+ },
+ "calc.parlay@1": {
+  "retired": false,
+  "seeded_sha256": "e0519bf3bf2e498366665302af57983f2b0376598fb8dfcd6267be6d884a2d22",
+  "vectors_sha256": "d573a64c307d42a3f7a79caadc7183bc24d703584d71269df72040f97beccfd7"
+ },
+ "event.score@1": {
+  "retired": false,
+  "seeded_sha256": "6c375da4425b0c4d1d3ed82b3120eb70f9bcb79f8ffedaf2f685c805b5ba25e8",
+  "vectors_sha256": "1083e9b06a0308589364d785d1903e7fe1cdf23345ef00f236f2f21592eed9c9"
+ },
+ "history.points@1": {
+  "retired": false,
+  "seeded_sha256": "4f3fc53e63161048e2c3b51a95cc4b8eeb4a316ab087f6e8c3d0e1a0d4308fa5",
+  "vectors_sha256": "54feb23e7360f7d5be62005b7c8aa5323132d4b68ac203396a431b7579b6c0ad"
+ },
+ "odds.best_moneyline@1": {
+  "retired": false,
+  "seeded_sha256": "c254a73f36359105318165d2bc241407c6a89b21b84ced5a598253edfc30060c",
+  "vectors_sha256": "169347194fa4374935cf9571d0d3ccebbd4637be7de5e46d9e2e16cd4d1ca82f"
+ },
+ "odds.best_prices@1": {
+  "retired": false,
+  "seeded_sha256": "a9978419a74347ecdeb2fa8beac6c7af1c3b3560fd3f34a09697bff60f22488c",
+  "vectors_sha256": "651d65a4c3e4d2f550340b2c3722a27fb89c8d46c977a9846b47a4e46c28bccf"
+ },
+ "odds.book_rows@1": {
+  "retired": false,
+  "seeded_sha256": "24c733337275ef012f52b58928a9ca1af3e75e5d47d4191f46d0afbb67456a1d",
+  "vectors_sha256": "3d60f8043f74321e95418d5c178ad2d4c3e28afd20c1d4c2eaadfceb68c94342"
+ },
+ "odds.consensus_line@1": {
+  "retired": false,
+  "seeded_sha256": "492e7b6de13cdd5e2e62130e7ded21754ab98bedb8d66b806b5f969ffcc0a376",
+  "vectors_sha256": "2bab280d6e16de73dbb97f0082abc594ef96ce185d4c374b08eeac7c84f3cbfb"
+ },
+ "odds.consensus_probability@1": {
+  "retired": false,
+  "seeded_sha256": "2e220d0ca9210d10604810f64ada1ff8230492cc6d3108617a29a223b70f2beb",
+  "vectors_sha256": "325c83aec670a7aba21df953aaea6731953a9b630ea5af192222f14bea4e7def"
+ },
+ "odds.hold@1": {
+  "retired": false,
+  "seeded_sha256": "6edb242ead818e74acb3aef416f1fe136c4c90a1ab8cb4d87f2c2eed873c2622",
+  "vectors_sha256": "06ddc933b5d287c6c25ec0d369515ec4956994643ad7d64058d9f4002792986c"
+ },
+ "odds.stale_after@1": {
+  "retired": false,
+  "seeded_sha256": "586422bf111005b670d45a066fcfd25ae8950c46de258f249532315b51c1cf05",
+  "vectors_sha256": "b049d3439f9b2317af955da0da8e3d75bff171f75739b91a2b8ef38023c4ba02"
+ },
+ "prop.averages@1": {
+  "retired": false,
+  "seeded_sha256": "2d5b4cd906ca3bd7c81bb58dfe7fa386a1479ae140dd812c39610f8095fcd789",
+  "vectors_sha256": "a1fd0a8f0a4505026c7b877f5776bddfb30c5a97b824364883563a6eecd8d0fb"
+ },
+ "prop.best_prices@1": {
+  "retired": false,
+  "seeded_sha256": "051f7d8ce444fa3580721f257411f7927352722edcf67a5d5fcfb452a56a3784",
+  "vectors_sha256": "b63e48a57651b94e3f60fee78ee36126bd2e285629ab9d69decdacb1476dd419"
+ },
+ "prop.board_hit_rate@1": {
+  "retired": false,
+  "seeded_sha256": "38274bde925e248e90fd6e9801bf6f81b28f3f353fd38fd6402c8e8eccf1245c",
+  "vectors_sha256": "39cb455f7c6429c63205674327c643f0a7696d3664b5809811ef7ec5d5678893"
+ },
+ "prop.consensus_line@1": {
+  "retired": false,
+  "seeded_sha256": "60865378e49e173ba6488f3a4ab8dbd0fc63bc1eb1eb4086568cee43c787852d",
+  "vectors_sha256": "25a1b17f524e9ada6117897b66510caa18a9e69fc17e7793d096dcc60efb2854"
+ },
+ "prop.game_log@1": {
+  "retired": false,
+  "seeded_sha256": "da7a20ed21062be5d887f3d1d1a658763afd7654f21c8f9d58d2a98326dcd106",
+  "vectors_sha256": "2a124d306e3b15f4bb2d332287dd91a680d6c629dc4249555f5601a3d0f1b9bd"
+ },
+ "prop.grading_line@1": {
+  "retired": false,
+  "seeded_sha256": "efd9f6f7ed820e23b5da20dffba57efd641ba0130ab20b46c2c6ae4a5fd4e17f",
+  "vectors_sha256": "2db2764fe52bcbcb612ae12c2489d06b09c94feac2761f46f236325d4e1a1102"
+ },
+ "prop.hit_rate@1": {
+  "retired": false,
+  "seeded_sha256": "ad24f7d563c1bf534c19e2ac3f2e1b5a4d149a05e5df3e10bca4b0a7d4ffa870",
+  "vectors_sha256": "749446fd1724b9589c56d4d82dc65f55e093105f8ab41f13f40105a45076decc"
+ },
+ "prop.offer_rows@1": {
+  "retired": false,
+  "seeded_sha256": "c40d3d5c624b130850220832f4abc865e3f0bfdab66232255b65ee51cf892c57",
+  "vectors_sha256": "4a5e773289a8c8d43b5f695f3f5cca680d4411db7a106d6ae6a01222cb5bdfcf"
+ },
+ "tracker.analytics@1": {
+  "retired": false,
+  "seeded_sha256": "8c86e38d8d92d4dbda1e0b7a399f18c6c0f5e7123a2c57f00cdf87e629f920b7",
+  "vectors_sha256": "4aba96ac7e7eada924adee10e8166ea81eb48aa4a26edcbd47c87a2281add01e"
+ },
+ "tracker.bet_clv@1": {
+  "retired": false,
+  "seeded_sha256": "cdf2901d6d3b4f6bd2a840f1921a63ea610c9adbc1b7c9dcfd5886fd9373b43b",
+  "vectors_sha256": "d9b9e779e70a8fb59244794ee6dfde0a859a9c7ac9be533acb1d30b31a9e9f57"
+ },
+ "tracker.entered@1": {
+  "retired": false,
+  "seeded_sha256": "fd2792c83908e1c61d5977e898d4c1e883864656d1ad03cd6debd32591dd4d57",
+  "vectors_sha256": "8dedca026412017dd3bee9189c72b66612cc11f1dacd004ca5da2bac3ffac44a"
+ },
+ "tracker.imported_settlement@1": {
+  "retired": false,
+  "seeded_sha256": "5fbf6c5714d3d277cdc7f92a1efd0ce3ff34d4043d6ed7a5af238edfec5f5f1d",
+  "vectors_sha256": "3c62b220bd6b6eab5fdd8ee7f330649334e16a86348f64573ed3a812d51924f8"
+ },
+ "tracker.leg_clv@1": {
+  "retired": false,
+  "seeded_sha256": "7155ceddfe04b9372e41a4c9c304a9897b68c2a5f6b6e68989e8dcc007d2ef9f",
+  "vectors_sha256": "b96fb27b3e84ecfd3a6a4c7c41ea902a8ce64c74bc900bbf163c31714c234d57"
+ },
+ "tracker.parlay_price@1": {
+  "retired": false,
+  "seeded_sha256": "0d491e51712b6281cf8bf7cd3f00ac8cd7d3048463288fa8998ef7941fba0006",
+  "vectors_sha256": "156bfe60d77d49f2b4886c54d574887043a45025197002798008c3cd9a2ea904"
+ },
+ "tracker.potential@1": {
+  "retired": false,
+  "seeded_sha256": "f4ba416885a39da6d5d15adfefe638b81aed25e4de43e3c9ed71d4655465d4cb",
+  "vectors_sha256": "151c166089ee6930504586f56f0ca5ef2072bebcf34fb78a3abeb899beb70635"
+ },
+ "tracker.settle_parlay@1": {
+  "retired": false,
+  "seeded_sha256": "a7dcab65849b615fab62b09280cc88f9de00be43e27eedb95501701bafc2d44c",
+  "vectors_sha256": "50118e0a35ba4659347f3f343304454e0bc09b2007cccc96fe1c5c0b2c21cbba"
+ },
+ "tracker.settle_single@1": {
+  "retired": false,
+  "seeded_sha256": "453a60aaa99edd598b5913e29fe8b68abeb6788830b8b5abc725db9485d7cf3f",
+  "vectors_sha256": "04503a60e4eca919234a60d1b9b19c9a42cf5dd7b628fa8424966b29b803a252"
+ },
+ "tracker.shown_money@1": {
+  "retired": false,
+  "seeded_sha256": "3696a68ef16fbf1b2528956dd556905eeb546245317b363c152158e896b3954f",
+  "vectors_sha256": "010d55a590df950773c7a8fa2142f4e917afd8be5a6e4e12b4d740fa7039bc8d"
+ },
+ "tracker.shown_price@1": {
+  "retired": false,
+  "seeded_sha256": "87493099f9f21fa6459bf39c7106846a9acc647fb3f2d5ed93f9880e09df8b2d",
+  "vectors_sha256": "00d0f7dde241386b71cfb4680c4a9805e10d0738da98499b185919173a519dbc"
+ },
+ "tracker.summary@1": {
+  "retired": false,
+  "seeded_sha256": "b632c38025bee08e91ec8c648e7076370cd617ecf34b76eef50a4e10f3b13479",
+  "vectors_sha256": "a85826e39ba70d0caed73c8d80d4e85a33a6a45e234fbe14d8d48d32db225ec9"
+ },
+ "tracker.unsettled@1": {
+  "retired": false,
+  "seeded_sha256": "0ccee191a4fd1fbdb6cb25cdc3f49ece35fbd38385d7d3ba2a4ed74e24f83896",
+  "vectors_sha256": "7269bc44b5c4c0382917cc9749795c87048f57e7329f43fb3865da2c54e10633"
+ },
+ "value.best_vs_consensus@1": {
+  "retired": false,
+  "seeded_sha256": "8ac71b42a6d0de3bed04381562374045eaec1107f489e3ce0e95fb226c419b5c",
+  "vectors_sha256": "c7d7db6df07176b9fb1c17b48b59beb920fab2daa27d8c80dfa90b5c2209641e"
+ }
+}

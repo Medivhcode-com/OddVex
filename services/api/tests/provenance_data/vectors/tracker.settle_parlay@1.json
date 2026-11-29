@@ -1,0 +1,11 @@
+{"method":"tracker.settle_parlay","version":1,
+"curated":[
+{"inputs":{"settlement":{"legs":[["1.909091","won"],["2.500000","won"]],"stake":"50.00"}},"outputs":{"payout":"238.64","profit":"188.64","result":"won"}},
+{"inputs":{"settlement":{"legs":[["1.909091","won"],["2.500000","push"],["1.500000","void"]],"stake":"50.00"}},"outputs":{"payout":"95.45","profit":"45.45","result":"won"}},
+{"inputs":{"settlement":{"legs":[["1.909091","won"],["2.500000","lost"]],"stake":"10.00"}},"outputs":{"payout":"0.00","profit":"-10.00","result":"lost"}},
+{"inputs":{"settlement":{"legs":[["1.909091","push"],["2.500000","void"]],"stake":"10.00"}},"outputs":{"payout":"10.00","profit":"0.00","result":"push"}},
+{"inputs":{"settlement":{"legs":[["2.000000","half_won"],["2.000000","won"]],"stake":"10.00"}},"outputs":{"payout":"30.00","profit":"20.00","result":"half_won"}}
+],
+"harvested":[
+{"inputs":{"settlement":{"legs":[["1.909091","won"],["2.500000","push"],["1.500000","void"]],"stake":"50.00"}},"outputs":{"payout":"95.45","profit":"45.45","result":"won"}}
+]}

@@ -1,0 +1,464 @@
+"""The registered methods (P0.2): every calculation behind an in-scope number.
+
+Each registration names a pure function of ``quant``, its data inputs, its outputs, a one
+sentence summary and a seeded sampler for its digest. ``quant`` never imports this module.
+To change what a method computes, register a new version (see ``docs/features/p0-2.md``).
+"""
+
+from __future__ import annotations
+
+import random
+from typing import Any
+
+from ..quant import calculators as calc
+from ..quant import market, props
+from ..quant import tracker_bets as t
+from . import samplers as s
+from .registry import Method, register
+
+
+def _market(rng: random.Random) -> str:
+    return str(s.pick(rng, ("moneyline", "spread", "total")))
+
+
+def _priced(rng: random.Random) -> dict[str, Any]:
+    chosen = _market(rng)
+    keys = ("home", "away", "draw") if chosen == "moneyline" and s.chance(rng, 0.2) else None
+    return {"quotes": s.quotes(rng, chosen, keys), "clock": s.clock(rng), "market": chosen}
+
+
+def _value_sample(rng: random.Random) -> dict[str, Any]:
+    while True:
+        drawn = _priced(rng)
+        drawn["clock"]["threshold_status"] = "upcoming"
+        drawn["clock"]["stale_after_seconds"] = 900
+        found = market.value_candidates(drawn["quotes"], drawn["clock"], drawn["market"])
+        if found:
+            line, keys, outcome = found[int(rng.random() * len(found))]
+            return {**drawn, "line": line, "keys": keys, "outcome": outcome}
+
+
+_M = (
+    Method(
+        "event.score",
+        1,
+        market.event_score,
+        ("event",),
+        ("home", "away"),
+        "The provider's score of the event, shown as given; null for both sides before it starts.",
+        lambda rng: {"event": s.event(rng)},
+    ),
+    Method(
+        "odds.best_moneyline",
+        1,
+        market.best_moneyline,
+        ("event", "quotes", "clock"),
+        ("home", "away", "draw", "home_book", "away_book", "draw_book"),
+        "Highest moneyline price per side among open, non-stale books quoting every side; the "
+        "first book in provider order wins a tie; null for a final event.",
+        lambda rng: {"event": s.event(rng), "quotes": s.quotes(rng), "clock": s.clock(rng)},
+    ),
+    Method(
+        "odds.stale_after",
+        1,
+        market.stale_after,
+        ("clock",),
+        ("stale_after_seconds",),
+        "The stale threshold for the event's status: a configured setting, shown as given.",
+        lambda rng: {"clock": s.clock(rng)},
+    ),
+    Method(
+        "odds.book_rows",
+        1,
+        market.book_rows,
+        ("quotes", "clock"),
+        ("book_keys", "stale", "outcome_keys", "is_best", "lines", "prices"),
+        "Each book's quote as given, with its staleness and whether each price is the best "
+        "among open, non-stale books on the consensus line.",
+        _priced,
+    ),
+    Method(
+        "odds.consensus_line",
+        1,
+        market.market_consensus_line,
+        ("quotes", "clock"),
+        ("line",),
+        "Most common line among open, non-stale books; a tie goes to the line nearest the "
+        "median, then the lower one; null for moneyline.",
+        _priced,
+    ),
+    Method(
+        "odds.consensus_probability",
+        1,
+        market.consensus_probability,
+        ("quotes", "clock"),
+        ("books_used", "outcome_keys", "probabilities"),
+        "Mean of each compared book's multiplicative no-vig probability per outcome, rounded "
+        "to 6 places, over open, non-stale books on the consensus line.",
+        _priced,
+    ),
+    Method(
+        "odds.hold",
+        1,
+        market.hold,
+        ("quotes",),
+        ("book_keys", "holds"),
+        "Each priced book's hold, 1 - 1/sum(implied probabilities), rounded to 6 places.",
+        lambda rng: {"quotes": s.quotes(rng, _market(rng))},
+    ),
+    Method(
+        "odds.best_prices",
+        1,
+        market.best_prices,
+        ("quotes", "clock"),
+        ("outcome_keys", "book_keys", "prices", "lines"),
+        "Highest price per outcome among open, non-stale books on the consensus line; the "
+        "first book in provider order wins a tie.",
+        _priced,
+    ),
+    Method(
+        "history.points",
+        1,
+        market.history_points,
+        ("series",),
+        ("book_keys", "outcome_keys", "timestamps", "lines", "prices"),
+        "Each recorded price and line of each book and outcome, shown as given.",
+        lambda rng: {"series": s.series(rng)},
+    ),
+    Method(
+        "value.best_vs_consensus",
+        1,
+        market.value_best_vs_consensus,
+        ("quotes", "clock"),
+        (
+            "book_key",
+            "outcome_key",
+            "line",
+            "best_price",
+            "consensus_probability",
+            "books_in_consensus",
+            "edge",
+            "breakeven_probability",
+            "stale_after_seconds",
+        ),
+        "The best open, non-stale price of an outcome against the mean no-vig probability of "
+        "at least two other books on the same line, and its expected value per unit staked "
+        "if that mean were the true probability.",
+        _value_sample,
+    ),
+)
+
+
+def _offers(rng: random.Random) -> dict[str, Any]:
+    return {"offers": s.offers(rng), "clock": s.clock(rng)}
+
+
+def _selection(rng: random.Random) -> dict[str, Any]:
+    return {
+        "window": s.pick(rng, ("5", "10", "20", "season")),
+        "split": s.pick(rng, ("all", "home", "away", "vs_opponent")),
+        "opponent": s.pick(rng, ("team_a", "team_b", None)),
+    }
+
+
+_P = (
+    Method(
+        "prop.offer_rows",
+        1,
+        props.offer_rows,
+        ("offers", "clock"),
+        ("book_keys", "stale", "best_over_marks", "best_under_marks", "lines", "over", "under"),
+        "Each book's prop offer as given, with its staleness and whether its over and under "
+        "are the best among open, non-stale offers on the consensus line.",
+        _offers,
+    ),
+    Method(
+        "prop.consensus_line",
+        1,
+        props.offers_consensus_line,
+        ("offers", "clock"),
+        ("line",),
+        "Most common line among open, non-stale prop offers; a tie goes to the line nearest "
+        "the median, then the lower one.",
+        _offers,
+    ),
+    Method(
+        "prop.best_prices",
+        1,
+        props.best_prices,
+        ("offers", "clock"),
+        ("over", "under", "over_book", "under_book"),
+        "Highest over and under price among open, non-stale offers on the consensus line; "
+        "the first book in provider order wins a tie.",
+        _offers,
+    ),
+    Method(
+        "prop.game_log",
+        1,
+        props.game_log,
+        ("log",),
+        ("event_ids", "values"),
+        "The player's games in the chosen split, cut to the most recent window, with the "
+        "stat value as given.",
+        lambda rng: {"log": s.game_log(rng), **_selection(rng)},
+    ),
+    Method(
+        "prop.grading_line",
+        1,
+        props.grading_line,
+        ("offers", "clock", "log"),
+        ("line",),
+        "The consensus line; without one, the season median truncated to a whole number plus 0.5.",
+        lambda rng: {**_offers(rng), "log": s.game_log(rng)},
+    ),
+    Method(
+        "prop.hit_rate",
+        1,
+        props.player_hit_rate,
+        ("offers", "clock", "log"),
+        ("over_count", "under_count", "pushes", "sample_size", "rate", "ci_low", "ci_high"),
+        "Share of the selected games above the grading line, pushes excluded, with a 95% "
+        "Wilson interval (z = 1.96), rounded to 4 places.",
+        lambda rng: {**_offers(rng), "log": s.game_log(rng), **_selection(rng)},
+    ),
+    Method(
+        "prop.averages",
+        1,
+        props.averages,
+        ("log",),
+        ("window", "season", "home", "away", "vs_opponent"),
+        "Means of the stat, rounded to 2 places, over the selected games, the season, home "
+        "games, away games and games against the next opponent.",
+        lambda rng: {"log": s.game_log(rng), **_selection(rng)},
+    ),
+    Method(
+        "prop.board_hit_rate",
+        1,
+        props.board_hit_rate,
+        ("offers", "clock", "recent_values"),
+        ("rate", "over_count", "sample_size"),
+        "Share of the player's last 10 listed games above the consensus line, pushes "
+        "excluded, rounded to 4 places; null with no consensus line.",
+        lambda rng: {**_offers(rng), "recent_values": [e[3] for e in s.game_log(rng)][:10]},
+    ),
+)
+
+
+def _single(rng: random.Random) -> dict[str, Any]:
+    result = s.pick(rng, ("won", "lost", "push", "void", "half_won", "half_lost", "cashout"))
+    return {
+        "settlement": {
+            "stake": s.money_text(rng),
+            "price": s.decimal_text(rng),
+            "result": result,
+            "cashout_amount": s.money_text(rng) if result == "cashout" else None,
+        }
+    }
+
+
+def _parlay(rng: random.Random) -> dict[str, Any]:
+    legs = [
+        [s.decimal_text(rng), s.pick(rng, ("won", "lost", "push", "void", "half_won", "half_lost"))]
+        for _ in range(s.whole(rng, 2, 5))
+    ]
+    return {"settlement": {"stake": s.money_text(rng), "legs": legs}}
+
+
+_T = (
+    Method(
+        "tracker.entered",
+        1,
+        t.entered,
+        ("bet",),
+        ("stake", "leg_positions", "leg_lines", "leg_prices", "leg_closing_prices"),
+        "The stake, leg lines and leg prices as entered by the user or the sync provider, "
+        "each price shown in four notations.",
+        lambda rng: {"bet": s.bet(rng)},
+    ),
+    Method(
+        "tracker.parlay_price",
+        1,
+        t.parlay_price,
+        ("pricing",),
+        ("odds_decimal",),
+        "The product of the leg prices, rounded half up to 6 decimal places, as stored.",
+        lambda rng: {"pricing": {"legs": [s.decimal_text(rng) for _ in range(s.whole(rng, 1, 6))]}},
+        stored=True,
+    ),
+    Method(
+        "tracker.shown_price",
+        1,
+        t.shown_price,
+        ("price",),
+        ("price", "decimal4"),
+        "The bet's price in four notations and as decimal odds to 4 places.",
+        lambda rng: {"price": s.decimal_text(rng, 1.05, 40.0)},
+    ),
+    Method(
+        "tracker.potential",
+        1,
+        t.potential,
+        ("bet", "price"),
+        ("payout", "profit"),
+        "Stake times price, and that less the stake, rounded half up to the cent; 0 when the "
+        "stake is not above 0.",
+        lambda rng: {"bet": s.bet(rng), "price": s.decimal_text(rng, 1.05, 40.0)},
+    ),
+    Method(
+        "tracker.unsettled",
+        1,
+        t.unsettled,
+        ("bet",),
+        ("payout", "profit"),
+        "No payout or profit is recorded for the bet: it is pending, or it was imported "
+        "settled without an amount.",
+        lambda rng: {"bet": s.bet(rng)},
+    ),
+    Method(
+        "tracker.settle_single",
+        1,
+        t.settle_single,
+        ("settlement",),
+        ("result", "payout", "profit"),
+        "Payout and profit of a bet at its own price for its result (half results pay half "
+        "the stake at the price; a cash-out returns its amount), rounded half up to the cent.",
+        _single,
+        stored=True,
+    ),
+    Method(
+        "tracker.settle_parlay",
+        1,
+        t.settle_parlay_legs,
+        ("settlement",),
+        ("result", "payout", "profit"),
+        "Result, payout and profit of a parlay priced from its legs: pushed and void legs "
+        "drop out, the payout is the stake times the unrounded product of the counted legs, "
+        "rounded half up to the cent.",
+        _parlay,
+        stored=True,
+    ),
+    Method(
+        "tracker.imported_settlement",
+        1,
+        t.imported_settlement,
+        ("settlement",),
+        ("result", "payout", "profit"),
+        "The sync provider's result and amount returned, the amount rounded half up to the "
+        "cent, and the profit as that amount less the stake.",
+        lambda rng: {
+            "settlement": {
+                "stake": s.money_text(rng),
+                "payout": f"{rng.random() * 900:.4f}",
+                "result": s.pick(rng, ("won", "lost", "push")),
+            }
+        },
+        stored=True,
+    ),
+    Method(
+        "tracker.shown_money",
+        1,
+        t.shown_money,
+        ("payout", "profit"),
+        ("payout", "profit"),
+        "The stored payout and profit, shown as numbers.",
+        lambda rng: {"payout": s.money_text(rng), "profit": f"{(rng.random() - 0.5) * 400:.2f}"},
+    ),
+    Method(
+        "tracker.bet_clv",
+        1,
+        t.bet_clv,
+        ("bet",),
+        ("clv",),
+        "Closing line value of the whole bet: the product of the leg prices over the product "
+        "of their closing prices, less 1, rounded to 6 places; null unless every leg has a "
+        "closing price.",
+        lambda rng: {"bet": s.bet(rng)},
+    ),
+    Method(
+        "tracker.leg_clv",
+        1,
+        t.leg_clv,
+        ("bet",),
+        ("clvs",),
+        "Closing line value of each leg: its price over its closing price, less 1, rounded "
+        "to 6 places.",
+        lambda rng: {"bet": s.bet(rng)},
+    ),
+    Method(
+        "tracker.summary",
+        1,
+        t.summary,
+        ("facts",),
+        t.SUMMARY_OUTPUTS,
+        "Totals and breakdowns over settled bets (void bets out of staked), the mean CLV of "
+        "every bet with one, and cumulative profit by UTC settlement date.",
+        lambda rng: {"facts": s.facts(rng), "clv_method": "tracker.bet_clv@1"},
+    ),
+    Method(
+        "tracker.analytics",
+        1,
+        t.analytics,
+        ("facts",),
+        t.ANALYTICS_OUTPUTS,
+        "Groups of settled bets by odds band, UTC weekday placed and UTC month settled, "
+        "streaks in settlement order, average stake and odds, CLV and stake buckets.",
+        lambda rng: {"facts": s.facts(rng)},
+    ),
+)
+
+_C = (
+    Method(
+        "calc.convert",
+        1,
+        calc.convert,
+        ("request",),
+        calc.CONVERT_OUTPUTS,
+        "The price typed in American, decimal or fractional odds, in the four notations.",
+        lambda rng: {"request": s.convert_request(rng)},
+    ),
+    Method(
+        "calc.no_vig",
+        1,
+        calc.no_vig,
+        ("request",),
+        calc.NO_VIG_OUTPUTS,
+        "Each outcome's implied probability divided by their sum (multiplicative no-vig), its "
+        "fair price, the overround and the hold, rounded to 6 places.",
+        lambda rng: {"request": s.no_vig_request(rng)},
+    ),
+    Method(
+        "calc.ev",
+        1,
+        calc.ev,
+        ("request",),
+        calc.EV_OUTPUTS,
+        "Expected profit per unit and for the stake at the price, for the win probability the "
+        "user entered, with the break-even probability and the difference between the two.",
+        lambda rng: {"request": s.ev_request(rng)},
+    ),
+    Method(
+        "calc.parlay",
+        1,
+        calc.parlay,
+        ("request",),
+        calc.PARLAY_OUTPUTS,
+        "The product of the counted legs' prices (pushed and void legs drop out), payout and "
+        "profit for the stake, and the product of the legs' probabilities when every active "
+        "leg has one and the legs are from distinct known events.",
+        lambda rng: {"request": s.parlay_request(rng)},
+    ),
+    Method(
+        "calc.clv",
+        1,
+        calc.clv,
+        ("request",),
+        calc.CLV_OUTPUTS,
+        "The price taken over the closing price, less 1; with the other side's closing price, "
+        "the no-vig closing probability, its difference from the implied probability of the "
+        "price taken and the EV at the close.",
+        lambda rng: {"request": s.clv_request(rng)},
+    ),
+)
+
+for _method in (*_M, *_P, *_T, *_C):
+    register(_method)

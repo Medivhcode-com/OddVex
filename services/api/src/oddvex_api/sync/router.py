@@ -21,6 +21,7 @@ from ..errors import (
 )
 from ..notifications import service as notifications
 from ..notifications import templates
+from ..provenance.records import record_for
 from ..ratelimit import user_rate_limit
 from . import service
 from .base import SyncProvider
@@ -195,6 +196,7 @@ def run_sync(
         provider,
         settings.sync_max_attempts,
         max_bets=settings.max_bets_per_user,
+        record=record_for(db, now, settings),
     )
     run = result.run
     try:

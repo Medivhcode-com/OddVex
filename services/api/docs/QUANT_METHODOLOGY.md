@@ -288,3 +288,52 @@ summary uses.
 Limitation: these describe a history; they do not estimate skill or future results. With
 fewer than 30 settled bets the API says so in `sample_note`: a win rate or ROI from a sample
 that small is mostly noise, and even a few hundred bets leave wide uncertainty.
+
+## Registered methods (calculation provenance)
+
+Every number the odds, value, prop, tracker and calculator routes show is the output of one
+of these named, versioned methods (`provenance/methods.py`, functions in `quant/`). With
+`provenance=true` a response names the method and version behind each number, with its
+exact inputs and as-of time (`docs/features/p0-2.md`). A changed calculation is a new
+version: each version is pinned by its test vectors and digests in
+`tests/provenance_data/`. Stored methods write a bet's columns; no version of them is ever
+removed.
+
+| Method | Inputs | Stored | What it computes |
+| --- | --- | --- | --- |
+| `calc.clv@1` | request | no | The price taken over the closing price, less 1; with the other side's closing price, the no-vig closing probability, its difference from the implied probability of the price taken and the EV at the close. |
+| `calc.convert@1` | request | no | The price typed in American, decimal or fractional odds, in the four notations. |
+| `calc.ev@1` | request | no | Expected profit per unit and for the stake at the price, for the win probability the user entered, with the break-even probability and the difference between the two. |
+| `calc.no_vig@1` | request | no | Each outcome's implied probability divided by their sum (multiplicative no-vig), its fair price, the overround and the hold, rounded to 6 places. |
+| `calc.parlay@1` | request | no | The product of the counted legs' prices (pushed and void legs drop out), payout and profit for the stake, and the product of the legs' probabilities when every active leg has one and the legs are from distinct known events. |
+| `event.score@1` | event | no | The provider's score of the event, shown as given; null for both sides before it starts. |
+| `history.points@1` | series | no | Each recorded price and line of each book and outcome, shown as given. |
+| `odds.best_moneyline@1` | event, quotes, clock | no | Highest moneyline price per side among open, non-stale books quoting every side; the first book in provider order wins a tie; null for a final event. |
+| `odds.best_prices@1` | quotes, clock | no | Highest price per outcome among open, non-stale books on the consensus line; the first book in provider order wins a tie. |
+| `odds.book_rows@1` | quotes, clock | no | Each book's quote as given, with its staleness and whether each price is the best among open, non-stale books on the consensus line. |
+| `odds.consensus_line@1` | quotes, clock | no | Most common line among open, non-stale books; a tie goes to the line nearest the median, then the lower one; null for moneyline. |
+| `odds.consensus_probability@1` | quotes, clock | no | Mean of each compared book's multiplicative no-vig probability per outcome, rounded to 6 places, over open, non-stale books on the consensus line. |
+| `odds.hold@1` | quotes | no | Each priced book's hold, 1 - 1/sum(implied probabilities), rounded to 6 places. |
+| `odds.stale_after@1` | clock | no | The stale threshold for the event's status: a configured setting, shown as given. |
+| `prop.averages@1` | log | no | Means of the stat, rounded to 2 places, over the selected games, the season, home games, away games and games against the next opponent. |
+| `prop.best_prices@1` | offers, clock | no | Highest over and under price among open, non-stale offers on the consensus line; the first book in provider order wins a tie. |
+| `prop.board_hit_rate@1` | offers, clock, recent_values | no | Share of the player's last 10 listed games above the consensus line, pushes excluded, rounded to 4 places; null with no consensus line. |
+| `prop.consensus_line@1` | offers, clock | no | Most common line among open, non-stale prop offers; a tie goes to the line nearest the median, then the lower one. |
+| `prop.game_log@1` | log | no | The player's games in the chosen split, cut to the most recent window, with the stat value as given. |
+| `prop.grading_line@1` | offers, clock, log | no | The consensus line; without one, the season median truncated to a whole number plus 0.5. |
+| `prop.hit_rate@1` | offers, clock, log | no | Share of the selected games above the grading line, pushes excluded, with a 95% Wilson interval (z = 1.96), rounded to 4 places. |
+| `prop.offer_rows@1` | offers, clock | no | Each book's prop offer as given, with its staleness and whether its over and under are the best among open, non-stale offers on the consensus line. |
+| `tracker.analytics@1` | facts | no | Groups of settled bets by odds band, UTC weekday placed and UTC month settled, streaks in settlement order, average stake and odds, CLV and stake buckets. |
+| `tracker.bet_clv@1` | bet | no | Closing line value of the whole bet: the product of the leg prices over the product of their closing prices, less 1, rounded to 6 places; null unless every leg has a closing price. |
+| `tracker.entered@1` | bet | no | The stake, leg lines and leg prices as entered by the user or the sync provider, each price shown in four notations. |
+| `tracker.imported_settlement@1` | settlement | yes | The sync provider's result and amount returned, the amount rounded half up to the cent, and the profit as that amount less the stake. |
+| `tracker.leg_clv@1` | bet | no | Closing line value of each leg: its price over its closing price, less 1, rounded to 6 places. |
+| `tracker.parlay_price@1` | pricing | yes | The product of the leg prices, rounded half up to 6 decimal places, as stored. |
+| `tracker.potential@1` | bet, price | no | Stake times price, and that less the stake, rounded half up to the cent; 0 when the stake is not above 0. |
+| `tracker.settle_parlay@1` | settlement | yes | Result, payout and profit of a parlay priced from its legs: pushed and void legs drop out, the payout is the stake times the unrounded product of the counted legs, rounded half up to the cent. |
+| `tracker.settle_single@1` | settlement | yes | Payout and profit of a bet at its own price for its result (half results pay half the stake at the price; a cash-out returns its amount), rounded half up to the cent. |
+| `tracker.shown_money@1` | payout, profit | no | The stored payout and profit, shown as numbers. |
+| `tracker.shown_price@1` | price | no | The bet's price in four notations and as decimal odds to 4 places. |
+| `tracker.summary@1` | facts | no | Totals and breakdowns over settled bets (void bets out of staked), the mean CLV of every bet with one, and cumulative profit by UTC settlement date. |
+| `tracker.unsettled@1` | bet | no | No payout or profit is recorded for the bet: it is pending, or it was imported settled without an amount. |
+| `value.best_vs_consensus@1` | quotes, clock | no | The best open, non-stale price of an outcome against the mean no-vig probability of at least two other books on the same line, and its expected value per unit staked if that mean were the true probability. |

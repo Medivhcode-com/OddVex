@@ -183,3 +183,16 @@ def describe_price(decimal_odds: Number) -> Price:
         fractional=decimal_to_fractional(value),
         implied_probability=implied_probability(value),
     )
+
+
+def price_formats(decimal_odds: Number) -> dict[str, int | float | str]:
+    """One price in the four notations a response shows, rounded as shown: American (whole
+    number), decimal (4 places), fractional (denominator up to 100) and implied probability
+    (6 places). The members of ``PriceOut``."""
+    price = describe_price(decimal_odds)
+    return {
+        "american": price.american,
+        "decimal": round(float(price.decimal), 4),
+        "fractional": price.fractional,
+        "implied_probability": round(price.implied_probability, 6),
+    }

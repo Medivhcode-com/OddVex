@@ -7,30 +7,33 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .quant import describe_price, parse_odds
+from .provenance.schemas import number, subjects
+from .quant import parse_odds
+from .quant.calculators import user_odds
+from .quant.odds import price_formats
 
 DataMode = Literal["synthetic", "replay"]
+
+
+_MEMBER = number("price_member")
 
 
 class PriceOut(BaseModel):
     """One price in every display format."""
 
-    american: int = Field(examples=[-110])
-    decimal: float = Field(examples=[1.9091])
+    american: int = Field(examples=[-110], json_schema_extra=_MEMBER)
+    decimal: float = Field(examples=[1.9091], json_schema_extra=_MEMBER)
     fractional: str = Field(examples=["10/11"])
     implied_probability: float = Field(
-        description="1/decimal. Includes the bookmaker margin.", examples=[0.52381]
+        description="1/decimal. Includes the bookmaker margin.",
+        examples=[0.52381],
+        json_schema_extra=_MEMBER,
     )
 
 
 def price_out(decimal_odds: Decimal | float | int | str) -> PriceOut:
-    price = describe_price(decimal_odds)
-    return PriceOut(
-        american=price.american,
-        decimal=round(float(price.decimal), 4),
-        fractional=price.fractional,
-        implied_probability=round(price.implied_probability, 6),
-    )
+    """The only constructor of :class:`PriceOut` from a price (``quant.odds.price_formats``)."""
+    return PriceOut(**price_formats(decimal_odds))  # type: ignore[arg-type]
 
 
 def price_from_american(american: int) -> PriceOut:
@@ -44,14 +47,7 @@ OddsValue = float | str
 
 def odds_to_decimal(value: float | str, odds_format: str) -> Decimal:
     """Normalise a user-supplied price to decimal odds (raises ``QuantError``)."""
-    if isinstance(value, str):
-        text = value.strip()
-        if odds_format != "fractional" and text.startswith("+"):
-            text = text[1:]
-        return parse_odds(odds_format, text)
-    if odds_format == "american" and float(value).is_integer():
-        return parse_odds(odds_format, int(value))
-    return parse_odds(odds_format, value)
+    return user_odds(value, odds_format)
 
 
 class SportsbookRef(BaseModel):
@@ -68,7 +64,11 @@ class TeamRef(BaseModel):
 class BestPriceOut(BaseModel):
     """The best available price for one side and the sportsbook offering it."""
 
-    price: PriceOut
+    model_config = {"json_schema_extra": subjects("sportsbook.key")}
+
+    price: PriceOut = Field(
+        json_schema_extra=number("derived", "odds.best_moneyline", "prop.best_prices")
+    )
     sportsbook: SportsbookRef
 
 

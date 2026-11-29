@@ -1,0 +1,13 @@
+{"method":"odds.stale_after","version":1,
+"curated":[
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":null,"stale_after_seconds":900,"threshold_status":"upcoming"}},"outputs":{"stale_after_seconds":900}},
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":"2026-03-14T19:29:30Z","stale_after_seconds":120,"threshold_status":"live"}},"outputs":{"stale_after_seconds":120}},
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":null,"stale_after_seconds":900,"threshold_status":"final"}},"outputs":{"stale_after_seconds":900}},
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":null,"stale_after_seconds":600,"threshold_status":"upcoming"}},"outputs":{"stale_after_seconds":600}},
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":"2026-03-14T19:29:30Z","stale_after_seconds":45,"threshold_status":"live"}},"outputs":{"stale_after_seconds":45}}
+],
+"harvested":[
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":"2026-03-14T19:29:03.269909Z","stale_after_seconds":120,"threshold_status":"live"}},"outputs":{"stale_after_seconds":120}},
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":null,"stale_after_seconds":900,"threshold_status":"final"}},"outputs":{"stale_after_seconds":900}},
+{"inputs":{"clock":{"now":"2026-03-14T19:30:00Z","score_updated_at":null,"stale_after_seconds":900,"threshold_status":"upcoming"}},"outputs":{"stale_after_seconds":900}}
+]}

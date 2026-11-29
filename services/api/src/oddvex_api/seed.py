@@ -30,6 +30,7 @@ from .config import Settings, get_settings
 from .db import AlertRule, Bet, User
 from .errors import ApiError
 from .flags import service as flags_service
+from .provenance.records import NO_RECORD
 from .providers import Event, SportsDataProvider
 
 DEMO_EMAIL = "demo@oddvex.test"
@@ -433,6 +434,7 @@ def seed_demo(
                 notes="Demo data" if index % 9 == 0 else None,
                 odds=override,
             ),
+            record=NO_RECORD,
         )
         bet.external_provider = SEED_PROVIDER
         bet.external_bet_id = external_id
@@ -441,13 +443,13 @@ def seed_demo(
         if not pending:
             request = _grade(random.Random(f"{seed}|{grade_seed}"), bet)
             request.settled_at = min(placed + timedelta(hours=4), now)
-            service.settle(bet, request)
+            service.settle(bet, request, record=NO_RECORD)
         created += 1
     if provider is not None:
         for external_id, data in _gradeable_bets(provider, now):
             if external_id in existing:
                 continue
-            bet = service.create_bet(user.id, data)
+            bet = service.create_bet(user.id, data, record=NO_RECORD)
             bet.external_provider = SEED_PROVIDER
             bet.external_bet_id = external_id
             db.add(bet)

@@ -7,12 +7,11 @@ library. Every number shown to a client comes from here (and therefore from
 
 from __future__ import annotations
 
-from collections import Counter
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from statistics import median
+from typing import Any, NamedTuple
 
 from .api.schemas import (
     AveragesOut,
@@ -44,19 +43,22 @@ from .api.schemas import (
 )
 from .cache import Cache, cache_key, cached
 from .config import Settings
+from .provenance import codecs
+from .provenance.collector import NO_PROVENANCE, Calc, Out, Provenance, ProvenanceIncomplete
+from .provenance.replay import plain, same
 from .providers import (
     Event,
     GameLogEntry,
     OddsSnapshot,
     Player,
-    PropOffer,
     SportsDataProvider,
     Team,
 )
-from .providers.base import MAX_CLOCK_SKEW_SECONDS
-from .quant import american_to_decimal, hit_rate, no_vig
-from .quant.value import MIN_CONSENSUS_BOOKS, BookQuote, best_price_vs_consensus
-from .schemas import BestPriceOut, PriceOut, SportsbookRef, TeamRef, price_out
+from .quant import market as _market
+from .quant.market import consensus_line
+from .quant.props import BOARD_WINDOW, select_games
+from .quant.value import MIN_CONSENSUS_BOOKS
+from .schemas import BestPriceOut, PriceOut, SportsbookRef, TeamRef
 
 HIT_RATE_CAVEAT = (
     "Hit rate is a historical frequency over a small sample, shown with a 95% Wilson "
@@ -84,7 +86,17 @@ VALUE_CAVEAT = (
 )
 _VALUE_MARKETS = ("moneyline", "spread", "total")
 
-_WINDOW_SIZES = {"5": 5, "10": 10, "20": 20}
+_HIT_RATE_OUTPUTS = (
+    "over_count",
+    "under_count",
+    "pushes",
+    "sample_size",
+    "rate",
+    "ci_low",
+    "ci_high",
+)
+_AVERAGE_OUTPUTS = ("window", "season", "home", "away", "vs_opponent")
+_BOARD_WINDOW = BOARD_WINDOW
 _GAME_LOG_TTL_SECONDS = 30.0
 _BOARD_TTL_SECONDS = 10.0
 
@@ -106,29 +118,53 @@ class BestQuote:
     line: float | None = None
 
 
-def consensus_line(lines: Sequence[float]) -> float | None:
-    """Most common line; ties go to the line nearest the median, then the lower one."""
-    if not lines:
-        return None
-    counts = Counter(lines)
-    top = max(counts.values())
-    candidates = sorted(line for line, count in counts.items() if count == top)
-    mid = median(lines)
-    return min(candidates, key=lambda line: (abs(line - mid), line))
+class _ValueRead(NamedTuple):
+    """One event market as the value screen read it from the provider."""
+
+    event: Event
+    market: str
+    snaps: list[OddsSnapshot]
+    quotes: list[list[Any]]
+    clock: dict[str, Any]
 
 
-def _mean(values: Sequence[float]) -> float | None:
-    return round(sum(values) / len(values), 2) if values else None
+def _value_args(read: _ValueRead, candidate: tuple[float | None, str, str]) -> dict[str, Any]:
+    """The arguments of ``value.best_vs_consensus`` for one candidate of one read."""
+    line, keys, outcome = candidate
+    return {
+        "quotes": read.quotes,
+        "clock": read.clock,
+        "market": read.market,
+        "line": line,
+        "keys": keys,
+        "outcome": outcome,
+    }
+
+
+def _value_order(
+    edge: float, start_time: datetime, event_id: str, market: str, outcome_key: str
+) -> tuple[Any, ...]:
+    """The order of the value screen: largest edge first."""
+    return (-edge, start_time, event_id, market, outcome_key)
 
 
 class Board:
     """Per-request facade over a :class:`SportsDataProvider`."""
 
-    def __init__(self, provider: SportsDataProvider, settings: Settings, cache: Cache) -> None:
+    def __init__(
+        self,
+        provider: SportsDataProvider,
+        settings: Settings,
+        cache: Cache,
+        prov: Provenance = NO_PROVENANCE,
+    ) -> None:
         self.provider = provider
         self.settings = settings
         self.cache = cache
-        self.now: datetime = provider.now()
+        #: The request's provenance collector (P0.2), or ``NO_PROVENANCE``: then every
+        #: number is computed by the same methods and nothing is recorded.
+        self.prov = prov
+        self.now: datetime = prov.now if prov.now is not None else provider.now()
         self._books = {
             b.id: SportsbookRef(key=b.key, name=b.name) for b in provider.list_sportsbooks()
         }
@@ -177,57 +213,75 @@ class Board:
             return self.settings.stale_live_seconds
         return self.settings.stale_pregame_seconds
 
+    def clock(self, event: Event) -> dict[str, Any]:
+        """The ``clock`` input of the methods that judge staleness for ``event``."""
+        status = self.freshness_status(event)
+        return {
+            "now": codecs.iso(self.now),
+            "threshold_status": status,
+            "stale_after_seconds": self.stale_after_seconds(status),
+            "score_updated_at": codecs.iso(event.score_updated_at),
+        }
+
     def is_stale(
         self,
         last_updated: datetime | None,
         event_status: str,
         score_updated_at: datetime | None = None,
     ) -> bool:
-        """Whether a quote may not be compared with other quotes or counted in a consensus.
-
-        A quote is stale when it has no timestamp, when its timestamp is further in the
-        future than a small clock-skew allowance, when it is older than the threshold for
-        the event's status, or when the event is live and the quote was made before the
-        score last changed (``score_updated_at``, when the provider reports it): a price
-        from before a score change is a price for another game state.
-        """
-        if last_updated is None:
-            return True
-        age = (self.now - last_updated).total_seconds()
-        if age < -MAX_CLOCK_SKEW_SECONDS or age > self.stale_after_seconds(event_status):
-            return True
-        return (
-            event_status == "live"
-            and score_updated_at is not None
-            and last_updated < score_updated_at
+        """Whether a quote may not be compared with other quotes or counted in a consensus
+        (``quant.market.is_stale``): no timestamp, a timestamp further in the future than a
+        small clock-skew allowance, older than the threshold for the event's status, or, for
+        a live event, made before the score last changed."""
+        return _market.is_stale(
+            codecs.iso(last_updated),
+            {
+                "now": codecs.iso(self.now),
+                "threshold_status": event_status,
+                "stale_after_seconds": self.stale_after_seconds(event_status),
+                "score_updated_at": codecs.iso(score_updated_at),
+            },
         )
 
     @staticmethod
     def _api_status(provider_status: str) -> str:
         """Provider 'closed' (market no longer offered) is reported as 'unavailable'."""
-        return provider_status if provider_status in ("open", "suspended") else "unavailable"
+        return _market.api_status(provider_status)
 
     # ----------------------------------------------------------------- events
-    def _best_moneyline(self, event: Event) -> BestMoneylineOut | None:
-        """Best moneyline per side: the same usable quotes as :meth:`event_odds`."""
-        if event.status == "final":
+    def _side(self, out: dict[str, Any], side: str) -> BestPriceOut | None:
+        price = out[side]
+        if price is None:
             return None
-        best = self._best_prices(self._usable(self._quote_rows(event, "moneyline")))
-        if not best:
-            return None
-
-        def side(key: str) -> BestPriceOut | None:
-            if key not in best:
-                return None
-            price, book, _ = best[key]
-            return BestPriceOut(price=price_out(price), sportsbook=self.book_ref(book))
-
-        return BestMoneylineOut(home=side("home"), away=side("away"), draw=side("draw"))
+        return BestPriceOut(price=PriceOut(**price), sportsbook=self.book_ref(out[f"{side}_book"]))
 
     def event_summary(self, event: Event) -> EventSummaryOut:
         hit = self._summaries.get(event.id)
         if hit is not None:
             return hit
+        c = self.prov.carrier()
+        state = codecs.event(event)
+        score = c.calc(
+            "event.score", event=state, bind={"score.home": "home", "score.away": "away"}
+        )
+        # A final event shows no best moneyline, and the method reads no quotes for one,
+        # so none are fetched (or recorded), as before this item.
+        best = c.calc(
+            "odds.best_moneyline",
+            event=state,
+            quotes=(
+                []
+                if event.status == "final"
+                else codecs.quotes(self.provider.get_odds(event.id, "moneyline"))
+            ),
+            clock=self.clock(event),
+            bind={
+                f"best_moneyline.{side}.{leaf}": side + suffix
+                for side in ("home", "away", "draw")
+                for leaf, suffix in (("price", ""), ("sportsbook.key", "_book"))
+            },
+        )
+        sides = {side: self._side(best, side) for side in ("home", "away", "draw")}
         summary = EventSummaryOut(
             id=event.id,
             league=event.league,  # type: ignore[arg-type]
@@ -235,10 +289,17 @@ class Board:
             away_team=self.team_ref(event.away_team_id),
             start_time=event.start_time,
             status=event.status,
-            score=ScoreOut(home=event.score.home, away=event.score.away) if event.score else None,
+            score=(
+                ScoreOut(home=score["home"], away=score["away"])
+                if score["home"] is not None
+                else None
+            ),
             status_detail=event.period_text,
-            best_moneyline=self._best_moneyline(event),
+            best_moneyline=(
+                BestMoneylineOut(**sides) if any(v is not None for v in sides.values()) else None
+            ),
         )
+        c.seal(summary)
         self._summaries[event.id] = summary
         return summary
 
@@ -260,41 +321,18 @@ class Board:
         )
 
     # ------------------------------------------------------------------- odds
-    def _quote_rows(self, event: Event, market: str) -> list[_QuoteRow]:
+    def _quote_rows(self, event: Event, market_key: str) -> list[_QuoteRow]:
         """Every book's quote with its API status, staleness and decimal prices."""
-        rows: list[_QuoteRow] = []
-        for snap in self.provider.get_odds(event.id, market):
-            status = self._api_status(snap.status)
-            stale = status != "unavailable" and self.is_stale(
-                snap.last_updated, self.freshness_status(event), event.score_updated_at
-            )
-            prices = (
-                []
-                if status == "unavailable"
-                else [american_to_decimal(o.price_american) for o in snap.outcomes]
-            )
-            rows.append((snap, status, stale, prices))
-        return rows
+        snaps = self.provider.get_odds(event.id, market_key)
+        judged = _market.rows_of(codecs.quotes(snaps), self.clock(event))
+        return [
+            (snap, r.status, r.stale, list(r.prices)) for snap, r in zip(snaps, judged, strict=True)
+        ]
 
     def quote_rows(self, event: Event, market: str) -> list[QuoteRow]:
         """Every book's quote for one market: (snapshot, API status, is stale, decimal price
         per outcome), judged exactly as :meth:`event_odds` and :meth:`best_price` judge it."""
         return self._quote_rows(event, market)
-
-    @staticmethod
-    def _usable(rows: Sequence[_QuoteRow]) -> list[_QuoteRow]:
-        """Quotes that count for best price and consensus: open, not stale, fully priced."""
-        return [r for r in rows if r[1] == "open" and not r[2] and len(r[3]) >= 2]
-
-    @staticmethod
-    def _best_prices(comparable: Sequence[_QuoteRow]) -> dict[str, _Best]:
-        """Highest price per outcome key among ``comparable``; the first book wins a tie."""
-        best: dict[str, _Best] = {}
-        for snap, _, _, prices in comparable:
-            for outcome, price in zip(snap.outcomes, prices, strict=True):
-                if outcome.key not in best or price > best[outcome.key][0]:
-                    best[outcome.key] = (price, snap.sportsbook_id, outcome.line)
-        return best
 
     def best_price(
         self,
@@ -311,16 +349,14 @@ class Board:
         this outcome instead of the ones on the consensus line. ``books``, when given,
         keeps only those sportsbook ids (the user's books); ``None`` compares every book.
         """
-        usable = self._usable(self._quote_rows(event, market))
-        if books is not None:
-            usable = [r for r in usable if r[0].sportsbook_id in books]
-        if market != "moneyline":
-            usable = [
-                r
-                for r in usable
-                if any(o.key == outcome_key and o.line == line for o in r[0].outcomes)
-            ]
-        found = self._best_prices(usable).get(outcome_key)
+        found = _market.best_quote(
+            codecs.quotes(self.provider.get_odds(event.id, market)),
+            self.clock(event),
+            market,
+            outcome_key,
+            line,
+            list(books) if books is not None else None,
+        )
         if found is None:
             return None
         price, book, best_line = found
@@ -331,111 +367,158 @@ class Board:
         spread negated). ``None`` for moneyline or when no usable book quotes the market."""
         if market == "moneyline":
             return None
-        usable = self._usable(self._quote_rows(event, market))
-        line = consensus_line(
-            [r[0].outcomes[0].line for r in usable if r[0].outcomes[0].line is not None]
+        return _market.consensus_outcome_line(
+            codecs.quotes(self.provider.get_odds(event.id, market)),
+            self.clock(event),
+            market,
+            outcome_key,
         )
-        for row in usable:
-            if row[0].outcomes[0].line != line:
-                continue
-            for outcome in row[0].outcomes:
-                if outcome.key == outcome_key:
-                    return outcome.line
-        return None
 
     def event_odds(self, event: Event, market: str) -> EventOddsOut:
-        rows = self._quote_rows(event, market)
-        usable = self._usable(rows)
-        line: float | None = None
-        if market != "moneyline":
-            line = consensus_line(
-                [r[0].outcomes[0].line for r in usable if r[0].outcomes[0].line is not None]
-            )
-            comparable = [r for r in usable if r[0].outcomes[0].line == line]
-        else:
-            comparable = usable
-
-        best = self._best_prices(comparable)
-        probability_sums: dict[str, float] = {}
+        snaps = self.provider.get_odds(event.id, market)
+        quotes = codecs.quotes(snaps)
+        clock = self.clock(event)
+        c = self.prov.carrier()
+        stale = c.calc(
+            "odds.stale_after", clock=clock, bind={"stale_after_seconds": "stale_after_seconds"}
+        )
+        rows = c.calc(
+            "odds.book_rows",
+            quotes=quotes,
+            clock=clock,
+            market=market,
+            bind={
+                "books[*].sportsbook.key": "book_keys",
+                "books[*].is_stale": "stale",
+                "books[*].outcomes[*].key": "outcome_keys",
+                "books[*].outcomes[*].is_best": "is_best",
+                "books[*].outcomes[*].line": "lines",
+                "books[*].outcomes[*].price": "prices",
+            },
+        )
+        line = c.calc(
+            "odds.consensus_line",
+            quotes=quotes,
+            clock=clock,
+            market=market,
+            bind={"consensus.line": "line"},
+        )
+        consensus = c.calc(
+            "odds.consensus_probability",
+            quotes=quotes,
+            clock=clock,
+            market=market,
+            bind={
+                "consensus.books_used": "books_used",
+                "consensus.outcomes[*].key": "outcome_keys",
+                "consensus.outcomes[*].no_vig_probability": "probabilities",
+            },
+        )
+        holds = c.calc(
+            "odds.hold",
+            quotes=quotes,
+            bind={"holds[*].sportsbook_key": "book_keys", "holds[*].hold": "holds"},
+        )
+        best = c.calc(
+            "odds.best_prices",
+            quotes=quotes,
+            clock=clock,
+            market=market,
+            bind={
+                "best[*].outcome_key": "outcome_keys",
+                "best[*].sportsbook_key": "book_keys",
+                "best[*].price": "prices",
+                "best[*].line": "lines",
+            },
+        )
+        # Outcome names are the provider's labels of the keys: the first compared book's.
         names: dict[str, str] = {}
-        for snap, _, _, prices in comparable:
-            fair = no_vig(prices).fair_probabilities
-            for outcome, probability in zip(snap.outcomes, fair, strict=True):
+        for index in _market.comparable_books(quotes, clock, market):
+            for outcome in snaps[index].outcomes:
                 names.setdefault(outcome.key, outcome.name)
-                probability_sums[outcome.key] = probability_sums.get(outcome.key, 0.0) + probability
-
-        comparable_ids = {id(r[0]) for r in comparable}
         books: list[BookOddsOut] = []
-        holds: list[BookHoldOut] = []
-        for snap, status, stale, prices in rows:
-            outcomes = [
-                OddsOutcomeOut(
-                    key=o.key,
-                    name=o.name,
-                    line=o.line,
-                    price=price_out(price),
-                    is_best=id(snap) in comparable_ids and price == best[o.key][0],
-                )
-                for o, price in zip(snap.outcomes, prices, strict=False)
-            ]
+        for i, snap in enumerate(snaps):
+            status = self._api_status(snap.status)
             books.append(
                 BookOddsOut(
                     sportsbook=self.book_ref(snap.sportsbook_id),
                     status=status,  # type: ignore[arg-type]
                     last_updated=snap.last_updated if status != "unavailable" else None,
-                    is_stale=stale,
-                    outcomes=outcomes,
+                    is_stale=rows["stale"][i],
+                    outcomes=[
+                        OddsOutcomeOut(
+                            key=key,
+                            name=outcome.name,
+                            line=rows["lines"][i][j],
+                            price=PriceOut(**rows["prices"][i][j]),
+                            is_best=rows["is_best"][i][j],
+                        )
+                        for j, (key, outcome) in enumerate(
+                            zip(rows["outcome_keys"][i], snap.outcomes, strict=False)
+                        )
+                    ],
                 )
             )
-            if len(prices) >= 2:
-                holds.append(
-                    BookHoldOut(
-                        sportsbook_key=snap.sportsbook_id, hold=round(no_vig(prices).hold, 6)
-                    )
-                )
-
-        count = len(comparable)
-        return EventOddsOut(
+        model = EventOddsOut(
             event=self.event_summary(event),
             market=market,  # type: ignore[arg-type]
             as_of=self.now,
             data_mode=self.provider.data_mode,  # type: ignore[arg-type]
-            stale_after_seconds=self.stale_after_seconds(self.freshness_status(event)),
+            stale_after_seconds=stale["stale_after_seconds"],
             books=books,
             consensus=ConsensusOut(
                 outcomes=[
-                    ConsensusOutcomeOut(
-                        key=key, name=names[key], no_vig_probability=round(total / count, 6)
+                    ConsensusOutcomeOut(key=key, name=names[key], no_vig_probability=probability)
+                    for key, probability in zip(
+                        consensus["outcome_keys"], consensus["probabilities"], strict=True
                     )
-                    for key, total in probability_sums.items()
                 ],
-                books_used=count,
-                line=line,
+                books_used=consensus["books_used"],
+                line=line["line"],
             ),
-            holds=holds,
+            holds=[
+                BookHoldOut(sportsbook_key=key, hold=value)
+                for key, value in zip(holds["book_keys"], holds["holds"], strict=True)
+            ],
             best=[
                 BestOutcomeOut(
-                    outcome_key=key, sportsbook_key=book, price=price_out(price), line=best_line
+                    outcome_key=key, sportsbook_key=book, price=PriceOut(**price), line=best_line
                 )
-                for key, (price, book, best_line) in best.items()
+                for key, book, price, best_line in zip(
+                    best["outcome_keys"],
+                    best["book_keys"],
+                    best["prices"],
+                    best["lines"],
+                    strict=True,
+                )
             ],
         )
+        return c.seal(model)
 
     # ----------------------------------------------------------- value screen
     def value_screen(
         self, league: str | None, market: str | None, min_edge: float, limit: int
     ) -> ValueScreenOut:
         """``None`` means no filter. A league the provider does not have or a market that
-        is not an event market matches nothing: no rows, and nothing is cached for it."""
+        is not an event market matches nothing: no rows, and nothing is cached for it.
+        With provenance the rows are built in the request: no cache is read or written.
+        The provider is read once (:meth:`_value_reads`); every candidate's numbers are
+        worked out from that read without recording, the rows that pass ``min_edge`` and
+        ``limit`` are chosen, and only those are recorded and sealed, on the same quotes.
+        A narrow request charges the budget for the rows it returns and no others, and no
+        second read of the provider can disagree with the first."""
         rows: list[ValueRowOut] = []
         known_league = league is None or league in {lg.key for lg in self.provider.list_leagues()}
         if known_league and (market is None or market in _VALUE_MARKETS):
-            rows = cached(
-                self.cache,
-                cache_key("value", league, market),
-                _BOARD_TTL_SECONDS,
-                lambda: self._value_rows(league, market),
-            )
+            if self.prov.enabled:
+                rows = self._value_rows_recorded(league, market, min_edge, limit)
+            else:
+                rows = cached(
+                    self.cache,
+                    cache_key("value", league, market),
+                    _BOARD_TTL_SECONDS,
+                    lambda: self._value_rows(league, market),
+                )
         return ValueScreenOut(
             rows=[row for row in rows if row.edge >= min_edge][:limit],
             min_edge=min_edge,
@@ -445,85 +528,166 @@ class Board:
             caveat=VALUE_CAVEAT,
         )
 
-    def _value_rows(self, league: str | None, market: str | None) -> list[ValueRowOut]:
-        """Every outcome of an upcoming event whose best price beats the consensus of the
-        other books, largest edge first. The same usable quotes as :meth:`event_odds` and
-        :meth:`best_price`.
+    def _value_reads(self, league: str | None, market: str | None) -> Iterator[_ValueRead]:
+        """The one read of the provider behind a value screen: each upcoming event's
+        quotes in each value market it has.
 
         Live events are left out. In play each book's price follows the score, so two quotes
         taken moments apart can differ by a whole score change, and that difference would
         be listed as an edge.
         """
-        rows: list[ValueRowOut] = []
         markets = [market] if market else list(_VALUE_MARKETS)
         for event in self.provider.list_events(league=league):
             if event.status != "upcoming":
                 continue
             for event_market in markets:
-                if event_market in event.markets:
-                    rows.extend(self._event_value_rows(event, event_market))
-        rows.sort(key=lambda r: (-r.edge, r.event.start_time, r.event.id, r.market, r.outcome_key))
-        return rows
+                if event_market not in event.markets:
+                    continue
+                yield self._value_read(event, event_market)
+
+    def _value_read(self, event: Event, market: str) -> _ValueRead:
+        """One read of one event market's quotes."""
+        snaps = self.provider.get_odds(event.id, market)
+        return _ValueRead(event, market, snaps, codecs.quotes(snaps), self.clock(event))
 
     def _event_value_rows(self, event: Event, market: str) -> list[ValueRowOut]:
-        # Books are only comparable on the same line with the same outcomes.
-        groups: dict[tuple[float | None, tuple[str, ...]], list[_QuoteRow]] = {}
-        for row in self._usable(self._quote_rows(event, market)):
-            outcomes = row[0].outcomes
-            line = outcomes[0].line if market != "moneyline" else None
-            groups.setdefault((line, tuple(o.key for o in outcomes)), []).append(row)
-        rows: list[ValueRowOut] = []
-        for group in groups.values():
-            quotes = [BookQuote(book=r[0].sportsbook_id, prices=r[3]) for r in group]
-            by_book = {r[0].sportsbook_id: r[0] for r in group}
-            for index in range(len(group[0][0].outcomes)):
-                found = best_price_vs_consensus(quotes, index)
-                if found is None or found.ev.ev_per_unit <= 0:
-                    continue
-                snap = by_book[found.best_book]
-                outcome = snap.outcomes[index]
-                rows.append(
-                    ValueRowOut(
-                        event=self.event_summary(event),
-                        market=market,  # type: ignore[arg-type]
-                        outcome_key=outcome.key,
-                        outcome_name=outcome.name,
-                        line=outcome.line,
-                        best_price=price_out(found.best_price),
-                        sportsbook=self.book_ref(found.best_book),
-                        consensus_probability=round(found.consensus_probability, 6),
-                        books_in_consensus=found.books_in_consensus,
-                        edge=round(found.ev.ev_per_unit, 6),
-                        breakeven_probability=round(found.ev.breakeven_probability, 6),
-                        last_updated=snap.last_updated,
-                        stale_after_seconds=self.stale_after_seconds(self.freshness_status(event)),
-                    )
-                )
+        """The value rows of one event market, from one read of its quotes, unsorted."""
+        return self._read_value_rows(self._value_read(event, market))
+
+    def _read_value_rows(self, read: _ValueRead) -> list[ValueRowOut]:
+        return [
+            self._value_row(self.prov.carrier(), read, candidate)
+            for candidate in _market.value_candidates(read.quotes, read.clock, read.market)
+        ]
+
+    def _value_rows(self, league: str | None, market: str | None) -> list[ValueRowOut]:
+        """Every outcome of an upcoming event whose best price beats the consensus of the
+        other books, largest edge first. The same usable quotes as :meth:`event_odds` and
+        :meth:`best_price`."""
+        rows = [
+            row for read in self._value_reads(league, market) for row in self._read_value_rows(read)
+        ]
+        rows.sort(
+            key=lambda r: _value_order(
+                r.edge, r.event.start_time, r.event.id, r.market, r.outcome_key
+            )
+        )
         return rows
 
+    def _value_rows_recorded(
+        self, league: str | None, market: str | None, min_edge: float, limit: int
+    ) -> list[ValueRowOut]:
+        """The rows :meth:`_value_rows` would return that pass ``min_edge`` and ``limit``,
+        each with its provenance, from one read of the provider. A candidate's numbers are
+        first worked out without recording; only the chosen rows are run again with a
+        carrier, on the same quotes, and sealed (and so charged)."""
+        unrecorded = NO_PROVENANCE.carrier()
+        chosen: list[tuple[tuple[Any, ...], _ValueRead, tuple[float | None, str, str], Out]] = []
+        for read in self._value_reads(league, market):
+            for candidate in _market.value_candidates(read.quotes, read.clock, read.market):
+                found = unrecorded.calc("value.best_vs_consensus", **_value_args(read, candidate))
+                if found["edge"] < min_edge:
+                    continue
+                order = _value_order(
+                    found["edge"],
+                    read.event.start_time,
+                    read.event.id,
+                    read.market,
+                    found["outcome_key"],
+                )
+                chosen.append((order, read, candidate, found))
+        chosen.sort(key=lambda item: item[0])
+        rows: list[ValueRowOut] = []
+        for _order, read, candidate, found in chosen[:limit]:
+            row = self._value_row(self.prov.carrier(), read, candidate, expected=found)
+            rows.append(row)
+        return rows
+
+    def _value_row(
+        self,
+        c: Calc,
+        read: _ValueRead,
+        candidate: tuple[float | None, str, str],
+        expected: Out | None = None,
+    ) -> ValueRowOut:
+        """One value row from one read. ``expected`` is the same call's outputs worked out
+        without recording; the methods are pure, so a difference cannot happen on one read,
+        and is refused rather than returned."""
+        found = c.calc(
+            "value.best_vs_consensus",
+            **_value_args(read, candidate),
+            bind={
+                "sportsbook.key": "book_key",
+                "outcome_key": "outcome_key",
+                "line": "line",
+                "best_price": "best_price",
+                "consensus_probability": "consensus_probability",
+                "books_in_consensus": "books_in_consensus",
+                "edge": "edge",
+                "breakeven_probability": "breakeven_probability",
+                "stale_after_seconds": "stale_after_seconds",
+            },
+        )
+        if expected is not None and not same(plain(found), plain(expected)):
+            raise ProvenanceIncomplete("rows", "a value row differs when recorded")
+        snap = {s.sportsbook_id: s for s in read.snaps}[found["book_key"]]
+        outcome = next(o for o in snap.outcomes if o.key == candidate[2])
+        return c.seal(
+            ValueRowOut(
+                event=self.event_summary(read.event),
+                market=read.market,  # type: ignore[arg-type]
+                outcome_key=found["outcome_key"],
+                outcome_name=outcome.name,
+                line=found["line"],
+                best_price=PriceOut(**found["best_price"]),
+                sportsbook=self.book_ref(found["book_key"]),
+                consensus_probability=found["consensus_probability"],
+                books_in_consensus=found["books_in_consensus"],
+                edge=found["edge"],
+                breakeven_probability=found["breakeven_probability"],
+                last_updated=snap.last_updated,
+                stale_after_seconds=found["stale_after_seconds"],
+            )
+        )
+
     def line_history(self, event: Event, market: str) -> LineHistoryOut:
+        found = self.provider.get_line_history(event.id, market)
+        c = self.prov.carrier()
+        points = c.calc(
+            "history.points",
+            series=codecs.series(found),
+            bind={
+                "series[*].sportsbook.key": "book_keys",
+                "series[*].outcome_key": "outcome_keys",
+                "series[*].points[*].timestamp": "timestamps",
+                "series[*].points[*].line": "lines",
+                "series[*].points[*].price": "prices",
+            },
+        )
         series = [
             LineSeriesOut(
                 sportsbook=self.book_ref(s.sportsbook_id),
-                outcome_key=s.outcome_key,
+                outcome_key=points["outcome_keys"][i],
                 outcome_name=s.outcome_name,
                 points=[
                     LinePointOut(
                         timestamp=p.timestamp,
-                        line=p.line,
-                        price=price_out(american_to_decimal(p.price_american)),
+                        line=points["lines"][i][j],
+                        price=PriceOut(**points["prices"][i][j]),
                     )
-                    for p in s.points
+                    for j, p in enumerate(s.points)
                 ],
             )
-            for s in self.provider.get_line_history(event.id, market)
+            for i, s in enumerate(found)
         ]
-        return LineHistoryOut(
-            event=self.event_summary(event),
-            market=market,  # type: ignore[arg-type]
-            as_of=self.now,
-            data_mode=self.provider.data_mode,  # type: ignore[arg-type]
-            series=series,
+        return c.seal(
+            LineHistoryOut(
+                event=self.event_summary(event),
+                market=market,  # type: ignore[arg-type]
+                as_of=self.now,
+                data_mode=self.provider.data_mode,  # type: ignore[arg-type]
+                series=series,
+            )
         )
 
     # ---------------------------------------------------------------- players
@@ -567,151 +731,137 @@ class Board:
             lambda: self.provider.get_player_game_log(player_id),
         )
 
-    def _prop_offers(
-        self,
-        offers: Sequence[PropOffer],
-        event_status: str,
-        score_updated_at: datetime | None = None,
-    ) -> tuple[list[PropOfferOut], float | None, BestPriceOut | None, BestPriceOut | None]:
-        """Offer rows, consensus line, and best over / under at that line.
-
-        The same staleness rule as the event markets (:meth:`is_stale`)."""
-        rows: list[tuple[PropOffer, str, bool, Decimal | None, Decimal | None]] = []
-        for offer in offers:
-            status = self._api_status(offer.status)
-            priced = status != "unavailable" and offer.line is not None
-            over = (
-                american_to_decimal(offer.over_american)
-                if priced and offer.over_american is not None
-                else None
-            )
-            under = (
-                american_to_decimal(offer.under_american)
-                if priced and offer.under_american is not None
-                else None
-            )
-            stale = status != "unavailable" and self.is_stale(
-                offer.last_updated, event_status, score_updated_at
-            )
-            rows.append((offer, status, stale, over, under))
-
-        usable = [r for r in rows if r[1] == "open" and not r[2] and r[0].line is not None]
-        line = consensus_line([r[0].line for r in usable if r[0].line is not None])
-        comparable = [r for r in usable if r[0].line == line]
-        best_over = max((r[3] for r in comparable if r[3] is not None), default=None)
-        best_under = max((r[4] for r in comparable if r[4] is not None), default=None)
-        comparable_ids = {id(r[0]) for r in comparable}
-
-        out: list[PropOfferOut] = []
-        best_over_ref: BestPriceOut | None = None
-        best_under_ref: BestPriceOut | None = None
-        for offer, status, stale, over, under in rows:
-            in_play = id(offer) in comparable_ids
-            is_best_over = in_play and over is not None and over == best_over
-            is_best_under = in_play and under is not None and under == best_under
-            book = self.book_ref(offer.sportsbook_id)
-            if is_best_over and best_over_ref is None and over is not None:
-                best_over_ref = BestPriceOut(price=price_out(over), sportsbook=book)
-            if is_best_under and best_under_ref is None and under is not None:
-                best_under_ref = BestPriceOut(price=price_out(under), sportsbook=book)
-            out.append(
-                PropOfferOut(
-                    sportsbook=book,
-                    status=status,  # type: ignore[arg-type]
-                    line=offer.line if status != "unavailable" else None,
-                    over=price_out(over) if over is not None else None,
-                    under=price_out(under) if under is not None else None,
-                    last_updated=offer.last_updated if status != "unavailable" else None,
-                    is_stale=stale,
-                    is_best_over=is_best_over,
-                    is_best_under=is_best_under,
-                )
-            )
-        return out, line, best_over_ref, best_under_ref
+    def _offer_clock(self, event: Event | None) -> dict[str, Any]:
+        """The clock of a player's offers: the next event's, or an upcoming one without it."""
+        if event is not None:
+            return self.clock(event)
+        return {
+            "now": codecs.iso(self.now),
+            "threshold_status": "upcoming",
+            "stale_after_seconds": self.stale_after_seconds("upcoming"),
+            "score_updated_at": None,
+        }
 
     def player_props(
         self, player: Player, market: str, window: str = "10", split: str = "all"
     ) -> PlayerPropsOut:
         event, opponent = self._next_event(player)
-        offers = self.provider.get_prop_offers(player.id, market) if event else []
-        offer_rows, line, _, _ = self._prop_offers(
-            offers,
-            self.freshness_status(event) if event else "upcoming",
-            event.score_updated_at if event else None,
+        found = self.provider.get_prop_offers(player.id, market) if event else []
+        offers = codecs.offers(found)
+        clock = self._offer_clock(event)
+        entries = self._game_log(player.id)
+        log = codecs.game_log(entries, market)
+        selection: dict[str, Any] = {
+            "window": window,
+            "split": split,
+            "opponent": opponent.id if opponent else None,
+        }
+        c = self.prov.carrier()
+        rows = c.calc(
+            "prop.offer_rows",
+            offers=offers,
+            clock=clock,
+            bind={
+                "offers[*].sportsbook.key": "book_keys",
+                "offers[*].is_stale": "stale",
+                "offers[*].is_best_over": "best_over_marks",
+                "offers[*].is_best_under": "best_under_marks",
+                "offers[*].line": "lines",
+                "offers[*].over": "over",
+                "offers[*].under": "under",
+            },
         )
-
-        log = [entry for entry in self._game_log(player.id) if market in entry.stats]
-        season_values = [entry.stats[market] for entry in log]
-        if split == "home":
-            selected = [e for e in log if e.is_home]
-        elif split == "away":
-            selected = [e for e in log if not e.is_home]
-        elif split == "vs_opponent":
-            selected = [e for e in log if opponent and e.opponent_team_id == opponent.id]
-        else:
-            selected = list(log)
-        if window in _WINDOW_SIZES:
-            selected = selected[: _WINDOW_SIZES[window]]
-
-        if line is not None:
-            grading_line, line_source = line, "consensus"
-        else:
-            base = median(season_values) if season_values else 0.0
-            grading_line, line_source = float(int(base)) + 0.5, "season_median"
-
-        values = [entry.stats[market] for entry in selected]
-        rate = hit_rate(values, grading_line, "over")
+        line = c.calc(
+            "prop.consensus_line", offers=offers, clock=clock, bind={"consensus_line": "line"}
+        )
+        games = c.calc(
+            "prop.game_log",
+            log=log,
+            **selection,
+            bind={"game_log[*].event_id": "event_ids", "game_log[*].value": "values"},
+        )
+        grading = c.calc(
+            "prop.grading_line", offers=offers, clock=clock, log=log, bind={"hit_rate.line": "line"}
+        )
+        rate = c.calc(
+            "prop.hit_rate",
+            offers=offers,
+            clock=clock,
+            log=log,
+            **selection,
+            bind={f"hit_rate.{name}": name for name in _HIT_RATE_OUTPUTS},
+        )
+        means = c.calc(
+            "prop.averages",
+            log=log,
+            **selection,
+            bind={f"averages.{name}": name for name in _AVERAGE_OUTPUTS},
+        )
+        # The provider entry of each selected game, by position: the same selection run on
+        # the log with each row's index, so two entries of one event never swap labels.
+        with_market = [entry for entry in entries if market in entry.stats]
+        picked = select_games(
+            [[*row, index] for index, row in enumerate(log)], window, split, selection["opponent"]
+        )
+        chosen = [with_market[row[4]] for row in picked]
+        if [entry.event_id for entry in chosen] != games["event_ids"]:
+            raise ProvenanceIncomplete("game_log", "the selected games differ")
+        graded_line = grading["line"]
+        offer_rows = [
+            PropOfferOut(
+                sportsbook=self.book_ref(offer.sportsbook_id),
+                status=self._api_status(offer.status),  # type: ignore[arg-type]
+                line=rows["lines"][i],
+                over=PriceOut(**rows["over"][i]) if rows["over"][i] is not None else None,
+                under=PriceOut(**rows["under"][i]) if rows["under"][i] is not None else None,
+                last_updated=offer.last_updated
+                if self._api_status(offer.status) != "unavailable"
+                else None,
+                is_stale=rows["stale"][i],
+                is_best_over=rows["best_over_marks"][i],
+                is_best_under=rows["best_under_marks"][i],
+            )
+            for i, offer in enumerate(found)
+        ]
         game_log = [
             GameLogEntryOut(
-                event_id=entry.event_id,
+                event_id=event_id,
                 date=entry.game_time,
                 opponent=self.team_ref(entry.opponent_team_id),
                 is_home=entry.is_home,
-                value=entry.stats[market],
-                result=(
-                    "push"
-                    if entry.stats[market] == grading_line
-                    else "over"
-                    if entry.stats[market] > grading_line
-                    else "under"
-                ),
+                value=value,
+                result="push"
+                if value == graded_line
+                else "over"
+                if value > graded_line
+                else "under",
             )
-            for entry in selected
+            for entry, event_id, value in zip(
+                chosen, games["event_ids"], games["values"], strict=True
+            )
         ]
-        return PlayerPropsOut(
-            player=self.player_out(player),
-            market=market,
-            available_markets=player.prop_markets,
-            window=window,  # type: ignore[arg-type]
-            split=split,  # type: ignore[arg-type]
-            next_event=self.event_summary(event) if event else None,
-            opponent=opponent,
-            offers=offer_rows,
-            consensus_line=line,
-            game_log=game_log,
-            hit_rate=HitRateOut(
-                line=grading_line,
-                line_source=line_source,  # type: ignore[arg-type]
-                over_count=rate.hits,
-                under_count=rate.misses,
-                pushes=rate.pushes,
-                sample_size=rate.sample_size,
-                rate=round(rate.rate, 4) if rate.rate is not None else None,
-                ci_low=round(rate.ci_low, 4) if rate.ci_low is not None else None,
-                ci_high=round(rate.ci_high, 4) if rate.ci_high is not None else None,
-            ),
-            averages=AveragesOut(
-                window=_mean(values),
-                season=_mean(season_values),
-                home=_mean([e.stats[market] for e in log if e.is_home]),
-                away=_mean([e.stats[market] for e in log if not e.is_home]),
-                vs_opponent=_mean(
-                    [e.stats[market] for e in log if opponent and e.opponent_team_id == opponent.id]
+        return c.seal(
+            PlayerPropsOut(
+                player=self.player_out(player),
+                market=market,
+                available_markets=player.prop_markets,
+                window=window,  # type: ignore[arg-type]
+                split=split,  # type: ignore[arg-type]
+                next_event=self.event_summary(event) if event else None,
+                opponent=opponent,
+                offers=offer_rows,
+                consensus_line=line["line"],
+                game_log=game_log,
+                hit_rate=HitRateOut(
+                    line=graded_line,
+                    line_source="consensus" if line["line"] is not None else "season_median",
+                    **{name: rate[name] for name in _HIT_RATE_OUTPUTS},
                 ),
-            ),
-            caveat=HIT_RATE_CAVEAT,
-            as_of=self.now,
-            data_mode=self.provider.data_mode,  # type: ignore[arg-type]
+                averages=AveragesOut(**{name: means[name] for name in _AVERAGE_OUTPUTS}),
+                caveat=HIT_RATE_CAVEAT,
+                as_of=self.now,
+                data_mode=self.provider.data_mode,  # type: ignore[arg-type]
+            )
         )
 
     def props_board(self, league: str | None, market: str | None) -> list[PropBoardRowOut]:
@@ -721,7 +871,8 @@ class Board:
         not a prop market of the chosen league (of any league without a league filter),
         matches no row: the answer is an empty list and nothing is computed or cached for
         it. The cache therefore only ever holds entries for filter values that exist, each
-        under its own key.
+        under its own key. With provenance the rows are built in the request: no cache is
+        read or written.
         """
         prop_markets = {lg.key: set(lg.prop_markets) for lg in self.provider.list_leagues()}
         if league is not None and league not in prop_markets:
@@ -732,6 +883,8 @@ class Board:
             )
             if market not in offered:
                 return []
+        if self.prov.enabled:
+            return self._props_board(league, market)
         return cached(
             self.cache,
             cache_key("propsboard", league, market),
@@ -749,33 +902,62 @@ class Board:
             if event is None:
                 continue
             offers = self.provider.get_prop_offers(player.id)
-            log = self._game_log(player.id)
+            entries = self._game_log(player.id)
+            clock = self.clock(event)
             for prop_market in markets:
-                market_offers = [o for o in offers if o.market == prop_market]
+                market_offers = codecs.offers(o for o in offers if o.market == prop_market)
                 if not market_offers:
                     # No sportsbook lists this player for this game (replay: did not play).
                     continue
-                _, line, best_over, best_under = self._prop_offers(
-                    market_offers, self.freshness_status(event), event.score_updated_at
+                recent = [entry[3] for entry in codecs.game_log(entries, prop_market)][
+                    :_BOARD_WINDOW
+                ]
+                c = self.prov.carrier()
+                line = c.calc(
+                    "prop.consensus_line",
+                    offers=market_offers,
+                    clock=clock,
+                    bind={"consensus_line": "line"},
                 )
-                l10_rate: float | None = None
-                over_count = sample = 0
-                if line is not None:
-                    recent = [e.stats[prop_market] for e in log if prop_market in e.stats][:10]
-                    result = hit_rate(recent, line, "over")
-                    over_count, sample = result.hits, result.sample_size
-                    l10_rate = round(result.rate, 4) if result.rate is not None else None
+                best = c.calc(
+                    "prop.best_prices",
+                    offers=market_offers,
+                    clock=clock,
+                    bind={
+                        "best_over.price": "over",
+                        "best_over.sportsbook.key": "over_book",
+                        "best_under.price": "under",
+                        "best_under.sportsbook.key": "under_book",
+                    },
+                )
+                rate = c.calc(
+                    "prop.board_hit_rate",
+                    offers=market_offers,
+                    clock=clock,
+                    recent_values=recent,
+                    bind={
+                        "l10_hit_rate": "rate",
+                        "l10_over_count": "over_count",
+                        "l10_sample": "sample_size",
+                    },
+                )
                 rows.append(
-                    PropBoardRowOut(
-                        player=self.player_out(player),
-                        event=self.event_summary(event),
-                        market=prop_market,
-                        consensus_line=line,
-                        best_over=best_over,
-                        best_under=best_under,
-                        l10_hit_rate=l10_rate,
-                        l10_over_count=over_count,
-                        l10_sample=sample,
+                    c.seal(
+                        PropBoardRowOut(
+                            player=self.player_out(player),
+                            event=self.event_summary(event),
+                            market=prop_market,
+                            consensus_line=line["line"],
+                            best_over=self._side(
+                                {"over": best["over"], "over_book": best["over_book"]}, "over"
+                            ),
+                            best_under=self._side(
+                                {"under": best["under"], "under_book": best["under_book"]}, "under"
+                            ),
+                            l10_hit_rate=rate["rate"],
+                            l10_over_count=rate["over_count"],
+                            l10_sample=rate["sample_size"],
+                        )
                     )
                 )
         rows.sort(key=lambda r: (r.event.start_time, r.event.id, r.player.name, r.market))

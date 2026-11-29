@@ -1,0 +1,1175 @@
+"""Curated test vectors of the P0.2 methods: hand-built inputs for the edge cases, each with
+the outputs worked out by hand that matter for it (``expect``, a subset of the outputs).
+
+``scripts/pin_method_vectors.py --vectors`` checks every ``expect`` against the method, then
+writes the full outputs to ``tests/provenance_data/vectors/<id>@<version>.json``. The vector
+test then requires every later run to give those outputs exactly.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+NOW = "2026-03-14T19:30:00Z"
+FRESH = "2026-03-14T19:29:00Z"
+#: 901 s before NOW: stale before the game (threshold 900 s).
+OLD = "2026-03-14T19:14:59Z"
+#: 61 s after NOW: further in the future than the 60 s clock-skew allowance.
+FUTURE = "2026-03-14T19:31:01Z"
+UP = {
+    "now": NOW,
+    "threshold_status": "upcoming",
+    "stale_after_seconds": 900,
+    "score_updated_at": None,
+}
+LIVE = {
+    "now": NOW,
+    "threshold_status": "live",
+    "stale_after_seconds": 120,
+    "score_updated_at": "2026-03-14T19:29:30Z",
+}
+FINAL = {
+    "now": NOW,
+    "threshold_status": "final",
+    "stale_after_seconds": 900,
+    "score_updated_at": None,
+}
+
+
+def ml(book: str, home: int, away: int, status: str = "open", at: str | None = FRESH) -> list[Any]:
+    return [book, status, at, [["home", None, home], ["away", None, away]]]
+
+
+def spread(book: str, line: float, home: int, away: int, at: str | None = FRESH) -> list[Any]:
+    return [book, "open", at, [["home", line, home], ["away", -line, away]]]
+
+
+def offer(
+    book: str, line: float | None, over: int | None, under: int | None, **kw: Any
+) -> list[Any]:
+    return [book, kw.get("status", "open"), kw.get("at", FRESH), line, over, under]
+
+
+#: Two books tie at +143 on the home side: the first in provider order wins.
+TIE = [ml("northline", 143, -170), ml("kestrel", 143, -165), ml("summit", 140, -168)]
+#: A stale book (901 s), a book 61 s in the future, a suspended and a closed book.
+MIXED = [
+    ml("northline", 150, -180, at=OLD),
+    ml("cardinal", 160, -190, at=FUTURE),
+    ml("summit", 170, -200, status="suspended"),
+    ["oldmill", "closed", FRESH, []],
+    ml("kestrel", 130, -150),
+    ml("blueharbor", 125, -145),
+]
+SPREAD = [
+    spread("northline", 4.5, -119, 101),
+    spread("cardinal", 3.5, -108, -112),
+    spread("summit", 3.5, -107, -112),
+    spread("blueharbor", 3.5, -106, -117),
+    spread("kestrel", 3.5, -106, -108),
+    spread("oldmill", 3.5, -108, -118, at="2026-03-14T18:52:45.158Z"),
+]
+EVEN = [ml("a", -110, -110), ml("b", -110, -110)]
+ONE_SIDED = [["a", "open", FRESH, [["home", None, -100]]], ml("b", -100, -120)]
+SOCCER = [
+    ["a", "open", FRESH, [["home", None, 150], ["away", None, 180], ["draw", None, 230]]],
+    ["b", "open", FRESH, [["home", None, 155], ["away", None, 175], ["draw", None, 220]]],
+]
+LIVE_QUOTES = [
+    ml("a", 120, -140, at="2026-03-14T19:29:00Z"),  # before the score change: stale
+    ml("b", 110, -130, at="2026-03-14T19:29:45Z"),
+    ml("c", 115, -135, at="2026-03-14T19:29:50Z"),
+]
+
+OFFERS = [
+    offer("northline", 18.5, -110, -110),
+    offer("cardinal", 18.5, 105, -125),
+    offer("summit", 19.5, 120, -150),
+    offer("blueharbor", 18.5, 105, -120),
+    offer("kestrel", None, None, None, status="closed"),
+]
+OFFERS_NO_LINE = [
+    offer("a", None, None, None, status="closed"),
+    offer("b", 18.5, -110, -110, at=OLD),
+]
+LOG = [
+    ["e1", True, "t_b", 22.0],
+    ["e2", False, "t_c", 18.0],
+    ["e3", True, "t_b", 18.5],
+    ["e4", False, "t_d", 15.0],
+    ["e5", True, "t_c", 30.0],
+    ["e6", False, "t_b", 12.0],
+]
+SHORT_LOG = [["e1", True, "t_b", 3.0], ["e2", False, "t_c", 8.0]]
+
+
+def bet(
+    stake: str,
+    price: str,
+    legs: list[list[Any]],
+    *,
+    source: str = "legs",
+    status: str = "pending",
+    result: str | None = None,
+) -> dict[str, Any]:
+    return {
+        "stake": stake,
+        "price": price,
+        "price_source": source,
+        "status": status,
+        "result": result,
+        "legs": legs,
+    }
+
+
+PARLAY = bet(
+    "50.00",
+    "4.772728",
+    [[0, "1.909091", "1.833333", None, "won"], [1, "2.500000", "2.400000", None, "won"]],
+    status="settled",
+    result="won",
+)
+SINGLE = bet("20.00", "2.500000", [[0, "2.500000", None, "3.50", None]])
+OLD_ROW = bet("0.00", "1.000000", [[0, "1.000000", "1.000000", None, None]])
+
+
+def fact(
+    i: int,
+    status: str,
+    result: str | None,
+    stake: str,
+    profit: str | None,
+    price: str,
+    placed: str,
+    settled: str | None,
+    clv: float | None = None,
+    **kw: Any,
+) -> list[Any]:
+    return [
+        f"bet{i:02d}",
+        status,
+        result,
+        kw.get("sport", "nba"),
+        kw.get("book", "Kestrel Bets"),
+        kw.get("type", "straight"),
+        stake,
+        profit,
+        price,
+        placed,
+        settled,
+        kw.get("market", "moneyline"),
+        clv,
+    ]
+
+
+FACTS = [
+    fact(
+        1,
+        "settled",
+        "won",
+        "50.00",
+        "45.45",
+        "1.909091",
+        "2026-02-12T19:30:00Z",
+        "2026-02-13T19:30:00Z",
+        0.041323,
+    ),
+    fact(
+        2,
+        "settled",
+        "lost",
+        "20.00",
+        "-20.00",
+        "2.500000",
+        "2026-02-14T19:30:00Z",
+        "2026-02-15T19:23:00Z",
+    ),
+    fact(
+        3,
+        "settled",
+        "void",
+        "12.25",
+        "0.00",
+        "2.350000",
+        "2026-02-18T19:30:00Z",
+        "2026-02-19T19:17:00Z",
+        sport="nfl",
+    ),
+    fact(
+        4,
+        "settled",
+        "won",
+        "10.00",
+        "60.00",
+        "7.000000",
+        "2026-03-01T19:30:00Z",
+        "2026-03-02T19:01:00Z",
+        -0.02,
+        type="parlay",
+        market="multiple",
+    ),
+    fact(5, "pending", None, "5.00", None, "4.000000", "2026-03-14T18:30:00Z", None),
+]
+
+
+def _leg(
+    odds: Any, event_id: str | None, p: float | None, result: str = "pending"
+) -> dict[str, Any]:
+    return {
+        "odds": odds,
+        "odds_format": "american",
+        "label": None,
+        "event_id": event_id,
+        "win_probability": p,
+        "result": result,
+    }
+
+
+CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
+    "event.score": [
+        ({"event": {"status": "upcoming", "score": None}}, {"home": None, "away": None}),
+        ({"event": {"status": "live", "score": [3, 4]}}, {"home": 3, "away": 4}),
+        ({"event": {"status": "final", "score": [101, 99]}}, {"home": 101, "away": 99}),
+        ({"event": {"status": "final", "score": [0, 0]}}, {"home": 0, "away": 0}),
+        ({"event": {"status": "live", "score": [7, 7]}}, {"home": 7, "away": 7}),
+    ],
+    "odds.best_moneyline": [
+        (
+            {"event": {"status": "upcoming", "score": None}, "quotes": TIE, "clock": UP},
+            {"home_book": "northline", "away_book": "kestrel", "draw": None},
+        ),
+        (
+            {"event": {"status": "final", "score": [1, 2]}, "quotes": TIE, "clock": FINAL},
+            {"home": None, "away": None, "draw": None, "home_book": None},
+        ),
+        (
+            {"event": {"status": "upcoming", "score": None}, "quotes": MIXED, "clock": UP},
+            {"home_book": "kestrel", "away_book": "blueharbor"},
+        ),
+        (
+            {"event": {"status": "upcoming", "score": None}, "quotes": SOCCER, "clock": UP},
+            {"home_book": "b", "away_book": "a", "draw_book": "a"},
+        ),
+        (
+            {"event": {"status": "live", "score": [1, 0]}, "quotes": LIVE_QUOTES, "clock": LIVE},
+            {"home_book": "c", "away_book": "b"},
+        ),
+        (
+            {"event": {"status": "upcoming", "score": None}, "quotes": ONE_SIDED, "clock": UP},
+            {"home_book": "b"},
+        ),
+    ],
+    "odds.stale_after": [
+        ({"clock": UP}, {"stale_after_seconds": 900}),
+        ({"clock": LIVE}, {"stale_after_seconds": 120}),
+        ({"clock": FINAL}, {"stale_after_seconds": 900}),
+        ({"clock": {**UP, "stale_after_seconds": 600}}, {"stale_after_seconds": 600}),
+        ({"clock": {**LIVE, "stale_after_seconds": 45}}, {"stale_after_seconds": 45}),
+    ],
+    "odds.book_rows": [
+        (
+            {"quotes": SPREAD, "clock": UP, "market": "spread"},
+            {
+                "book_keys": [
+                    "northline",
+                    "cardinal",
+                    "summit",
+                    "blueharbor",
+                    "kestrel",
+                    "oldmill",
+                ],
+                "stale": [False, False, False, False, False, True],
+            },
+        ),
+        (
+            {"quotes": MIXED, "clock": UP, "market": "moneyline"},
+            {"stale": [True, True, False, False, False, False]},
+        ),
+        (
+            {"quotes": TIE, "clock": UP, "market": "moneyline"},
+            {"is_best": [[True, False], [True, True], [False, False]]},
+        ),
+        (
+            {"quotes": ONE_SIDED, "clock": UP, "market": "moneyline"},
+            {"outcome_keys": [["home"], ["home", "away"]]},
+        ),
+        (
+            {"quotes": LIVE_QUOTES, "clock": LIVE, "market": "moneyline"},
+            {"stale": [True, False, False]},
+        ),
+    ],
+    "odds.consensus_line": [
+        ({"quotes": SPREAD, "clock": UP, "market": "spread"}, {"line": 3.5}),
+        (
+            {
+                "quotes": [spread("a", 3.5, -110, -110), spread("b", 4.5, -110, -110)],
+                "clock": UP,
+                "market": "spread",
+            },
+            {"line": 3.5},
+        ),
+        ({"quotes": TIE, "clock": UP, "market": "moneyline"}, {"line": None}),
+        (
+            {"quotes": [spread("a", 3.5, -110, -110, at=OLD)], "clock": UP, "market": "spread"},
+            {"line": None},
+        ),
+        (
+            {
+                "quotes": [
+                    spread("a", 2.5, -110, -110),
+                    spread("b", 4.5, -110, -110),
+                    spread("c", 3.0, -110, -110),
+                ],
+                "clock": UP,
+                "market": "spread",
+            },
+            {"line": 3.0},
+        ),
+    ],
+    "odds.consensus_probability": [
+        (
+            {"quotes": EVEN, "clock": UP, "market": "moneyline"},
+            {"books_used": 2, "outcome_keys": ["home", "away"], "probabilities": [0.5, 0.5]},
+        ),
+        (
+            {"quotes": SPREAD, "clock": UP, "market": "spread"},
+            {"books_used": 4, "probabilities": [0.494071, 0.505929]},
+        ),
+        ({"quotes": MIXED, "clock": UP, "market": "moneyline"}, {"books_used": 2}),
+        (
+            {"quotes": SOCCER, "clock": UP, "market": "moneyline"},
+            {"outcome_keys": ["home", "away", "draw"]},
+        ),
+        ({"quotes": LIVE_QUOTES, "clock": LIVE, "market": "moneyline"}, {"books_used": 2}),
+    ],
+    "odds.hold": [
+        ({"quotes": EVEN}, {"book_keys": ["a", "b"], "holds": [0.045455, 0.045455]}),
+        (
+            {"quotes": MIXED},
+            {"book_keys": ["northline", "cardinal", "summit", "kestrel", "blueharbor"]},
+        ),
+        ({"quotes": ONE_SIDED}, {"book_keys": ["b"]}),
+        ({"quotes": [ml("a", 100, -100)]}, {"holds": [0.0]}),
+        ({"quotes": SOCCER}, {"book_keys": ["a", "b"]}),
+    ],
+    "odds.best_prices": [
+        (
+            {"quotes": TIE, "clock": UP, "market": "moneyline"},
+            {"outcome_keys": ["home", "away"], "book_keys": ["northline", "kestrel"]},
+        ),
+        (
+            {"quotes": SPREAD, "clock": UP, "market": "spread"},
+            {"book_keys": ["blueharbor", "kestrel"], "lines": [3.5, -3.5]},
+        ),
+        (
+            {"quotes": MIXED, "clock": UP, "market": "moneyline"},
+            {"book_keys": ["kestrel", "blueharbor"]},
+        ),
+        (
+            {"quotes": [], "clock": UP, "market": "moneyline"},
+            {"outcome_keys": [], "book_keys": [], "prices": [], "lines": []},
+        ),
+        ({"quotes": SOCCER, "clock": UP, "market": "moneyline"}, {"book_keys": ["b", "a", "a"]}),
+    ],
+    "history.points": [
+        ({"series": []}, {"book_keys": [], "prices": []}),
+        (
+            {"series": [["a", "home", [["2026-03-13T19:30:00Z", None, -110]]]]},
+            {
+                "prices": [
+                    [
+                        {
+                            "american": -110,
+                            "decimal": 1.9091,
+                            "fractional": "10/11",
+                            "implied_probability": 0.52381,
+                        }
+                    ]
+                ]
+            },
+        ),
+        (
+            {"series": [["a", "home", []], ["a", "away", [["2026-03-13T19:30:00Z", -3.5, 100]]]]},
+            {"lines": [[], [-3.5]], "timestamps": [[], ["2026-03-13T19:30:00Z"]]},
+        ),
+        (
+            {
+                "series": [
+                    [
+                        "b",
+                        "over",
+                        [
+                            ["2026-03-13T19:30:00Z", 211.5, -100],
+                            ["2026-03-14T19:30:00Z", 212.5, 105],
+                        ],
+                    ]
+                ]
+            },
+            {"lines": [[211.5, 212.5]]},
+        ),
+        (
+            {"series": [["a", "home", [["2026-03-13T19:30:00.123456Z", None, 300]]]]},
+            {"timestamps": [["2026-03-13T19:30:00.123456Z"]]},
+        ),
+    ],
+    "value.best_vs_consensus": [
+        # Best +130 at a; consensus of b and c (each 0.5 no-vig): 0.5. Edge 0.5 x 2.3 - 1.
+        (
+            {
+                "quotes": [ml("a", 130, -150), ml("b", -110, -110), ml("c", -105, -105)],
+                "clock": UP,
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {
+                "book_key": "a",
+                "consensus_probability": 0.5,
+                "books_in_consensus": 2,
+                "edge": 0.15,
+                "breakeven_probability": 0.434783,
+            },
+        ),
+        (
+            {
+                "quotes": [
+                    ml("a", 130, -150),
+                    ml("b", 130, -150),
+                    ml("c", -110, -110),
+                    ml("d", -110, -110),
+                ],
+                "clock": UP,
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"book_key": "a", "books_in_consensus": 3},
+        ),
+        (
+            {
+                "quotes": SPREAD,
+                "clock": UP,
+                "market": "spread",
+                "line": 3.5,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"book_key": "blueharbor", "line": 3.5},
+        ),
+        (
+            {
+                "quotes": SPREAD,
+                "clock": UP,
+                "market": "spread",
+                "line": 3.5,
+                "keys": "home|away",
+                "outcome": "away",
+            },
+            {"book_key": "kestrel", "line": -3.5},
+        ),
+        (
+            {
+                "quotes": [ml("a", 200, -250), ml("b", 120, -140), ml("c", 115, -135)],
+                "clock": {**UP, "stale_after_seconds": 600},
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"book_key": "a", "stale_after_seconds": 600},
+        ),
+    ],
+    "prop.offer_rows": [
+        (
+            {"offers": OFFERS, "clock": UP},
+            {
+                "best_over_marks": [False, True, False, True, False],
+                "best_under_marks": [True, False, False, False, False],
+                "lines": [18.5, 18.5, 19.5, 18.5, None],
+            },
+        ),
+        ({"offers": OFFERS_NO_LINE, "clock": UP}, {"stale": [False, True]}),
+        ({"offers": [], "clock": UP}, {"book_keys": []}),
+        ({"offers": [offer("a", 18.5, -110, None)], "clock": UP}, {"under": [None]}),
+        ({"offers": OFFERS, "clock": LIVE}, {"stale": [True, True, True, True, False]}),
+    ],
+    "prop.consensus_line": [
+        ({"offers": OFFERS, "clock": UP}, {"line": 18.5}),
+        ({"offers": OFFERS_NO_LINE, "clock": UP}, {"line": None}),
+        (
+            {"offers": [offer("a", 17.5, -110, -110), offer("b", 19.5, -110, -110)], "clock": UP},
+            {"line": 17.5},
+        ),
+        ({"offers": [], "clock": UP}, {"line": None}),
+        ({"offers": [offer("a", 20.5, -110, -110)], "clock": UP}, {"line": 20.5}),
+    ],
+    "prop.best_prices": [
+        ({"offers": OFFERS, "clock": UP}, {"over_book": "cardinal", "under_book": "northline"}),
+        ({"offers": OFFERS_NO_LINE, "clock": UP}, {"over": None, "under": None, "over_book": None}),
+        (
+            {"offers": [offer("a", 18.5, 100, -120), offer("b", 18.5, 100, -130)], "clock": UP},
+            {"over_book": "a", "under_book": "a"},
+        ),
+        (
+            {"offers": [offer("a", 18.5, None, -120)], "clock": UP},
+            {"over": None, "under_book": "a"},
+        ),
+        ({"offers": [], "clock": UP}, {"over": None, "under": None}),
+    ],
+    "prop.game_log": [
+        (
+            {"log": LOG, "window": "5", "split": "all", "opponent": None},
+            {"event_ids": ["e1", "e2", "e3", "e4", "e5"]},
+        ),
+        (
+            {"log": LOG, "window": "10", "split": "home", "opponent": None},
+            {"event_ids": ["e1", "e3", "e5"]},
+        ),
+        (
+            {"log": LOG, "window": "season", "split": "away", "opponent": None},
+            {"values": [18.0, 15.0, 12.0]},
+        ),
+        (
+            {"log": LOG, "window": "season", "split": "vs_opponent", "opponent": "t_b"},
+            {"event_ids": ["e1", "e3", "e6"]},
+        ),
+        ({"log": [], "window": "10", "split": "all", "opponent": None}, {"event_ids": []}),
+    ],
+    "prop.grading_line": [
+        ({"offers": OFFERS, "clock": UP, "log": LOG}, {"line": 18.5}),
+        # No usable line: the season median of LOG is 18.25, truncated to 18, plus 0.5.
+        ({"offers": OFFERS_NO_LINE, "clock": UP, "log": LOG}, {"line": 18.5}),
+        ({"offers": [], "clock": UP, "log": SHORT_LOG}, {"line": 5.5}),
+        ({"offers": [], "clock": UP, "log": []}, {"line": 0.5}),
+        ({"offers": [offer("a", 20.5, -110, -110)], "clock": UP, "log": LOG}, {"line": 20.5}),
+    ],
+    "prop.hit_rate": [
+        # Line 18.5 over LOG's last 5: 22, 18, 18.5, 15, 30: over 2, under 2, push 1.
+        (
+            {
+                "offers": OFFERS,
+                "clock": UP,
+                "log": LOG,
+                "window": "5",
+                "split": "all",
+                "opponent": None,
+            },
+            {"over_count": 2, "under_count": 2, "pushes": 1, "sample_size": 4, "rate": 0.5},
+        ),
+        (
+            {
+                "offers": OFFERS_NO_LINE,
+                "clock": UP,
+                "log": LOG,
+                "window": "season",
+                "split": "all",
+                "opponent": None,
+            },
+            {"sample_size": 5, "pushes": 1},
+        ),
+        (
+            {
+                "offers": [],
+                "clock": UP,
+                "log": [],
+                "window": "10",
+                "split": "all",
+                "opponent": None,
+            },
+            {"sample_size": 0, "rate": None, "ci_low": None},
+        ),
+        (
+            {
+                "offers": OFFERS,
+                "clock": UP,
+                "log": LOG,
+                "window": "10",
+                "split": "home",
+                "opponent": None,
+            },
+            {"over_count": 2, "pushes": 1},
+        ),
+        (
+            {
+                "offers": OFFERS,
+                "clock": UP,
+                "log": SHORT_LOG,
+                "window": "10",
+                "split": "all",
+                "opponent": None,
+            },
+            {"over_count": 0, "under_count": 2, "rate": 0.0},
+        ),
+    ],
+    "prop.averages": [
+        (
+            {"log": LOG, "window": "5", "split": "all", "opponent": "t_b"},
+            {"window": 20.7, "season": 19.25, "home": 23.5, "away": 15.0, "vs_opponent": 17.5},
+        ),
+        (
+            {"log": [], "window": "10", "split": "all", "opponent": None},
+            {"window": None, "season": None, "vs_opponent": None},
+        ),
+        (
+            {"log": SHORT_LOG, "window": "10", "split": "away", "opponent": None},
+            {"window": 8.0, "home": 3.0},
+        ),
+        (
+            {"log": LOG, "window": "season", "split": "vs_opponent", "opponent": "t_c"},
+            {"window": 24.0, "vs_opponent": 24.0},
+        ),
+        ({"log": LOG, "window": "20", "split": "home", "opponent": "t_x"}, {"vs_opponent": None}),
+    ],
+    "prop.board_hit_rate": [
+        (
+            {"offers": OFFERS, "clock": UP, "recent_values": [22.0, 18.0, 18.5, 15.0, 30.0]},
+            {"rate": 0.5, "over_count": 2, "sample_size": 4},
+        ),
+        (
+            {"offers": OFFERS_NO_LINE, "clock": UP, "recent_values": [22.0]},
+            {"rate": None, "over_count": 0, "sample_size": 0},
+        ),
+        (
+            {"offers": OFFERS, "clock": UP, "recent_values": []},
+            {"rate": None, "over_count": 0, "sample_size": 0},
+        ),
+        (
+            {"offers": OFFERS, "clock": UP, "recent_values": [19.0, 20.0, 21.0]},
+            {"rate": 1.0, "over_count": 3},
+        ),
+        (
+            {"offers": OFFERS, "clock": UP, "recent_values": [18.5]},
+            {"rate": None, "sample_size": 0},
+        ),
+    ],
+    "tracker.entered": [
+        ({"bet": PARLAY}, {"stake": 50.0, "leg_positions": [0, 1]}),
+        ({"bet": SINGLE}, {"leg_lines": [3.5], "leg_closing_prices": [None]}),
+        ({"bet": OLD_ROW}, {"stake": 0.0}),
+        ({"bet": bet("1.00", "2.000000", [])}, {"leg_positions": [], "leg_prices": []}),
+        (
+            {"bet": bet("999999.99", "2.000000", [[0, "2.000000", None, "-221.25", None]])},
+            {"stake": 999999.99, "leg_lines": [-221.25]},
+        ),
+    ],
+    "tracker.parlay_price": [
+        # 1.909091 x 2.5 = 4.7727275, rounded half up to 6 places.
+        ({"pricing": {"legs": ["1.909091", "2.500000"]}}, {"odds_decimal": "4.772728"}),
+        ({"pricing": {"legs": ["2.000000"]}}, {"odds_decimal": "2.000000"}),
+        ({"pricing": {"legs": ["1.000001", "1.000001"]}}, {"odds_decimal": "1.000002"}),
+        ({"pricing": {"legs": ["1.5", "1.5", "1.5"]}}, {"odds_decimal": "3.375000"}),
+        (
+            {"pricing": {"legs": ["99999.000000", "100000.000000"]}},
+            {"odds_decimal": "9999900000.000000"},
+        ),
+    ],
+    "tracker.shown_price": [
+        ({"price": "4.772728"}, {"decimal4": 4.7727}),
+        (
+            {"price": "2.000000"},
+            {
+                "price": {
+                    "american": 100,
+                    "decimal": 2.0,
+                    "fractional": "1/1",
+                    "implied_probability": 0.5,
+                }
+            },
+        ),
+        ({"price": "1.000000"}, {"decimal4": 1.0}),
+        ({"price": "1.909091"}, {"decimal4": 1.9091}),
+        ({"price": "9999999999.999999"}, {"decimal4": 10000000000.0}),
+    ],
+    "tracker.potential": [
+        # 50 x 4.772728 = 238.6364, to the cent 238.64.
+        ({"bet": PARLAY, "price": "4.772728"}, {"payout": 238.64, "profit": 188.64}),
+        ({"bet": SINGLE, "price": "2.500000"}, {"payout": 50.0, "profit": 30.0}),
+        ({"bet": OLD_ROW, "price": "1.000000"}, {"payout": 0.0, "profit": 0.0}),
+        ({"bet": bet("0.01", "1.010000", []), "price": "1.010000"}, {"payout": 0.01}),
+        ({"bet": bet("10.00", "1.005000", []), "price": "1.005000"}, {"payout": 10.05}),
+    ],
+    "tracker.unsettled": [
+        ({"bet": SINGLE}, {"payout": None, "profit": None}),
+        ({"bet": PARLAY}, {"payout": None, "profit": None}),
+        ({"bet": OLD_ROW}, {"payout": None, "profit": None}),
+        ({"bet": bet("1.00", "2.000000", [])}, {"payout": None, "profit": None}),
+        (
+            {"bet": bet("1.00", "2.000000", [], status="settled", result="won")},
+            {"payout": None, "profit": None},
+        ),
+    ],
+    "tracker.settle_single": [
+        (
+            {
+                "settlement": {
+                    "stake": "50.00",
+                    "price": "1.909091",
+                    "result": "won",
+                    "cashout_amount": None,
+                }
+            },
+            {"result": "won", "payout": "95.45", "profit": "45.45"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "20.00",
+                    "price": "2.500000",
+                    "result": "lost",
+                    "cashout_amount": None,
+                }
+            },
+            {"payout": "0.00", "profit": "-20.00"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "15.50",
+                    "price": "1.952381",
+                    "result": "push",
+                    "cashout_amount": None,
+                }
+            },
+            {"payout": "15.50", "profit": "0.00"},
+        ),
+        # Half won: half the stake at the price, half returned: 20 x 1.869565 + 20.
+        (
+            {
+                "settlement": {
+                    "stake": "40.00",
+                    "price": "1.869565",
+                    "result": "half_won",
+                    "cashout_amount": None,
+                }
+            },
+            {"payout": "57.39", "profit": "17.39"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "30.00",
+                    "price": "3.100000",
+                    "result": "cashout",
+                    "cashout_amount": "31.4",
+                }
+            },
+            {"payout": "31.40", "profit": "1.40"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "40.00",
+                    "price": "1.869565",
+                    "result": "half_lost",
+                    "cashout_amount": None,
+                }
+            },
+            {"payout": "20.00", "profit": "-20.00"},
+        ),
+    ],
+    "tracker.settle_parlay": [
+        # 50 x 1.909091 x 2.5 = 238.636375: 238.64 (paid on the unrounded product).
+        (
+            {"settlement": {"stake": "50.00", "legs": [["1.909091", "won"], ["2.500000", "won"]]}},
+            {"result": "won", "payout": "238.64", "profit": "188.64"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "50.00",
+                    "legs": [["1.909091", "won"], ["2.500000", "push"], ["1.500000", "void"]],
+                }
+            },
+            {"result": "won", "payout": "95.45"},
+        ),
+        (
+            {"settlement": {"stake": "10.00", "legs": [["1.909091", "won"], ["2.500000", "lost"]]}},
+            {"result": "lost", "payout": "0.00", "profit": "-10.00"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "10.00",
+                    "legs": [["1.909091", "push"], ["2.500000", "void"]],
+                }
+            },
+            {"result": "push", "payout": "10.00"},
+        ),
+        (
+            {
+                "settlement": {
+                    "stake": "10.00",
+                    "legs": [["2.000000", "half_won"], ["2.000000", "won"]],
+                }
+            },
+            {"result": "half_won", "payout": "30.00"},
+        ),
+    ],
+    "tracker.imported_settlement": [
+        (
+            {"settlement": {"stake": "50.00", "payout": "95.454", "result": "won"}},
+            {"payout": "95.45", "profit": "45.45"},
+        ),
+        (
+            {"settlement": {"stake": "20.00", "payout": "0", "result": "lost"}},
+            {"payout": "0.00", "profit": "-20.00"},
+        ),
+        (
+            {"settlement": {"stake": "10.00", "payout": "10.005", "result": "push"}},
+            {"payout": "10.01", "profit": "0.01"},
+        ),
+        (
+            {"settlement": {"stake": "10.00", "payout": "10", "result": "push"}},
+            {"result": "push", "profit": "0.00"},
+        ),
+        (
+            {"settlement": {"stake": "999999.99", "payout": "999999990000.00", "result": "won"}},
+            {"profit": "999998990000.01"},
+        ),
+    ],
+    "tracker.shown_money": [
+        ({"payout": "238.64", "profit": "188.64"}, {"payout": 238.64, "profit": 188.64}),
+        ({"payout": "0.00", "profit": "-20.00"}, {"payout": 0.0, "profit": -20.0}),
+        (
+            {"payout": "999999990000.00", "profit": "999998990000.01"},
+            {"payout": 999999990000.0, "profit": 999998990000.01},
+        ),
+        ({"payout": "15.50", "profit": "0.00"}, {"profit": 0.0}),
+        ({"payout": "31.40", "profit": "1.40"}, {"payout": 31.4}),
+    ],
+    "tracker.bet_clv": [
+        # 4.7727275 / 4.3999992 - 1 = 0.084711.
+        ({"bet": PARLAY}, {"clv": 0.084711}),
+        ({"bet": SINGLE}, {"clv": None}),
+        ({"bet": OLD_ROW}, {"clv": None}),
+        ({"bet": bet("1.00", "2.000000", [])}, {"clv": None}),
+        (
+            {"bet": bet("1.00", "2.100000", [[0, "2.100000", "2.000000", None, None]])},
+            {"clv": 0.05},
+        ),
+    ],
+    "tracker.leg_clv": [
+        ({"bet": PARLAY}, {"clvs": [0.041323, 0.041667]}),
+        ({"bet": SINGLE}, {"clvs": [None]}),
+        ({"bet": bet("1.00", "2.000000", [])}, {"clvs": []}),
+        (
+            {"bet": bet("1.00", "2.100000", [[0, "2.100000", "2.000000", None, None]])},
+            {"clvs": [0.05]},
+        ),
+        (
+            {
+                "bet": bet(
+                    "1.00",
+                    "4.0",
+                    [[0, "2.000000", "2.100000", None, None], [1, "2.000000", None, None, None]],
+                )
+            },
+            {"clvs": [-0.047619, None]},
+        ),
+    ],
+    "tracker.summary": [
+        (
+            {"facts": FACTS, "clv_method": "tracker.bet_clv@1"},
+            {
+                "totals.staked": 80.0,
+                "totals.profit": 85.45,
+                "totals.wins": 2,
+                "totals.losses": 1,
+                "totals.pushes": 1,
+                "totals.pending_count": 1,
+                "totals.pending_exposure": 5.0,
+                "totals.clv_sample": 2,
+                "totals.settled_count": 4,
+            },
+        ),
+        (
+            {"facts": [], "clv_method": "tracker.bet_clv@1"},
+            {
+                "totals.staked": 0.0,
+                "totals.roi": None,
+                "totals.avg_clv": None,
+                "timeline[*].date": [],
+            },
+        ),
+        (
+            {"facts": FACTS[:1], "clv_method": "tracker.bet_clv@1"},
+            {
+                "totals.roi": 0.909,
+                "timeline[*].date": ["2026-02-13"],
+                "timeline[*].cumulative_profit": [45.45],
+            },
+        ),
+        (
+            {"facts": FACTS[4:], "clv_method": "tracker.bet_clv@1"},
+            {"totals.pending_count": 1, "totals.settled_count": 0},
+        ),
+        (
+            {"facts": FACTS[1:4], "clv_method": "tracker.bet_clv@1"},
+            {"by_sport[*].key": ["nba", "nfl"], "by_sport[*].bets": [2, 1]},
+        ),
+    ],
+    "tracker.analytics": [
+        (
+            {"facts": FACTS},
+            {
+                "settled_count": 4,
+                "longest_win_streak": 1,
+                "current_streak.kind": "win",
+                "clv.sample": 2,
+            },
+        ),
+        (
+            {"facts": []},
+            {
+                "settled_count": 0,
+                "average_stake": None,
+                "average_odds": None,
+                "current_streak.kind": "none",
+            },
+        ),
+        (
+            {"facts": FACTS[:2]},
+            {"longest_win_streak": 1, "longest_loss_streak": 1, "current_streak.kind": "loss"},
+        ),
+        ({"facts": FACTS[3:4]}, {"average_stake": 10.0, "clv.share_beating_close": 0.0}),
+        ({"facts": FACTS[4:]}, {"settled_count": 0}),
+    ],
+    "calc.convert": [
+        (
+            {"request": {"odds": "+150", "odds_format": "american"}},
+            {
+                "price": {
+                    "american": 150,
+                    "decimal": 2.5,
+                    "fractional": "3/2",
+                    "implied_probability": 0.4,
+                }
+            },
+        ),
+        (
+            {"request": {"odds": -110, "odds_format": "american"}},
+            {
+                "price": {
+                    "american": -110,
+                    "decimal": 1.9091,
+                    "fractional": "10/11",
+                    "implied_probability": 0.52381,
+                }
+            },
+        ),
+        (
+            {"request": {"odds": "5/2", "odds_format": "fractional"}},
+            {
+                "price": {
+                    "american": 250,
+                    "decimal": 3.5,
+                    "fractional": "5/2",
+                    "implied_probability": 0.285714,
+                }
+            },
+        ),
+        (
+            {"request": {"odds": 2.0, "odds_format": "decimal"}},
+            {
+                "price": {
+                    "american": 100,
+                    "decimal": 2.0,
+                    "fractional": "1/1",
+                    "implied_probability": 0.5,
+                }
+            },
+        ),
+        (
+            {"request": {"odds": -100, "odds_format": "american"}},
+            {
+                "price": {
+                    "american": 100,
+                    "decimal": 2.0,
+                    "fractional": "1/1",
+                    "implied_probability": 0.5,
+                }
+            },
+        ),
+    ],
+    "calc.no_vig": [
+        (
+            {"request": {"odds": [-110, -110], "odds_format": "american", "labels": None}},
+            {"hold": 0.045455, "overround": 0.047619, "outcomes[*].no_vig_probability": [0.5, 0.5]},
+        ),
+        (
+            {"request": {"odds": [2.0, 2.0], "odds_format": "decimal", "labels": ["A", "B"]}},
+            {"hold": 0.0, "outcomes[*].label": ["A", "B"]},
+        ),
+        (
+            {
+                "request": {
+                    "odds": [150, 240, 190],
+                    "odds_format": "american",
+                    "labels": ["Home", "Draw"],
+                }
+            },
+            {"outcomes[*].label": ["Home", "Draw", "Outcome 3"]},
+        ),
+        (
+            {"request": {"odds": ["1/1", "1/1"], "odds_format": "fractional", "labels": None}},
+            {"overround": 0.0},
+        ),
+        (
+            {"request": {"odds": [-200, 170], "odds_format": "american", "labels": None}},
+            {"outcomes[*].implied_probability": [0.666667, 0.37037]},
+        ),
+    ],
+    "calc.ev": [
+        (
+            {
+                "request": {
+                    "odds": "+150",
+                    "odds_format": "american",
+                    "win_probability": 0.45,
+                    "stake": 25.0,
+                }
+            },
+            {
+                "ev_per_unit": 0.125,
+                "expected_profit": 3.13,
+                "breakeven_probability": 0.4,
+                "edge": 0.05,
+            },
+        ),
+        (
+            {
+                "request": {
+                    "odds": 2.0,
+                    "odds_format": "decimal",
+                    "win_probability": 0.5,
+                    "stake": 1.0,
+                }
+            },
+            {"ev_per_unit": 0.0, "edge": 0.0},
+        ),
+        (
+            {
+                "request": {
+                    "odds": -110,
+                    "odds_format": "american",
+                    "win_probability": 0.5,
+                    "stake": 110.0,
+                }
+            },
+            {"ev_per_unit": -0.045455},
+        ),
+        (
+            {
+                "request": {
+                    "odds": "3/1",
+                    "odds_format": "fractional",
+                    "win_probability": 0.2,
+                    "stake": 10.0,
+                }
+            },
+            {"ev_per_unit": -0.2, "breakeven_probability": 0.25},
+        ),
+        (
+            {
+                "request": {
+                    "odds": 300,
+                    "odds_format": "american",
+                    "win_probability": 0.3,
+                    "stake": 1.0,
+                }
+            },
+            {"ev_per_unit": 0.2, "win_probability": 0.3},
+        ),
+    ],
+    "calc.parlay": [
+        (
+            {"request": {"legs": [_leg(-110, "e1", 0.55), _leg(150, "e2", 0.42)], "stake": 20.0}},
+            {"combined_decimal": 4.7727, "payout": 95.45, "combined_probability": 0.231},
+        ),
+        (
+            {"request": {"legs": [_leg(-110, "e1", 0.5), _leg(120, "e1", 0.4)], "stake": None}},
+            {"combined_probability": None, "probability_status": "same_event_legs", "payout": None},
+        ),
+        (
+            {"request": {"legs": [_leg(-110, None, None, "void")], "stake": 10.0}},
+            {"combined_price": None, "active_legs": 0, "dropped_legs": 1, "payout": 10.0},
+        ),
+        (
+            {"request": {"legs": [_leg(-110, None, 0.55), _leg(150, None, 0.42)], "stake": None}},
+            {"probability_status": "unverified_legs"},
+        ),
+        (
+            {
+                "request": {
+                    "legs": [_leg(200, None, 0.3), _leg(-200, None, None, "push")],
+                    "stake": 5.0,
+                }
+            },
+            {"combined_decimal": 3.0, "combined_probability": 0.3, "active_legs": 1},
+        ),
+    ],
+    "calc.clv": [
+        (
+            {
+                "request": {
+                    "odds": 2.2,
+                    "closing_odds": 2.0,
+                    "closing_opposite_odds": None,
+                    "odds_format": "decimal",
+                }
+            },
+            {
+                "clv": 0.1,
+                "clv_percent": 10.0,
+                "beat_close": True,
+                "closing_no_vig_probability": None,
+            },
+        ),
+        (
+            {
+                "request": {
+                    "odds": -105,
+                    "closing_odds": -120,
+                    "closing_opposite_odds": 100,
+                    "odds_format": "american",
+                }
+            },
+            {"beat_close": True},
+        ),
+        (
+            {
+                "request": {
+                    "odds": 2.0,
+                    "closing_odds": 2.0,
+                    "closing_opposite_odds": 2.0,
+                    "odds_format": "decimal",
+                }
+            },
+            {"clv": 0.0, "closing_no_vig_probability": 0.5, "no_vig_probability_delta": 0.0},
+        ),
+        (
+            {
+                "request": {
+                    "odds": 1.8,
+                    "closing_odds": 2.0,
+                    "closing_opposite_odds": None,
+                    "odds_format": "decimal",
+                }
+            },
+            {"clv": -0.1, "beat_close": False},
+        ),
+        (
+            {
+                "request": {
+                    "odds": "1/1",
+                    "closing_odds": "4/5",
+                    "closing_opposite_odds": "1/1",
+                    "odds_format": "fractional",
+                }
+            },
+            {"beat_close": True},
+        ),
+    ],
+}

@@ -29,11 +29,12 @@ from fastapi import FastAPI
 from fastapi.responses import StreamingResponse
 from pydantic_core import to_json
 from sqlalchemy import Select, and_, or_, select
-from sqlalchemy.orm import InstrumentedAttribute, Session, sessionmaker
+from sqlalchemy.orm import InstrumentedAttribute, Session, sessionmaker, undefer
 
 from ..alerts import service as alerts_service
 from ..auth.schemas import UserOut
 from ..bets import service as bets_service
+from ..bets.schemas import ExportedBetOut, StoredRecordsOut
 from ..board import Board
 from ..community import service as community_service
 from ..community.schemas import CommunityExportOut
@@ -177,6 +178,19 @@ def _audit_json(row: AuditLog) -> str:
     ).model_dump_json()
 
 
+def _exported_bet_json(bet: Bet) -> str:
+    """A bet as the export writes it: today's JSON, plus ``stored_records`` (copied
+    verbatim from the row, P0.2) when the bet has a stored record. No provenance builder
+    runs and no method is looked up, whatever the flag says."""
+    if bet.price_record is None and bet.settle_record is None:
+        return bets_service.bet_json(bet).decode()
+    out = ExportedBetOut(
+        **bets_service.bet_out(bet).model_dump(),
+        stored_records=StoredRecordsOut(price=bet.price_record, settle=bet.settle_record),
+    )
+    return out.model_dump_json()
+
+
 def _each(as_json: Callable[[Any], str]) -> ToTexts:
     """:data:`ToTexts` for rows that are turned into JSON one by one."""
     return lambda _session, rows: [as_json(row) for row in rows]
@@ -288,11 +302,13 @@ def _chunks(
     streamed: dict[str, Any] = {
         "bets": lambda: _array(
             session_factory,
-            select(Bet).where(Bet.user_id == user_id),
+            select(Bet)
+            .where(Bet.user_id == user_id)
+            .options(undefer(Bet.price_record), undefer(Bet.settle_record)),
             Bet.placed_at,
             Bet.id,
             lambda: BET_BATCH,
-            _each(lambda bet: bets_service.bet_json(bet).decode()),
+            _each(_exported_bet_json),
         ),
         "sync_runs": lambda: _array(
             session_factory,

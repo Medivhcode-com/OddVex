@@ -1,34 +1,36 @@
-"""Bet tracker domain logic. All arithmetic is delegated to :mod:`oddvex_api.quant`."""
+"""Bet tracker domain logic. All arithmetic is delegated to :mod:`oddvex_api.quant`.
+
+Every number a bet response shows comes from a registered method (``provenance/methods.py``)
+run through the response's carrier; the three stored numbers (price from the legs, payout,
+profit) are written by registered methods together with their record (P0.2).
+"""
 
 from __future__ import annotations
 
-from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import Bet, BetLeg, utcnow
 from ..errors import ApiError
+from ..provenance import codecs, registry
+from ..provenance.collector import NO_PROVENANCE, Calc, Provenance
+from ..provenance.records import NO_RECORD, Recorder
 from ..providers import Event, SportsDataProvider
 from ..quant import (
     GRADEABLE_MARKETS,
-    ParlayLeg,
     QuantError,
-    closing_line_value,
     grade_leg,
     is_gradeable,
-    payout,
-    profit,
-    roi,
-    settle_bet,
-    settle_parlay,
     valid_outcome_keys,
 )
-from ..schemas import price_out
+from ..quant.tracker_bets import SUMMARY_GROUPS, SUMMARY_OUTPUTS
+from ..schemas import PriceOut
 from .schemas import (
     BetCreate,
     BetLegIn,
@@ -44,7 +46,7 @@ from .schemas import (
     _check_leg_count,
 )
 from .storage import (
-    MAX_STORED_ODDS,
+    _too_long,
     check_money_fits,
     check_payout_fits,
     shown_odds,
@@ -171,20 +173,36 @@ def sport_of(legs: Sequence[BetLeg]) -> str:
     return next(iter(leagues))
 
 
+def price_from_legs(
+    legs: Iterable[BetLeg], record: Recorder
+) -> tuple[Decimal, dict[str, Any] | None]:
+    """The combined price of ``legs`` (``tracker.parlay_price``), rounded to the price
+    column (422 if it cannot fit), and its record when ``record`` writes one."""
+    try:
+        outputs, written = record.run(
+            "tracker.parlay_price", "pricing", {"legs": [str(leg.odds_decimal) for leg in legs]}
+        )
+    except QuantError as exc:
+        raise _too_long("The combined price of the legs") from exc
+    return stored_odds(Decimal(outputs["odds_decimal"]), "The combined price of the legs"), written
+
+
 def product_of_legs(legs: Iterable[BetLeg]) -> Decimal:
     """The combined price of ``legs``, rounded to the price column (422 if it cannot fit)."""
-    combined = Decimal(1)
-    for leg in legs:
-        combined *= leg.odds_decimal
-    return stored_odds(combined, "The combined price of the legs")
+    return price_from_legs(legs, NO_RECORD)[0]
 
 
-def _apply_price(bet: Bet, override_odds: float | str | None, odds_format: str) -> None:
+def _apply_price(
+    bet: Bet, override_odds: float | str | None, odds_format: str, *, record: Recorder
+) -> None:
     if override_odds is not None:
-        bet.odds_decimal = user_odds(override_odds, odds_format, "The price of the bet")
+        bet.odds_decimal, bet.price_record = (
+            user_odds(override_odds, odds_format, "The price of the bet"),
+            None,
+        )
         bet.odds_source = "override"
     else:
-        bet.odds_decimal = product_of_legs(bet.legs)
+        bet.odds_decimal, bet.price_record = price_from_legs(bet.legs, record)
         bet.odds_source = "legs"
     bet.sport = sport_of(bet.legs)
 
@@ -200,7 +218,7 @@ def check_storable(bet: Bet) -> None:
     check_payout_fits(bet.stake, bet.odds_decimal)
 
 
-def create_bet(user_id: str, data: BetCreate) -> Bet:
+def create_bet(user_id: str, data: BetCreate, *, record: Recorder) -> Bet:
     """Build a bet from a validated request. Nothing is written here; every value has
     been rounded to its column and checked when this returns."""
     bet = Bet(
@@ -215,7 +233,7 @@ def create_bet(user_id: str, data: BetCreate) -> Bet:
         client_request_id=data.client_request_id,
     )
     bet.legs = [build_leg(leg, i) for i, leg in enumerate(data.legs)]
-    _apply_price(bet, data.odds, data.odds_format)
+    _apply_price(bet, data.odds, data.odds_format, record=record)
     check_storable(bet)
     return bet
 
@@ -240,7 +258,7 @@ def find_by_client_request_id(db: Session, user_id: str, client_request_id: str)
     )
 
 
-def update_bet(bet: Bet, data: BetUpdate) -> None:
+def update_bet(bet: Bet, data: BetUpdate, *, record: Recorder) -> None:
     fields = data.model_fields_set
     structural = {"bet_type", "legs", "stake", "odds"} & fields
     if structural and bet.status != "pending":
@@ -264,7 +282,9 @@ def update_bet(bet: Bet, data: BetUpdate) -> None:
     if "odds" in fields or "legs" in fields:
         keep_override = bet.odds_source == "override" and "odds" not in fields
         if not keep_override:
-            _apply_price(bet, data.odds if "odds" in fields else None, data.odds_format)
+            _apply_price(
+                bet, data.odds if "odds" in fields else None, data.odds_format, record=record
+            )
         bet.sport = sport_of(bet.legs)
     if structural:
         check_storable(bet)
@@ -295,10 +315,37 @@ def update_bet(bet: Bet, data: BetUpdate) -> None:
     bet.updated_at = utcnow()
 
 
-def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user") -> None:
+def leg_state(result: str | None) -> str:
+    """A leg's state as the settlement methods take it: its result, or ``pending`` while it
+    has none. The settle writer records it and :func:`settle_record_holds` compares with
+    it, so a record just written always describes the row it was written into."""
+    return result or "pending"
+
+
+def _single(
+    record: Recorder, bet: Bet, result: str, cashout_amount: float | None = None
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    return record.run(
+        "tracker.settle_single",
+        "settlement",
+        {
+            "stake": str(bet.stake),
+            "price": str(bet.odds_decimal),
+            "result": result,
+            "cashout_amount": (
+                str(Decimal(str(cashout_amount))) if cashout_amount is not None else None
+            ),
+        },
+    )
+
+
+def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user", *, record: Recorder) -> None:
     """Grade a bet. Re-settling an already settled bet overwrites the earlier result.
 
-    The one settlement path: manual settles and auto-settlement both end up here.
+    The one settlement path: manual settles and auto-settlement both end up here. The
+    payout and profit are the outputs of ``tracker.settle_single`` or
+    ``tracker.settle_parlay``, written in one assignment with their record (NULL while the
+    flag is off).
     """
     by_id = {leg.id: leg for leg in bet.legs}
     for item in data.leg_results or []:
@@ -311,27 +358,31 @@ def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user") -> None:
     result = data.result
     multi = len(bet.legs) > 1
     if data.leg_results and result != "cashout":
-        leg_states = [staged[leg.id] or "pending" for leg in bet.legs]
+        leg_states = [leg_state(staged[leg.id]) for leg in bet.legs]
         if not multi:
             derived = leg_states[0]
             if result is not None and result != derived:
                 raise ApiError(
                     422, "result_mismatch", f"Leg result '{derived}' conflicts with '{result}'"
                 )
-            settlement = settle_bet(bet.stake, bet.odds_decimal, derived)
+            settlement = _single(record, bet, derived)
         elif bet.odds_source == "legs":
-            settlement = settle_parlay(
-                bet.stake,
-                [
-                    ParlayLeg(decimal_odds=leg.odds_decimal, result=state)
-                    for leg, state in zip(bet.legs, leg_states, strict=True)
-                ],
+            settlement = record.run(
+                "tracker.settle_parlay",
+                "settlement",
+                {
+                    "stake": str(bet.stake),
+                    "legs": [
+                        [str(leg.odds_decimal), state]
+                        for leg, state in zip(bet.legs, leg_states, strict=True)
+                    ],
+                },
             )
-            if result is not None and result != settlement.result:
+            if result is not None and result != settlement[0]["result"]:
                 raise ApiError(
                     422,
                     "result_mismatch",
-                    f"Leg results settle the bet as '{settlement.result}', not '{result}'",
+                    f"Leg results settle the bet as '{settlement[0]['result']}', not '{result}'",
                 )
         else:
             # The bet carries its own price, so only all-won / any-lost can be derived.
@@ -352,27 +403,31 @@ def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user") -> None:
                 raise ApiError(
                     422, "result_mismatch", f"Leg results imply '{derived}', not '{result}'"
                 )
-            settlement = settle_bet(bet.stake, bet.odds_decimal, derived)
+            settlement = _single(record, bet, derived)
     else:
         if result is None:  # pragma: no cover - guarded by the request model
             raise ApiError(422, "result_required", "A result is required")
-        settlement = settle_bet(bet.stake, bet.odds_decimal, result, data.cashout_amount)
+        settlement = _single(record, bet, result, data.cashout_amount)
         if result != "cashout":
             if not multi:
                 staged[bet.legs[0].id] = result
             elif result == "won":
                 staged = {leg.id: staged[leg.id] or "won" for leg in bet.legs}
 
+    outputs, written = settlement
     # Checked before anything on the bet changes: the money columns must hold the result.
-    check_money_fits(settlement.payout)
-    check_money_fits(settlement.profit, "The profit")
+    check_money_fits(Decimal(outputs["payout"]))
+    check_money_fits(Decimal(outputs["profit"]), "The profit")
     for leg in bet.legs:
         leg.result = staged[leg.id]
     bet.status = "settled"
     bet.settled_by = settled_by
-    bet.result = settlement.result
-    bet.payout = settlement.payout
-    bet.profit = settlement.profit
+    bet.result, bet.payout, bet.profit, bet.settle_record = (
+        outputs["result"],
+        Decimal(outputs["payout"]),
+        Decimal(outputs["profit"]),
+        written,
+    )
     bet.settled_at = data.settled_at.astimezone(UTC) if data.settled_at else utcnow()
     bet.updated_at = utcnow()
 
@@ -439,6 +494,8 @@ def auto_settle(
     user_id: str,
     provider: SportsDataProvider,
     max_settled: int | None = None,
+    *,
+    record: Recorder,
 ) -> tuple[int, list[Bet], list[tuple[str, str]], bool]:
     """Settle the user's pending bets whose legs can all be graded from final scores.
 
@@ -475,7 +532,7 @@ def auto_settle(
             reason, request = _auto_grade(bet, events, three_way)
             if request is not None:
                 try:
-                    settle(bet, request, settled_by="auto")
+                    settle(bet, request, settled_by="auto", record=record)
                 except (ApiError, QuantError):
                     reason = "manual_result_required"
                 else:
@@ -489,37 +546,160 @@ def auto_settle(
 
 
 # ------------------------------------------------------------- serialisation
-def _clv(taken: Decimal, closing: Decimal) -> float | None:
-    """CLV as a fraction, or ``None`` when one of the two is not a price that could be
-    recorded. A bet with its own price is not checked for the product of its legs, so
-    that product can be far beyond the price column; no CLV is computed from it."""
-    if taken > MAX_STORED_ODDS or closing > MAX_STORED_ODDS:
-        return None
+_MONEY = Decimal("0.01")
+_ODDS = Decimal("0.000001")
+_PRICE_FIELDS = ("combined_price", "combined_decimal_odds", "potential_payout", "potential_profit")
+
+
+def bet_input(bet: Bet) -> dict[str, object]:
+    """The ``bet`` input of the tracker methods: the stored values as text. It never holds
+    the stored payout or profit (they reach a method only through a verified record)."""
+    return {
+        "stake": codecs.number(bet.stake),
+        "price": codecs.number(bet.odds_decimal),
+        "price_source": bet.odds_source,
+        "status": bet.status,
+        "result": bet.result,
+        "legs": [
+            [
+                leg.position,
+                codecs.number(leg.odds_decimal),
+                codecs.number(leg.closing_odds_decimal),
+                codecs.number(leg.line),
+                leg.result,
+            ]
+            for leg in bet.legs
+        ],
+    }
+
+
+def _equal(text: object, column: Decimal | None, quantum: Decimal) -> bool:
+    """A recorded value and a column value are the same number at the column's scale
+    (SQLite reads ``Numeric`` through a float, so the last place can differ)."""
+    if text is None or column is None:
+        return text is None and column is None
+    value = Decimal(str(text))
+    return value.quantize(quantum, rounding=ROUND_HALF_UP) == Decimal(column).quantize(
+        quantum, rounding=ROUND_HALF_UP
+    )
+
+
+def _reruns(record: dict[str, Any], input_name: str) -> bool:
+    outputs = registry.run(record["method"], record["version"], **{input_name: record["inputs"]})
+    return {k: str(v) for k, v in outputs.items()} == {
+        k: str(v) for k, v in record["outputs"].items()
+    }
+
+
+def price_record_holds(bet: Bet, record: dict[str, Any] | None) -> bool:
+    """Whether the price record describes the row: its output is the stored price, its
+    inputs are the current leg prices, and rerunning it gives its outputs."""
+    if record is None:
+        return False
     try:
-        return round(closing_line_value(taken, closing).clv_percent / 100, 6)
-    except QuantError:
-        return None
+        legs = record["inputs"]["legs"]
+        return (
+            record["method"] == "tracker.parlay_price"
+            and _equal(record["outputs"]["odds_decimal"], bet.odds_decimal, _ODDS)
+            and len(legs) == len(bet.legs)
+            and all(
+                _equal(t, leg.odds_decimal, _ODDS) for t, leg in zip(legs, bet.legs, strict=True)
+            )
+            and _reruns(record, "pricing")
+        )
+    except (LookupError, TypeError, ValueError, ArithmeticError):
+        return False
 
 
-def _leg_clv(leg: BetLeg) -> float | None:
-    if leg.closing_odds_decimal is None:
-        return None
-    return _clv(leg.odds_decimal, leg.closing_odds_decimal)
+def settle_record_holds(bet: Bet, record: dict[str, Any] | None) -> bool:
+    """Whether the settle record describes the row: its outputs are the stored result,
+    payout and profit, its inputs that are columns hold their current values, and
+    rerunning it gives its outputs."""
+    if record is None:
+        return False
+    try:
+        out, given, method = record["outputs"], record["inputs"], record["method"]
+        if not (
+            out["result"] == bet.result
+            and _equal(out["payout"], bet.payout, _MONEY)
+            and _equal(out["profit"], bet.profit, _MONEY)
+            and _equal(given["stake"], bet.stake, _MONEY)
+        ):
+            return False
+        if method == "tracker.settle_single":
+            columns = _equal(given["price"], bet.odds_decimal, _ODDS)
+        elif method == "tracker.settle_parlay":
+            columns = len(given["legs"]) == len(bet.legs) and all(
+                _equal(price, leg.odds_decimal, _ODDS) and result == leg_state(leg.result)
+                for (price, result), leg in zip(given["legs"], bet.legs, strict=True)
+            )
+        elif method == "tracker.imported_settlement":
+            columns = given["result"] == bet.result
+        else:
+            return False
+        return columns and _reruns(record, "settlement")
+    except (LookupError, TypeError, ValueError, ArithmeticError):
+        return False
 
 
-def bet_clv(bet: Bet) -> float | None:
-    """Price-based CLV of the whole bet; needs a closing price on every leg."""
-    if not bet.legs or any(leg.closing_odds_decimal is None for leg in bet.legs):
-        return None
-    taken = Decimal(1)
-    closing = Decimal(1)
-    for leg in bet.legs:
-        taken *= leg.odds_decimal
-        closing *= leg.closing_odds_decimal or Decimal(1)
-    return _clv(taken, closing)
+def _marker(record: object) -> Any:
+    return "method_not_recorded" if record is None else "stored_value_differs"
 
 
-def bet_out(bet: Bet) -> BetOut:
+def _price_numbers(
+    c: Calc, bet: Bet, state: dict[str, object], prov: Provenance
+) -> tuple[Any, Any]:
+    bind_shown = {"combined_price": "price", "combined_decimal_odds": "decimal4"}
+    bind_potential = {"potential_payout": "payout", "potential_profit": "profit"}
+    if bet.odds_source == "legs" and prov.enabled:
+        record = bet.price_record
+        if price_record_holds(bet, record):
+            assert record is not None
+            stored = c.stored(record, "pricing")
+            link = {"price": (stored, "odds_decimal")}
+            return (
+                c.calc("tracker.shown_price", links=link, bind=bind_shown),
+                c.calc("tracker.potential", bet=state, links=link, bind=bind_potential),
+            )
+        for path in _PRICE_FIELDS:
+            c.mark(path, _marker(record))
+        return (
+            registry.run("tracker.shown_price", price=state["price"]),
+            registry.run("tracker.potential", bet=state, price=state["price"]),
+        )
+    return (
+        c.calc("tracker.shown_price", price=state["price"], bind=bind_shown),
+        c.calc("tracker.potential", bet=state, price=state["price"], bind=bind_potential),
+    )
+
+
+def _money_numbers(c: Calc, bet: Bet, state: dict[str, object], prov: Provenance) -> Any:
+    bind = {"payout": "payout", "profit": "profit"}
+    if bet.payout is None:
+        return c.calc("tracker.unsettled", bet=state, bind=bind)
+    if prov.enabled:
+        record = bet.settle_record
+        if settle_record_holds(bet, record):
+            assert record is not None
+            stored = c.stored(record, "settlement")
+            return c.calc(
+                "tracker.shown_money",
+                links={"payout": (stored, "payout"), "profit": (stored, "profit")},
+                bind=bind,
+            )
+        c.mark("payout", _marker(record))
+        c.mark("profit", _marker(record))
+        return registry.run(
+            "tracker.shown_money",
+            payout=codecs.number(bet.payout),
+            profit=codecs.number(bet.profit),
+        )
+    return c.calc(
+        "tracker.shown_money", payout=codecs.number(bet.payout), profit=codecs.number(bet.profit)
+    )
+
+
+def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
     """The bet as a response.
 
     Never raises for a stored row. A row from before the storage checks can hold a price
@@ -527,25 +707,44 @@ def bet_out(bet: Bet) -> BetOut:
     :func:`storage.shown_odds`, a stake of 0 has a potential payout and profit of 0, and
     no CLV is computed from a price that is not above 1 or from leg prices whose product
     is beyond the price column.
+
+    With provenance, a stored number is explained by its record only when the record still
+    describes the row (``price_record_holds``, ``settle_record_holds``); otherwise every
+    field that depends on it carries a marker and no method or time is claimed.
     """
-    odds = shown_odds(bet.odds_decimal)
-    has_stake = bet.stake > 0
-    return BetOut(
+    c = prov.carrier()
+    state = bet_input(bet)
+    entered = c.calc(
+        "tracker.entered",
+        bet=state,
+        bind={
+            "stake": "stake",
+            "legs[*].position": "leg_positions",
+            "legs[*].line": "leg_lines",
+            "legs[*].price": "leg_prices",
+            "legs[*].closing_price": "leg_closing_prices",
+        },
+    )
+    shown, possible = _price_numbers(c, bet, state, prov)
+    amounts = _money_numbers(c, bet, state, prov)
+    clv = c.calc("tracker.bet_clv", bet=state, bind={"clv": "clv"})
+    leg_clvs = c.calc("tracker.leg_clv", bet=state, bind={"legs[*].clv": "clvs"})
+    out = BetOut(
         id=bet.id,
         bet_type=bet.bet_type,  # type: ignore[arg-type]
         status=bet.status,  # type: ignore[arg-type]
         result=bet.result,  # type: ignore[arg-type]
         sport=bet.sport,
         sportsbook=bet.sportsbook,
-        stake=float(bet.stake),
-        combined_price=price_out(odds),
-        combined_decimal_odds=round(float(odds), 4),
+        stake=entered["stake"],
+        combined_price=PriceOut(**shown["price"]),
+        combined_decimal_odds=shown["decimal4"],
         odds_source=bet.odds_source,  # type: ignore[arg-type]
-        potential_payout=float(payout(bet.stake, odds)) if has_stake else 0.0,
-        potential_profit=float(profit(bet.stake, odds)) if has_stake else 0.0,
-        payout=float(bet.payout) if bet.payout is not None else None,
-        profit=float(bet.profit) if bet.profit is not None else None,
-        clv=bet_clv(bet),
+        potential_payout=possible["payout"],
+        potential_profit=possible["profit"],
+        payout=amounts["payout"],
+        profit=amounts["profit"],
+        clv=clv["clv"],
         notes=bet.notes,
         placed_at=bet.placed_at,
         settled_at=bet.settled_at,
@@ -556,35 +755,42 @@ def bet_out(bet: Bet) -> BetOut:
         legs=[
             BetLegOut(
                 id=leg.id,
-                position=leg.position,
+                position=entered["leg_positions"][i],
                 selection=leg.selection,
                 market=leg.market,
                 league=leg.league,
                 event_id=leg.event_id,
                 event_label=leg.event_label,
-                line=float(leg.line) if leg.line is not None else None,
-                price=price_out(shown_odds(leg.odds_decimal)),
+                line=entered["leg_lines"][i],
+                price=PriceOut(**entered["leg_prices"][i]),
                 closing_price=(
-                    price_out(shown_odds(leg.closing_odds_decimal))
-                    if leg.closing_odds_decimal is not None
+                    PriceOut(**entered["leg_closing_prices"][i])
+                    if entered["leg_closing_prices"][i] is not None
                     else None
                 ),
-                clv=_leg_clv(leg),
+                clv=leg_clvs["clvs"][i],
                 result=leg.result,  # type: ignore[arg-type]
                 outcome_key=leg.outcome_key,  # type: ignore[arg-type]
                 gradeable=leg_gradeable(leg),
             )
-            for leg in bet.legs
+            for i, leg in enumerate(bet.legs)
         ],
         created_at=bet.created_at,
         updated_at=bet.updated_at,
     )
+    return c.seal(out)
 
 
-def bet_json(bet: Bet) -> bytes:
+def bet_json(bet: Bet, prov: Provenance = NO_PROVENANCE) -> bytes:
     """:func:`bet_out` as the JSON text the response model serialises to."""
-    out = bet_out(bet)
+    out = bet_out(bet, prov)
     return out.__pydantic_serializer__.to_json(out)
+
+
+def bet_clv(bet: Bet) -> float | None:
+    """Price-based CLV of the whole bet (``tracker.bet_clv``); needs a closing price on
+    every leg."""
+    return registry.run("tracker.bet_clv", bet=bet_input(bet))["clv"]  # type: ignore[no-any-return]
 
 
 # ------------------------------------------------------- facts for the totals
@@ -642,15 +848,25 @@ def facts_of(bet: Bet) -> BetFacts:
 def load_bet_facts(db: Session, user_id: str, settled_only: bool = False) -> list[BetFacts]:
     """:class:`BetFacts` for every bet of the user, read as plain columns.
 
-    Two queries. The legs are streamed and folded into three values per bet (how many,
-    the first leg's market, and the products of the taken and closing prices), so memory
+    Two queries. The legs are streamed in bet and position order and folded into three
+    values per bet: how many, the first leg's market, and the bet's CLV, computed by
+    ``tracker.bet_clv`` from that bet's legs when the stream moves to the next bet. Memory
     grows with the number of bets, not with the number of legs or the size of the notes.
     """
     owned = [Bet.user_id == user_id]
     if settled_only:
         owned.append(Bet.status == "settled")
-    # bet id -> (leg count, first market, product of prices, product of closing prices)
-    legs: dict[str, tuple[int, str, Decimal, Decimal | None]] = {}
+    # bet id -> (leg count, first market, CLV)
+    legs: dict[str, tuple[int, str, float | None]] = {}
+    current: str | None = None
+    first_market = ""
+    priced: list[list[object]] = []
+
+    def finish() -> None:
+        if current is not None:
+            clv = registry.run("tracker.bet_clv", bet={"legs": priced})["clv"]
+            legs[current] = (len(priced), first_market, clv)
+
     leg_rows = db.execute(
         select(BetLeg.bet_id, BetLeg.market, BetLeg.odds_decimal, BetLeg.closing_odds_decimal)
         .join(Bet, BetLeg.bet_id == Bet.id)
@@ -659,19 +875,11 @@ def load_bet_facts(db: Session, user_id: str, settled_only: bool = False) -> lis
         .execution_options(yield_per=2000)
     )
     for bet_id, market, odds, closing in leg_rows:
-        entry = legs.get(bet_id)
-        if entry is None:
-            legs[bet_id] = (1, market, odds, closing)
-            continue
-        count, first_market, taken, closing_so_far = entry
-        legs[bet_id] = (
-            count + 1,
-            first_market,
-            taken * odds,
-            closing_so_far * closing
-            if closing_so_far is not None and closing is not None
-            else None,
-        )
+        if bet_id != current:
+            finish()
+            current, first_market, priced = bet_id, market, []
+        priced.append([None, codecs.number(odds), codecs.number(closing), None, None])
+    finish()
 
     facts: list[BetFacts] = []
     bet_rows = db.execute(
@@ -692,7 +900,7 @@ def load_bet_facts(db: Session, user_id: str, settled_only: bool = False) -> lis
         .execution_options(yield_per=2000)
     )
     for row in bet_rows:
-        count, market, taken, closing = legs.get(row.id, (0, "", Decimal(1), None))
+        count, market, clv = legs.get(row.id, (0, "", None))
         facts.append(
             BetFacts(
                 id=row.id,
@@ -707,7 +915,7 @@ def load_bet_facts(db: Session, user_id: str, settled_only: bool = False) -> lis
                 placed_at=row.placed_at,
                 settled_at=row.settled_at,
                 market_key=_market_key(count, market),
-                clv=_clv(taken, closing) if closing is not None else None,
+                clv=clv,
             )
         )
     return facts
@@ -717,76 +925,70 @@ def as_facts(bets: Sequence[Bet | BetFacts]) -> list[BetFacts]:
     return [bet if isinstance(bet, BetFacts) else facts_of(bet) for bet in bets]
 
 
+def fact_lines(bets: Sequence[Bet | BetFacts]) -> list[list[object]]:
+    """The ``facts`` input of ``tracker.summary`` and ``tracker.analytics``, in the order
+    given (``load_bet_facts`` order: no ``ORDER BY``)."""
+    return [
+        [
+            f.id,
+            f.status,
+            f.result,
+            f.sport,
+            f.sportsbook,
+            f.bet_type,
+            codecs.number(f.stake),
+            codecs.number(f.profit),
+            codecs.number(f.odds_decimal),
+            codecs.iso(f.placed_at),
+            codecs.iso(f.settled_at),
+            f.market_key,
+            f.clv,
+        ]
+        for f in as_facts(bets)
+    ]
+
+
 # -------------------------------------------------------------------- summary
-def _breakdown(groups: dict[str, list[BetFacts]]) -> list[BreakdownRowOut]:
-    rows = []
-    for key, bets in groups.items():
-        staked = sum((b.stake for b in bets if b.result != "void"), Decimal(0))
-        total_profit = sum((b.profit or Decimal(0) for b in bets), Decimal(0))
-        rows.append(
-            BreakdownRowOut(
-                key=key,
-                bets=len(bets),
-                staked=float(staked),
-                profit=float(total_profit),
-                roi=_round(roi(total_profit, staked)),
-            )
+def summarize(rows: Sequence[Bet | BetFacts], prov: Provenance = NO_PROVENANCE) -> BetSummaryOut:
+    """Totals and breakdowns (``tracker.summary``). Takes loaded bets or
+    :class:`BetFacts`; the route passes :func:`load_bet_facts`."""
+    c = prov.carrier()
+    out = c.calc(
+        "tracker.summary",
+        facts=fact_lines(rows),
+        clv_method=registry.get("tracker.bet_clv").ref,
+        bind={path: path for path in SUMMARY_OUTPUTS},
+    )
+
+    def rows_of(prefix: str) -> list[BreakdownRowOut]:
+        columns = [
+            out[f"{prefix}[*].{name}"] for name in ("key", "bets", "staked", "profit", "roi")
+        ]
+        return [
+            BreakdownRowOut(key=key, bets=bets, staked=staked, profit=profit, roi=roi)
+            for key, bets, staked, profit, roi in zip(*columns, strict=True)
+        ]
+
+    groups = {prefix: rows_of(prefix) for prefix in SUMMARY_GROUPS}
+    return c.seal(
+        BetSummaryOut(
+            totals=BetTotalsOut(
+                **{
+                    path.removeprefix("totals."): out[path]
+                    for path in SUMMARY_OUTPUTS
+                    if path.startswith("totals.")
+                }
+            ),
+            by_sport=groups["by_sport"],
+            by_market=groups["by_market"],
+            by_sportsbook=groups["by_sportsbook"],
+            by_bet_type=groups["by_bet_type"],
+            timeline=[
+                TimelinePointOut(date=date.fromisoformat(day), cumulative_profit=amount)
+                for day, amount in zip(
+                    out["timeline[*].date"], out["timeline[*].cumulative_profit"], strict=True
+                )
+            ],
+            note=SUMMARY_NOTE,
         )
-    rows.sort(key=lambda r: (-r.bets, r.key))
-    return rows
-
-
-def _round(value: float | None, places: int = 6) -> float | None:
-    return round(value, places) if value is not None else None
-
-
-def summarize(rows: Sequence[Bet | BetFacts]) -> BetSummaryOut:
-    """Totals and breakdowns. Takes loaded bets or :class:`BetFacts`; the route passes
-    :func:`load_bet_facts`."""
-    bets = as_facts(rows)
-    settled = [b for b in bets if b.status == "settled"]
-    pending = [b for b in bets if b.status == "pending"]
-    staked = sum((b.stake for b in settled if b.result != "void"), Decimal(0))
-    total_profit = sum((b.profit or Decimal(0) for b in settled), Decimal(0))
-    clvs = [b.clv for b in bets if b.clv is not None]
-
-    by_sport: dict[str, list[BetFacts]] = defaultdict(list)
-    by_market: dict[str, list[BetFacts]] = defaultdict(list)
-    by_book: dict[str, list[BetFacts]] = defaultdict(list)
-    by_type: dict[str, list[BetFacts]] = defaultdict(list)
-    daily: dict[date, Decimal] = defaultdict(Decimal)
-    for bet in settled:
-        by_sport[bet.sport].append(bet)
-        by_market[bet.market_key].append(bet)
-        by_book[bet.sportsbook].append(bet)
-        by_type[bet.bet_type].append(bet)
-        when = bet.settled_at or bet.placed_at
-        daily[when.date()] += bet.profit or Decimal(0)
-
-    running = Decimal(0)
-    timeline = []
-    for day in sorted(daily):
-        running += daily[day]
-        timeline.append(TimelinePointOut(date=day, cumulative_profit=float(running)))
-
-    return BetSummaryOut(
-        totals=BetTotalsOut(
-            staked=float(staked),
-            profit=float(total_profit),
-            roi=_round(roi(total_profit, staked)),
-            wins=sum(1 for b in settled if (b.profit or 0) > 0),
-            losses=sum(1 for b in settled if (b.profit or 0) < 0),
-            pushes=sum(1 for b in settled if (b.profit or 0) == 0),
-            pending_count=len(pending),
-            pending_exposure=float(sum((b.stake for b in pending), Decimal(0))),
-            avg_clv=_round(sum(clvs) / len(clvs)) if clvs else None,
-            clv_sample=len(clvs),
-            settled_count=len(settled),
-        ),
-        by_sport=_breakdown(by_sport),
-        by_market=_breakdown(by_market),
-        by_sportsbook=_breakdown(by_book),
-        by_bet_type=_breakdown(by_type),
-        timeline=timeline,
-        note=SUMMARY_NOTE,
     )

@@ -302,7 +302,7 @@ def test_an_error_while_building_the_answer_does_not_keep_the_write(
     before = counts(app)
     real_bet_out = bets_router.service.bet_out
 
-    def failing_bet_out(bet: Bet) -> Any:
+    def failing_bet_out(bet: Bet, *args: Any) -> Any:
         raise QuantError("cannot describe this bet", code="invalid_decimal_odds")
 
     monkeypatch.setattr(bets_router.service, "bet_out", failing_bet_out)

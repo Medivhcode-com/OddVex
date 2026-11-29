@@ -34,6 +34,11 @@ jobs:
         run: |
           python scripts/export_openapi.py
           git diff --exit-code -- openapi.json
+      - name: Method digests on the base branch are unchanged (P0.2)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "${{ github.base_ref }}"
+          python scripts/check_method_digests.py --base FETCH_HEAD
 
   api-postgres:
     name: API on PostgreSQL

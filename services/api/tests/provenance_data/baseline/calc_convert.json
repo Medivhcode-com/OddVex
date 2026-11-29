@@ -1,0 +1,1 @@
+{"price":{"american":150,"decimal":2.5,"fractional":"3/2","implied_probability":0.4},"steps":["American +150: decimal = 1 + 150/100 = 2.5000","American = +150 (nearest whole number)","Fractional = 3/2 (reduced, denominator up to 100)","Implied probability = 1 / 2.5000 = 40.00% (includes the bookmaker margin)"]}

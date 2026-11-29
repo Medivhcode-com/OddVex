@@ -1,0 +1,273 @@
+"""Seeded input generators for the method digests (P0.2).
+
+Every value is derived from ``rng.random()``, the one sequence Python keeps stable across
+versions (a test rejects any other ``Random`` method here), so a Python upgrade cannot move
+a digest. Prices come from small sets so that ties between books occur.
+"""
+
+from __future__ import annotations
+
+import random
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
+NOW = datetime(2026, 3, 14, 19, 30, tzinfo=UTC)
+_BOOKS = ("northline", "cardinal", "summit", "blueharbor", "kestrel", "oldmill")
+_AMERICAN = (
+    -250,
+    -180,
+    -150,
+    -130,
+    -120,
+    -115,
+    -110,
+    -105,
+    -100,
+    100,
+    105,
+    110,
+    120,
+    135,
+    150,
+    210,
+    300,
+)
+
+
+def whole(rng: random.Random, low: int, high: int) -> int:
+    return low + int(rng.random() * (high - low + 1))
+
+
+def pick(rng: random.Random, items: tuple[Any, ...] | list[Any]) -> Any:
+    return items[int(rng.random() * len(items))]
+
+
+def chance(rng: random.Random, p: float) -> bool:
+    return rng.random() < p
+
+
+def iso(moment: datetime) -> str:
+    return moment.isoformat().replace("+00:00", "Z")
+
+
+def time_before(rng: random.Random, max_seconds: int, future: int = 0) -> str:
+    offset = rng.random() * (max_seconds + future) - future
+    return iso(NOW - timedelta(seconds=offset))
+
+
+def american(rng: random.Random) -> int:
+    return int(pick(rng, _AMERICAN))
+
+
+def decimal_text(rng: random.Random, low: float = 1.05, high: float = 6.0) -> str:
+    return f"{low + rng.random() * (high - low):.6f}"
+
+
+def money_text(rng: random.Random, high: float = 500.0) -> str:
+    return f"{0.01 + rng.random() * high:.2f}"
+
+
+def clock(rng: random.Random) -> dict[str, Any]:
+    status = pick(rng, ("upcoming", "upcoming", "live", "final"))
+    return {
+        "now": iso(NOW),
+        "threshold_status": status,
+        "stale_after_seconds": 120 if status == "live" else 900,
+        "score_updated_at": time_before(rng, 600)
+        if status == "live" and chance(rng, 0.7)
+        else None,
+    }
+
+
+def _outcomes(rng: random.Random, market: str, keys: tuple[str, ...]) -> list[list[Any]]:
+    if market == "moneyline":
+        return [[k, None, american(rng)] for k in keys]
+    line = float(
+        pick(rng, (-4.5, -3.5, -3.5, -3.0, 3.5) if market == "spread" else (210.5, 211.5, 211.5))
+    )
+    if market == "spread":
+        return [[keys[0], line, american(rng)], [keys[1], -line, american(rng)]]
+    return [[k, line, american(rng)] for k in keys]
+
+
+def quotes(
+    rng: random.Random, market: str = "moneyline", keys: tuple[str, ...] | None = None
+) -> list[list[Any]]:
+    if keys is None:
+        keys = ("over", "under") if market == "total" else ("home", "away")
+    found = []
+    for book in _BOOKS[: whole(rng, 1, 6)]:
+        status = pick(rng, ("open", "open", "open", "open", "suspended", "closed"))
+        updated = None if chance(rng, 0.05) else time_before(rng, 1500, future=120)
+        outcomes = _outcomes(rng, market, keys)
+        if chance(rng, 0.05):
+            outcomes = outcomes[:1]
+        found.append([book, status, updated, outcomes])
+    return found
+
+
+def event(rng: random.Random) -> dict[str, Any]:
+    status = pick(rng, ("upcoming", "live", "final"))
+    score = [whole(rng, 0, 130), whole(rng, 0, 130)] if status != "upcoming" else None
+    return {"status": status, "score": score}
+
+
+def series(rng: random.Random) -> list[list[Any]]:
+    found = []
+    for book in _BOOKS[: whole(rng, 0, 3)]:
+        for key in ("home", "away"):
+            points = [
+                [time_before(rng, 172800), pick(rng, (None, -3.5, 3.5)), american(rng)]
+                for _ in range(whole(rng, 0, 4))
+            ]
+            found.append([book, key, points])
+    return found
+
+
+def offers(rng: random.Random) -> list[list[Any]]:
+    found = []
+    for book in _BOOKS[: whole(rng, 1, 6)]:
+        status = pick(rng, ("open", "open", "open", "suspended", "closed"))
+        line = None if chance(rng, 0.1) else float(pick(rng, (17.5, 18.5, 18.5, 19.5)))
+        over = None if chance(rng, 0.05) else american(rng)
+        under = None if chance(rng, 0.05) else american(rng)
+        updated = None if chance(rng, 0.05) else time_before(rng, 1500, future=120)
+        found.append([book, status, updated, line, over, under])
+    return found
+
+
+def game_log(rng: random.Random) -> list[list[Any]]:
+    return [
+        [
+            f"evt_{i}",
+            chance(rng, 0.5),
+            pick(rng, ("team_a", "team_b", "team_c")),
+            float(whole(rng, 0, 40)),
+        ]
+        for i in range(whole(rng, 0, 25))
+    ]
+
+
+_RESULTS = ("won", "lost", "push", "void", "half_won", "half_lost")
+
+
+def bet(rng: random.Random) -> dict[str, Any]:
+    legs = []
+    for position in range(whole(rng, 1, 4)):
+        closing = decimal_text(rng) if chance(rng, 0.6) else None
+        line = f"{pick(rng, (-3.5, 2.5, 210.5)):.1f}" if chance(rng, 0.4) else None
+        legs.append([position, decimal_text(rng), closing, line, pick(rng, (None, *_RESULTS))])
+    status = pick(rng, ("pending", "settled"))
+    return {
+        "stake": money_text(rng),
+        "price": decimal_text(rng, 1.05, 40.0),
+        "price_source": pick(rng, ("legs", "override")),
+        "status": status,
+        "result": pick(rng, _RESULTS) if status == "settled" else None,
+        "legs": legs,
+    }
+
+
+def facts(rng: random.Random) -> list[list[Any]]:
+    found = []
+    for index in range(whole(rng, 0, 30)):
+        status = pick(rng, ("pending", "settled", "settled", "settled"))
+        result = pick(rng, (*_RESULTS, "cashout")) if status == "settled" else None
+        placed = NOW - timedelta(days=60 * rng.random())
+        settled = placed + timedelta(hours=48 * rng.random()) if status == "settled" else None
+        stake = money_text(rng, 200.0)
+        profit = f"{(rng.random() - 0.5) * 400:.2f}" if status == "settled" else None
+        found.append(
+            [
+                f"bet{index:04d}",
+                status,
+                result,
+                pick(rng, ("nba", "nfl", "multi")),
+                pick(rng, ("Kestrel Bets", "Northline")),
+                pick(rng, ("straight", "parlay")),
+                stake,
+                profit,
+                decimal_text(rng, 1.05, 12.0),
+                iso(placed),
+                iso(settled) if settled else None,
+                pick(rng, ("moneyline", "spread", "multiple")),
+                round(rng.random() * 0.2 - 0.1, 6) if chance(rng, 0.3) else None,
+            ]
+        )
+    return found
+
+
+# ---------------------------------------------------------------- calculators
+_FRACTIONS = ("1/2", "4/5", "10/11", "1/1", "6/5", "5/2", "3/1", "9/2")
+
+
+def typed_price(rng: random.Random, odds_format: str) -> Any:
+    """A price as a user types it in ``odds_format``."""
+    if odds_format == "american":
+        value = american(rng)
+        return f"+{value}" if value > 0 and chance(rng, 0.5) else value
+    if odds_format == "decimal":
+        return round(1.05 + rng.random() * 8, 2)
+    return pick(rng, _FRACTIONS)
+
+
+def odds_format(rng: random.Random) -> str:
+    return str(pick(rng, ("american", "american", "decimal", "fractional")))
+
+
+def probability(rng: random.Random) -> float:
+    return round(0.02 + rng.random() * 0.96, 4)
+
+
+def convert_request(rng: random.Random) -> dict[str, Any]:
+    chosen = odds_format(rng)
+    return {"odds": typed_price(rng, chosen), "odds_format": chosen}
+
+
+def no_vig_request(rng: random.Random) -> dict[str, Any]:
+    chosen = odds_format(rng)
+    count = whole(rng, 2, 4)
+    labels = [f"Side {i + 1}" for i in range(whole(rng, 0, count))] or None
+    return {
+        "odds": [typed_price(rng, chosen) for _ in range(count)],
+        "odds_format": chosen,
+        "labels": labels,
+    }
+
+
+def ev_request(rng: random.Random) -> dict[str, Any]:
+    chosen = odds_format(rng)
+    return {
+        "odds": typed_price(rng, chosen),
+        "odds_format": chosen,
+        "win_probability": probability(rng),
+        "stake": round(0.01 + rng.random() * 999, 2),
+    }
+
+
+def parlay_request(rng: random.Random) -> dict[str, Any]:
+    legs = []
+    for index in range(whole(rng, 1, 5)):
+        chosen = odds_format(rng)
+        legs.append(
+            {
+                "odds": typed_price(rng, chosen),
+                "odds_format": chosen,
+                "label": f"Leg {index + 1} label" if chance(rng, 0.3) else None,
+                "event_id": pick(rng, ("e1", "e2", "e3", None)),
+                "win_probability": probability(rng) if chance(rng, 0.6) else None,
+                "result": pick(rng, ("pending", "pending", "won", "push", "void")),
+            }
+        )
+    stake = round(0.01 + rng.random() * 999, 2) if chance(rng, 0.7) else None
+    return {"legs": legs, "stake": stake}
+
+
+def clv_request(rng: random.Random) -> dict[str, Any]:
+    chosen = odds_format(rng)
+    return {
+        "odds": typed_price(rng, chosen),
+        "closing_odds": typed_price(rng, chosen),
+        "closing_opposite_odds": typed_price(rng, chosen) if chance(rng, 0.5) else None,
+        "odds_format": chosen,
+    }

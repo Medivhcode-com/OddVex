@@ -128,6 +128,7 @@ log records the deploys in D-021. Every deploy so far:
 | 2026-11-19 16:46 | `4092395` | First deploy with the current ops script: the services were renamed to `oddvex-api` and `oddvex-web`, the contact address `support@oddvex.com` was set in `/opt/oddvex/.env`, a pre-deploy dump was taken, no migration was pending |
 | 2026-11-21 05:29 | `2b0c7c1` | Database revision 0005 to 0007. Pre-deploy dump `predeploy-20261121T052923Z-4092395-to-2b0c7c1.dump`. Result `ok`. The images of `4092395` are kept on the server for a rollback |
 | 2026-11-21 08:21 | `4026ddc` | No migration was pending; the database stays at revision 0007. Pre-deploy dump `predeploy-20261121T082044Z-2b0c7c1-to-4026ddc.dump`. Result `ok`. The images of `2b0c7c1` and `4092395` are kept on the server for a rollback |
+| 2026-11-28 22:43 | `0820c0d` | P0.1, the snapshot archive, with its flag `snapshot_archive` off. Database revision 0007 to 0008 (five new tables, nothing else touched). Pre-deploy dump `predeploy-20261128T224233Z-4026ddc-to-0820c0d.dump`. Result `ok`. The images of `4026ddc` are kept on the server for a rollback |
 
 Checks after the `2b0c7c1` deploy, at 2026-11-21 05:33 UTC:
 
@@ -146,7 +147,15 @@ Checks after the `4026ddc` deploy, at 2026-11-21 08:22 UTC:
 - The other sites on the server answer 200 or 307.
 - The name `api` does not resolve to an OddVex container on the shared proxy network.
 
-No deploy has been made since (as of 2026-11-26): the preview runs `4026ddc`.
+Checks after the `0820c0d` deploy, at 2026-11-28 23:08 UTC:
+
+- `preview.oddvex.com` answers 401 without the password.
+- `api-preview.oddvex.com/health`, `/v1/meta` and `/v1/flags` answer 200; `/v1/flags` says `snapshot_archive` is false.
+- An archive route answers `404 feature_disabled` (flag `snapshot_archive`).
+- `/v1/props?market=*` answers an empty list, and the full prop board still loads (399,173 bytes).
+- The other sites on the server answer 200 or 307.
+- The name `api` does not resolve to an OddVex container on the shared proxy network.
+- The worker logs "Snapshot archive is off; nothing captured." on every turn, and the API log shows no errors.
 
 Earlier records, still true:
 

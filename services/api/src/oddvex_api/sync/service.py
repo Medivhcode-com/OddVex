@@ -13,6 +13,7 @@ from ..bets import service as bets_service
 from ..bets.storage import check_money_fits, check_payout_fits, stored_odds, stored_stake
 from ..db import Bet, BetLeg, SyncConnection, SyncImportRun, User, utcnow
 from ..errors import ApiError
+from ..provenance.records import NO_RECORD, Recorder
 from ..quant import BET_RESULTS, LEG_RESULTS, QuantError, money
 from .base import ExternalBet, FetchResult, SyncProvider, SyncProviderError
 from .schemas import SyncConnectionOut, SyncRunOut
@@ -85,7 +86,9 @@ def _text(value: str | None, length: int) -> str | None:
     return value[:length] if value is not None else None
 
 
-def _to_bet(user_id: str, connection: SyncConnection, external: ExternalBet) -> Bet:
+def _to_bet(
+    user_id: str, connection: SyncConnection, external: ExternalBet, *, record: Recorder
+) -> Bet:
     """The bet to store for ``external``, checked against the columns like a manual bet.
 
     Raises (``_Unstorable``, ``ApiError``, ``QuantError`` or an arithmetic error) when the
@@ -137,18 +140,24 @@ def _to_bet(user_id: str, connection: SyncConnection, external: ExternalBet) -> 
                 result=leg.result,
             )
         )
-    combined = Decimal(1)
-    for stored_leg in legs:
-        combined *= stored_leg.odds_decimal
-    odds = stored_odds(combined)
+    odds, price_record = bets_service.price_from_legs(legs, record)
     leagues = {leg.league for leg in legs if leg.league}
     stake = stored_stake(external.stake)
     payout: Decimal | None = None
+    profit: Decimal | None = None
+    settle_record = None
     if settled and external.payout is not None:
         check_money_fits(external.payout)
         if external.payout < 0:
             raise _Unstorable("payout")
-        payout = money(external.payout)
+        outputs, settle_record = record.run(
+            "tracker.imported_settlement",
+            "settlement",
+            # The amount to the cent, as the method takes it: a provider's long decimal
+            # never makes the record longer than the money column.
+            {"stake": str(stake), "payout": str(money(external.payout)), "result": external.result},
+        )
+        payout, profit = Decimal(outputs["payout"]), Decimal(outputs["profit"])
     if not settled:
         # A later settlement of this bet must fit the money column too.
         check_payout_fits(stake, odds)
@@ -161,9 +170,11 @@ def _to_bet(user_id: str, connection: SyncConnection, external: ExternalBet) -> 
         sportsbook=external.sportsbook[:80],
         stake=stake,
         odds_decimal=odds,
+        price_record=price_record,
         odds_source="legs",
         payout=payout,
-        profit=money(payout - stake) if payout is not None else None,
+        profit=profit,
+        settle_record=settle_record,
         placed_at=placed_at,
         settled_at=settled_at,
         source="sync",
@@ -197,6 +208,8 @@ def run_import(
     max_attempts: int,
     now: datetime | None = None,
     max_bets: int | None = None,
+    *,
+    record: Recorder = NO_RECORD,
 ) -> ImportResult:
     """Fetch and import bets, retrying retryable provider errors up to ``max_attempts``.
 
@@ -259,7 +272,7 @@ def run_import(
             duplicates += 1
             continue
         try:
-            bet = _to_bet(connection.user_id, connection, external)
+            bet = _to_bet(connection.user_id, connection, external, record=record)
         except (ApiError, QuantError, ArithmeticError, ValueError):
             rejected += 1
             continue

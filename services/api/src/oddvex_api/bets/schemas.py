@@ -3,10 +3,18 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    Field,
+    model_serializer,
+    model_validator,
+)
 
+from ..provenance.schemas import CarrierModel, ProvenanceOut, number, subjects
 from ..schemas import OddsFormatIn, OddsValue, PriceOut
 
 BetType = Literal["straight", "parlay", "sgp", "future"]
@@ -183,19 +191,28 @@ class BetSettleRequest(BaseModel):
         return self
 
 
+_ENTERED = number("entered", "tracker.entered")
+
+
 class BetLegOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("position")}
+
     id: str
-    position: int
+    position: int = Field(
+        json_schema_extra=number("identifier", reason="The leg's place in the bet: a label.")
+    )
     selection: str
     market: str
     league: str | None = None
     event_id: str | None = None
     event_label: str | None = None
-    line: float | None = None
-    price: PriceOut
-    closing_price: PriceOut | None = None
+    line: float | None = Field(default=None, json_schema_extra=_ENTERED)
+    price: PriceOut = Field(json_schema_extra=_ENTERED)
+    closing_price: PriceOut | None = Field(default=None, json_schema_extra=_ENTERED)
     clv: float | None = Field(
-        default=None, description="decimal_taken / decimal_closing - 1, as a fraction."
+        default=None,
+        description="decimal_taken / decimal_closing - 1, as a fraction.",
+        json_schema_extra=number("derived", "tracker.leg_clv"),
     )
     result: LegResult | None = None
     outcome_key: OutcomeKey | None = None
@@ -205,26 +222,38 @@ class BetLegOut(BaseModel):
     )
 
 
-class BetOut(BaseModel):
+_SHOWN = number("derived", "tracker.shown_price", stored=True)
+_POTENTIAL = number("derived", "tracker.potential", stored=True)
+_MONEY = number("derived", "tracker.shown_money", "tracker.unsettled", stored=True)
+
+
+class BetOut(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One bet.")}
+
     id: str
     bet_type: BetType
     status: BetStatus
     result: BetResult | None = None
     sport: str = Field(description='League shared by every leg, "multi", or "unknown".')
     sportsbook: str
-    stake: float
-    combined_price: PriceOut
-    combined_decimal_odds: float
+    stake: float = Field(json_schema_extra=_ENTERED)
+    combined_price: PriceOut = Field(json_schema_extra=_SHOWN)
+    combined_decimal_odds: float = Field(json_schema_extra=_SHOWN)
     odds_source: Literal["legs", "override"] = Field(
         description="legs: product of the leg prices. override: a price supplied for the bet."
     )
-    potential_payout: float = Field(description="Stake x combined decimal odds.")
-    potential_profit: float
-    payout: float | None = Field(default=None, description="Amount returned once settled.")
-    profit: float | None = None
+    potential_payout: float = Field(
+        description="Stake x combined decimal odds.", json_schema_extra=_POTENTIAL
+    )
+    potential_profit: float = Field(json_schema_extra=_POTENTIAL)
+    payout: float | None = Field(
+        default=None, description="Amount returned once settled.", json_schema_extra=_MONEY
+    )
+    profit: float | None = Field(default=None, json_schema_extra=_MONEY)
     clv: float | None = Field(
         default=None,
         description="Closing line value as a fraction; null unless every leg has a closing price.",
+        json_schema_extra=number("derived", "tracker.bet_clv"),
     )
     notes: str | None = None
     placed_at: datetime
@@ -242,6 +271,33 @@ class BetOut(BaseModel):
     legs: list[BetLegOut]
     created_at: datetime
     updated_at: datetime
+    provenance: ProvenanceOut | None = None
+
+
+class StoredRecordsOut(BaseModel):
+    """The records stored with a bet's numbers (P0.2), copied verbatim from its row."""
+
+    price: dict[str, Any] | None = Field(
+        default=None, description="How the price was computed from the legs, and when."
+    )
+    settle: dict[str, Any] | None = Field(
+        default=None, description="How the payout and profit were computed, and when."
+    )
+
+
+class ExportedBetOut(BetOut):
+    """A bet in the account export. ``stored_records`` is present only for a bet with a
+    stored record, so a bet without one is exported exactly as before P0.2."""
+
+    stored_records: StoredRecordsOut | None = None
+
+    @model_serializer(mode="wrap")
+    def _leave_out_absent_members(self, handler):  # type: ignore[no-untyped-def]  # no annotation: keeps the schema typed
+        data = handler(self)
+        for key in ("provenance", "stored_records"):
+            if data.get(key, 0) is None:
+                del data[key]
+        return data
 
 
 class AutoSettleSkipOut(BaseModel):
@@ -257,7 +313,10 @@ class AutoSettleSkipOut(BaseModel):
 
 
 class AutoSettleOut(BaseModel):
-    checked: int = Field(description="Pending bets examined.")
+    checked: int = Field(
+        description="Pending bets examined.",
+        json_schema_extra=number("tally", reason="A count of the rows examined; no rule."),
+    )
     settled: list[BetOut]
     skipped: list[AutoSettleSkipOut]
     has_more: bool = Field(
@@ -271,36 +330,59 @@ class AutoSettleOut(BaseModel):
     )
 
 
+_SUMMARY = number("derived", "tracker.summary")
+
+
 class BetTotalsOut(BaseModel):
-    staked: float = Field(description="Total staked on settled bets, void bets excluded.")
-    profit: float
-    roi: float | None = Field(default=None, description="profit / staked, as a fraction.")
-    wins: int = Field(description="Settled bets with a positive profit.")
-    losses: int = Field(description="Settled bets with a negative profit.")
-    pushes: int = Field(description="Settled bets with zero profit (pushes and voids).")
-    pending_count: int
-    pending_exposure: float = Field(description="Total stake on pending bets.")
-    avg_clv: float | None = Field(
-        default=None, description="Mean CLV (fraction) over bets that have closing prices."
+    model_config = {"json_schema_extra": subjects(reason="One set of totals.")}
+
+    staked: float = Field(
+        description="Total staked on settled bets, void bets excluded.", json_schema_extra=_SUMMARY
     )
-    clv_sample: int = Field(description="Bets included in avg_clv.")
-    settled_count: int
+    profit: float = Field(json_schema_extra=_SUMMARY)
+    roi: float | None = Field(
+        default=None, description="profit / staked, as a fraction.", json_schema_extra=_SUMMARY
+    )
+    wins: int = Field(
+        description="Settled bets with a positive profit.", json_schema_extra=_SUMMARY
+    )
+    losses: int = Field(
+        description="Settled bets with a negative profit.", json_schema_extra=_SUMMARY
+    )
+    pushes: int = Field(
+        description="Settled bets with zero profit (pushes and voids).", json_schema_extra=_SUMMARY
+    )
+    pending_count: int = Field(json_schema_extra=_SUMMARY)
+    pending_exposure: float = Field(
+        description="Total stake on pending bets.", json_schema_extra=_SUMMARY
+    )
+    avg_clv: float | None = Field(
+        default=None,
+        description="Mean CLV (fraction) over bets that have closing prices.",
+        json_schema_extra=_SUMMARY,
+    )
+    clv_sample: int = Field(description="Bets included in avg_clv.", json_schema_extra=_SUMMARY)
+    settled_count: int = Field(json_schema_extra=_SUMMARY)
 
 
 class BreakdownRowOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("key")}
+
     key: str
-    bets: int
-    staked: float
-    profit: float
-    roi: float | None = None
+    bets: int = Field(json_schema_extra=_SUMMARY)
+    staked: float = Field(json_schema_extra=_SUMMARY)
+    profit: float = Field(json_schema_extra=_SUMMARY)
+    roi: float | None = Field(default=None, json_schema_extra=_SUMMARY)
 
 
 class TimelinePointOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("date")}
+
     date: date
-    cumulative_profit: float
+    cumulative_profit: float = Field(json_schema_extra=_SUMMARY)
 
 
-class BetSummaryOut(BaseModel):
+class BetSummaryOut(CarrierModel):
     totals: BetTotalsOut
     by_sport: list[BreakdownRowOut]
     by_market: list[BreakdownRowOut]
@@ -310,53 +392,80 @@ class BetSummaryOut(BaseModel):
         description="Cumulative profit by settlement date (UTC), oldest first."
     )
     note: str
+    provenance: ProvenanceOut | None = None
 
 
 # ------------------------------------------------------------------ analytics
+_ANALYTICS = number("derived", "tracker.analytics")
+
+
 class AnalyticsRowOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("key")}
+
     key: str
     label: str
-    bets: int = Field(description="Settled bets in this group.")
-    staked: float = Field(description="Staked on them, void bets excluded.")
-    profit: float
-    roi: float | None = Field(default=None, description="profit / staked, as a fraction.")
+    bets: int = Field(description="Settled bets in this group.", json_schema_extra=_ANALYTICS)
+    staked: float = Field(
+        description="Staked on them, void bets excluded.", json_schema_extra=_ANALYTICS
+    )
+    profit: float = Field(json_schema_extra=_ANALYTICS)
+    roi: float | None = Field(
+        default=None, description="profit / staked, as a fraction.", json_schema_extra=_ANALYTICS
+    )
     win_rate: float | None = Field(
         default=None,
         description="wins / (wins + losses), as a fraction. Pushes and voids are left out.",
+        json_schema_extra=_ANALYTICS,
     )
 
 
 class CurrentStreakOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("kind")}
+
     kind: Literal["win", "loss", "none"] = Field(
         description="none: no settled bet with a profit or loss yet."
     )
-    length: int
+    length: int = Field(json_schema_extra=_ANALYTICS)
 
 
 class ClvBucketOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("key")}
+
     key: str
     label: str
-    count: int
+    count: int = Field(json_schema_extra=_ANALYTICS)
 
 
 class ClvAnalyticsOut(BaseModel):
-    sample: int = Field(description="Settled bets with a closing price on every leg.")
-    average: float | None = Field(default=None, description="Mean CLV, as a fraction.")
+    model_config = {"json_schema_extra": subjects(reason="One CLV summary.")}
+
+    sample: int = Field(
+        description="Settled bets with a closing price on every leg.", json_schema_extra=_ANALYTICS
+    )
+    average: float | None = Field(
+        default=None, description="Mean CLV, as a fraction.", json_schema_extra=_ANALYTICS
+    )
     share_beating_close: float | None = Field(
-        default=None, description="Share of the sample with a CLV above 0, as a fraction."
+        default=None,
+        description="Share of the sample with a CLV above 0, as a fraction.",
+        json_schema_extra=_ANALYTICS,
     )
     buckets: list[ClvBucketOut]
 
 
 class StakeBucketOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("key")}
+
     key: str
     label: str
-    bets: int
-    staked: float
+    bets: int = Field(json_schema_extra=_ANALYTICS)
+    staked: float = Field(json_schema_extra=_ANALYTICS)
 
 
-class BetAnalyticsOut(BaseModel):
-    settled_count: int
+class BetAnalyticsOut(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One analysis of the account.")}
+
+    settled_count: int = Field(json_schema_extra=_ANALYTICS)
     by_odds_band: list[AnalyticsRowOut] = Field(
         description="By the bet's American price, shortest prices first. Always five rows."
     )
@@ -366,8 +475,8 @@ class BetAnalyticsOut(BaseModel):
     by_month: list[AnalyticsRowOut] = Field(
         description="By the UTC month the bet was settled (key `YYYY-MM`), oldest first."
     )
-    longest_win_streak: int
-    longest_loss_streak: int
+    longest_win_streak: int = Field(json_schema_extra=_ANALYTICS)
+    longest_loss_streak: int = Field(json_schema_extra=_ANALYTICS)
     current_streak: CurrentStreakOut
     streak_note: str | None = Field(
         default=None,
@@ -376,9 +485,11 @@ class BetAnalyticsOut(BaseModel):
             "older clients."
         ),
     )
-    average_stake: float | None = None
+    average_stake: float | None = Field(default=None, json_schema_extra=_ANALYTICS)
     average_odds: PriceOut | None = Field(
-        default=None, description="Mean of the bets' decimal odds, in every format."
+        default=None,
+        description="Mean of the bets' decimal odds, in every format.",
+        json_schema_extra=_ANALYTICS,
     )
     clv: ClvAnalyticsOut
     stake_distribution: list[StakeBucketOut]
@@ -387,3 +498,4 @@ class BetAnalyticsOut(BaseModel):
         description="Set when fewer than 30 bets are settled: results this small are mostly noise.",
     )
     note: str
+    provenance: ProvenanceOut | None = None

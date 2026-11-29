@@ -271,16 +271,16 @@ def test_a_retry_that_arrives_while_the_first_request_is_in_flight_gets_the_firs
     real_create = bets_router.service.create_bet
     first_ids: list[str] = []
 
-    def create_after_the_first_request_commits(owner: str, data: Any) -> Bet:
+    def create_after_the_first_request_commits(owner: str, data: Any, **kwargs: Any) -> Bet:
         if not first_ids:
             # The "first request": same user and id, its own transaction, commits now,
             # after this request's look-up and before its insert.
             with app.state.session_factory() as other:
-                first = real_create(owner, data)
+                first = real_create(owner, data, **kwargs)
                 other.add(first)
                 other.commit()
                 first_ids.append(first.id)
-        return real_create(owner, data)
+        return real_create(owner, data, **kwargs)
 
     monkeypatch.setattr(bets_router.service, "create_bet", create_after_the_first_request_commits)
     response = client.post("/v1/bets", json=bet(client_request_id=REQUEST_ID), headers=headers)
@@ -310,14 +310,14 @@ def test_a_retry_in_flight_is_answered_when_the_first_request_took_the_last_free
         real_create = bets_router.service.create_bet
         first_ids: list[str] = []
 
-        def create_after_the_first_request_commits(owner: str, data: Any) -> Bet:
+        def create_after_the_first_request_commits(owner: str, data: Any, **kwargs: Any) -> Bet:
             if not first_ids:
                 with app.state.session_factory() as other:
-                    first = real_create(owner, data)
+                    first = real_create(owner, data, **kwargs)
                     other.add(first)
                     other.commit()
                     first_ids.append(first.id)
-            return real_create(owner, data)
+            return real_create(owner, data, **kwargs)
 
         monkeypatch.setattr(
             bets_router.service, "create_bet", create_after_the_first_request_commits
@@ -385,18 +385,19 @@ def test_the_database_itself_refuses_a_second_bet_with_the_same_id(
 ) -> None:
     from oddvex_api.bets import service
     from oddvex_api.bets.schemas import BetCreate
+    from oddvex_api.provenance.records import NO_RECORD
 
     mine = client.get("/v1/me", headers=headers).json()["id"]
     theirs = client.get("/v1/me", headers=other_headers).json()["id"]
     data = BetCreate.model_validate(bet(client_request_id=REQUEST_ID))
     plain = BetCreate.model_validate(bet())
     with app.state.session_factory() as db:
-        db.add(service.create_bet(mine, data))
-        db.add(service.create_bet(theirs, data))  # another user: allowed
-        db.add(service.create_bet(mine, plain))  # no id: never collides
-        db.add(service.create_bet(mine, plain))
+        db.add(service.create_bet(mine, data, record=NO_RECORD))
+        db.add(service.create_bet(theirs, data, record=NO_RECORD))  # another user: allowed
+        db.add(service.create_bet(mine, plain, record=NO_RECORD))  # no id: never collides
+        db.add(service.create_bet(mine, plain, record=NO_RECORD))
         db.commit()
-        db.add(service.create_bet(mine, data))
+        db.add(service.create_bet(mine, data, record=NO_RECORD))
         with pytest.raises(IntegrityError):
             db.commit()
 

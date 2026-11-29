@@ -1,0 +1,221 @@
+"""Which operations carry provenance, and each carrier's bound paths (P0.2).
+
+The bound paths of a carrier are derived from the declarations on its fields
+(``x-oddvex-number``) and models (``x-oddvex-subject``): there is no second table. A path is
+relative to the carrier, uses ``[*]`` for list elements and never crosses into a nested
+carrier, whose own ``provenance`` explains its numbers.
+"""
+
+from __future__ import annotations
+
+import functools
+import types
+import typing
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic import BaseModel
+
+#: The 21 operations whose numbers carry provenance (``provenance=true``).
+SCOPE_OPERATIONS: frozenset[str] = frozenset(
+    {
+        "list_events",
+        "get_event",
+        "get_event_odds",
+        "get_event_line_history",
+        "list_value",
+        "list_props",
+        "get_player_props",
+        "get_player",
+        "list_bets",
+        "create_bet",
+        "get_bet",
+        "update_bet",
+        "settle_bet",
+        "auto_settle_bets",
+        "get_bet_summary",
+        "get_bet_analytics",
+        "quant_convert",
+        "quant_no_vig",
+        "quant_ev",
+        "quant_parlay",
+        "quant_clv",
+    }
+)
+
+_ACCOUNT = ("none", "Account fields only: token lifetimes and identifiers, no calculation.")
+_DATA_RIGHTS = ("none", "Data rights: stored records copied verbatim from the rows, no builder.")
+_WATCHLIST = (
+    "F04",
+    "Not one of the four APIs; it embeds EventSummaryOut, so it only needs the parameter.",
+)
+_ALERTS = (
+    "F07",
+    "Not one of the four APIs; an alert's stored baseline line will get a record as bets do.",
+)
+_NOTIFICATIONS = ("F07", "Numbers live inside notification text and untyped data, or are tallies.")
+_STAKE = (
+    "F23",
+    "Its total is an SQL sum that also decides the reminder notification on bet writes and "
+    "sync; moving it would change default reads while the flag is off.",
+)
+_SYNC = ("F02", "Import run tallies and connection settings: counts of rows, no calculation.")
+_ADMIN = ("none", "Administrative counts and identifiers: tallies of rows, no calculation.")
+_COMMUNITY = (
+    "F38",
+    "Community is behind its own flag; pick prices and records are picked up there.",
+)
+
+#: Every other operation whose answer holds a number: the backlog item that picks it up
+#: (or "none") and why it is not here. The walker test fails on an operation that returns
+#: a number and is in neither table.
+OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
+    "list_players": ("none", "Only shirt numbers, which are identifiers."),
+    "register": _ACCOUNT,
+    "login": _ACCOUNT,
+    "change_password": _ACCOUNT,
+    "get_entitlements": ("P0.3", "Plan limits are settings; the entitlements item serves them."),
+    "export_my_data": _DATA_RIGHTS,
+    "admin_export_user": _DATA_RIGHTS,
+    "list_watchlist": _WATCHLIST,
+    "add_watchlist_item": _WATCHLIST,
+    "list_watchlist_events": _WATCHLIST,
+    "list_alerts": _ALERTS,
+    "create_alert": _ALERTS,
+    "evaluate_alerts": _ALERTS,
+    "update_alert": _ALERTS,
+    "list_notifications": _NOTIFICATIONS,
+    "get_unread_count": _NOTIFICATIONS,
+    "mark_all_notifications_read": _NOTIFICATIONS,
+    "get_stake_reminder": _STAKE,
+    "update_stake_reminder": _STAKE,
+    "list_sync_connections": _SYNC,
+    "create_sync_connection": _SYNC,
+    "run_sync": _SYNC,
+    "list_sync_runs": _SYNC,
+    "delete_sync_connection": _SYNC,
+    "get_admin_overview": _ADMIN,
+    "admin_list_users": _ADMIN,
+    "admin_suspend_user": _ADMIN,
+    "admin_unsuspend_user": _ADMIN,
+    "admin_set_user_plan": _ADMIN,
+    "admin_community_overview": _ADMIN,
+    "admin_list_reports": _ADMIN,
+    "admin_resolve_report": _ADMIN,
+    "admin_restore_content": _ADMIN,
+    "get_archive_stats": _ADMIN,
+    "get_my_profile": _COMMUNITY,
+    "upsert_my_profile": _COMMUNITY,
+    "get_profile": _COMMUNITY,
+    "create_pick": _COMMUNITY,
+    "list_picks": _COMMUNITY,
+    "get_feed": _COMMUNITY,
+    "get_pick": _COMMUNITY,
+    "like_pick": _COMMUNITY,
+    "unlike_pick": _COMMUNITY,
+    "get_leaderboard": _COMMUNITY,
+    "get_archived_event_odds": (
+        "F34",
+        "Archive read behind snapshot_archive; built by the same Board methods, so it only "
+        "needs a carrier and the parameter.",
+    ),
+    "get_archived_player_props": (
+        "F34",
+        "Archive read behind snapshot_archive; built by the same Board methods, so it only "
+        "needs a carrier and the parameter.",
+    ),
+    "get_bet_placement_prices": (
+        "F03",
+        "Archive read behind snapshot_archive, shown by no screen; the Leak Report adds its "
+        "carrier ('every figure reproduces from snapshots').",
+    ),
+}
+
+BOUND_KINDS = frozenset({"derived", "quoted", "entered", "setting"})
+EXEMPT_KINDS = frozenset({"identifier", "tally", "echo"})
+
+
+@dataclass(frozen=True, slots=True)
+class Bound:
+    path: str
+    #: ``"number"`` or ``"subject"``.
+    role: str
+    methods: frozenset[str]
+    stored: bool = False
+
+
+def is_carrier(model: type[BaseModel]) -> bool:
+    return "provenance" in model.model_fields
+
+
+def _unwrap(annotation: Any) -> tuple[Any, int]:
+    """The inner type of ``X | None`` and ``list[X]``, and how many list levels."""
+    levels = 0
+    while True:
+        origin = typing.get_origin(annotation)
+        if origin in (typing.Union, types.UnionType):
+            args = [a for a in typing.get_args(annotation) if a is not type(None)]
+            if len(args) != 1:
+                return annotation, levels
+            annotation = args[0]
+        elif origin is list:
+            annotation = typing.get_args(annotation)[0]
+            levels += 1
+        else:
+            return annotation, levels
+
+
+def _model(annotation: Any) -> type[BaseModel] | None:
+    return (
+        annotation if isinstance(annotation, type) and issubclass(annotation, BaseModel) else None
+    )
+
+
+def number_spec(info: Any) -> dict[str, Any] | None:
+    extra = info.json_schema_extra
+    return extra.get("x-oddvex-number") if isinstance(extra, dict) else None
+
+
+def subject_spec(model: type[BaseModel]) -> list[str] | None:
+    extra = model.model_config.get("json_schema_extra")
+    found = extra.get("x-oddvex-subject") if isinstance(extra, dict) else None
+    return [str(path) for path in found] if isinstance(found, list) else None
+
+
+def _walk(model: type[BaseModel], prefix: str, top: bool) -> tuple[list[Bound], set[str]]:
+    numbers: list[Bound] = []
+    nested_subjects: list[Bound] = []
+    methods: set[str] = set()
+    for name, info in model.model_fields.items():
+        if name == "provenance":
+            continue
+        inner, levels = _unwrap(info.annotation)
+        path = prefix + name + "[*]" * levels
+        spec = number_spec(info)
+        if spec is not None:
+            if spec["kind"] in BOUND_KINDS:
+                numbers.append(
+                    Bound(path, "number", frozenset(spec["methods"]), bool(spec.get("stored")))
+                )
+                methods.update(spec["methods"])
+            continue
+        sub = _model(inner)
+        if sub is None or is_carrier(sub):
+            continue
+        found, found_methods = _walk(sub, path + ".", False)
+        numbers.extend(b for b in found if b.role == "number")
+        nested_subjects.extend(b for b in found if b.role == "subject")
+        methods.update(found_methods)
+    own = (
+        [Bound(prefix + p, "subject", frozenset(methods)) for p in (subject_spec(model) or [])]
+        if methods
+        else []
+    )
+    return [*numbers, *own, *nested_subjects], methods
+
+
+@functools.cache
+def bound_paths(model: type[BaseModel]) -> tuple[Bound, ...]:
+    """Every bound path of a carrier, numbers and subjects."""
+    found, _ = _walk(model, "", True)
+    return tuple(found)
