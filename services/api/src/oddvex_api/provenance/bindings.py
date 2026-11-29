@@ -75,6 +75,13 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
     "login": _ACCOUNT,
     "change_password": _ACCOUNT,
     "get_entitlements": ("P0.3", "Plan limits are settings; the entitlements item serves them."),
+    "get_organization_entitlements": (
+        "P0.3",
+        "An organisation's feature limits are catalog settings, not a calculation.",
+    ),
+    "admin_list_grants": _ADMIN,
+    "admin_create_organization": _ADMIN,
+    "admin_list_organizations": _ADMIN,
     "export_my_data": _DATA_RIGHTS,
     "admin_export_user": _DATA_RIGHTS,
     "list_watchlist": _WATCHLIST,
