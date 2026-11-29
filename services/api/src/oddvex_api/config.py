@@ -108,6 +108,12 @@ class Settings(BaseSettings):
     #: Streamed responses (the bet list and the export) one user can have in progress at
     #: the same moment. Each holds one batch of bets while the client reads.
     rate_limit_user_streams_at_once: int = Field(default=8, ge=1)
+    #: Calculation provenance (P0.2): requests with ``provenance=true`` per minute from one
+    #: address (off with ``rate_limit_enabled``), provenance builds running at once in the
+    #: process (always on: it bounds memory), and how long a request waits for one.
+    rate_limit_provenance_per_minute: int = Field(default=60, ge=1)
+    provenance_builds_at_once: int = Field(default=4, ge=1)
+    provenance_build_wait_seconds: float = Field(default=10.0, ge=0)
 
     #: Minimum seconds between two lazy alert evaluations for one user (triggered by the
     #: notification read routes). 0 evaluates on every request.

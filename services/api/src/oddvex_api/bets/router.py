@@ -14,7 +14,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker, undefer
 
 from ..db import Bet, BetLeg, User
 from ..deps import CurrentUserDep, DbDep, NowDep, ProviderDep, SettingsDep, write_audit
@@ -28,6 +28,9 @@ from ..errors import (
 from ..flags.service import require_flag
 from ..notifications import service as notifications
 from ..notifications import templates
+from ..provenance.collector import NO_PROVENANCE, Provenance
+from ..provenance.deps import ProvBuildDep, ProvDep, checked
+from ..provenance.records import Recorder, record_for
 from ..providers import SportsDataProvider
 from ..ratelimit import UserStreamResponse, take_user_stream_slot, user_exclusive, user_rate_limit
 from ..textnorm import fold
@@ -58,15 +61,29 @@ LIST_BATCH = 50
 _WRITE_LIMIT = Depends(user_rate_limit("writes"))
 
 
-def _owned_bet(db: Session, user_id: str, bet_id: str) -> Bet:
+def _with_records(query: Any, prov: Provenance) -> Any:
+    """``query`` loading the record columns too, only when provenance is built."""
+    if prov.enabled:
+        return query.options(undefer(Bet.price_record), undefer(Bet.settle_record))
+    return query
+
+
+def _owned_bet(db: Session, user_id: str, bet_id: str, prov: Provenance = NO_PROVENANCE) -> Bet:
     """Fetch a bet by id *and* owner. Another user's bet is indistinguishable from a missing one."""
-    bet = db.scalar(select(Bet).where(Bet.id == bet_id, Bet.user_id == user_id))
+    bet = db.scalar(
+        _with_records(select(Bet).where(Bet.id == bet_id, Bet.user_id == user_id), prov)
+    )
     if bet is None:
         raise not_found("Bet", bet_id)
     return bet
 
 
-def _batch_json(session_factory: sessionmaker[Session], user_id: str, ids: Sequence[str]) -> bytes:
+def _batch_json(
+    session_factory: sessionmaker[Session],
+    user_id: str,
+    ids: Sequence[str],
+    prov: Provenance = NO_PROVENANCE,
+) -> bytes:
     """The user's bets with these ids as JSON texts joined by commas, in the order given.
 
     Read in a session of its own that is closed before this returns, and nothing but the
@@ -75,13 +92,20 @@ def _batch_json(session_factory: sessionmaker[Session], user_id: str, ids: Seque
     with session_factory() as session:
         rows = {
             bet.id: bet
-            for bet in session.scalars(select(Bet).where(Bet.user_id == user_id, Bet.id.in_(ids)))
+            for bet in session.scalars(
+                _with_records(select(Bet).where(Bet.user_id == user_id, Bet.id.in_(ids)), prov)
+            )
         }
-        return b",".join(service.bet_json(rows[bet_id]) for bet_id in ids if bet_id in rows)
+        if not prov.enabled:
+            return b",".join(service.bet_json(rows[bet_id]) for bet_id in ids if bet_id in rows)
+        return b",".join(service.bet_json(rows[bet_id], prov) for bet_id in ids if bet_id in rows)
 
 
 def page_chunks(
-    session_factory: sessionmaker[Session], user_id: str, ids: Sequence[str]
+    session_factory: sessionmaker[Session],
+    user_id: str,
+    ids: Sequence[str],
+    prov: Provenance = NO_PROVENANCE,
 ) -> Iterator[bytes]:
     """A JSON array of the user's bets with these ids, :data:`LIST_BATCH` bets per chunk.
 
@@ -90,7 +114,7 @@ def page_chunks(
     """
     opened = False
     for start in range(0, len(ids), LIST_BATCH):
-        chunk = _batch_json(session_factory, user_id, ids[start : start + LIST_BATCH])
+        chunk = _batch_json(session_factory, user_id, ids[start : start + LIST_BATCH], prov)
         if chunk:
             yield (b"," if opened else b"[") + chunk
             opened = True
@@ -120,6 +144,7 @@ def list_bets(
     user: CurrentUserDep,
     db: DbDep,
     request: Request,
+    prov: ProvDep,
     status: Annotated[
         BetStatusFilter | None,
         Query(description="pending, settled, or a specific result such as won"),
@@ -166,7 +191,7 @@ def list_bets(
     db.close()
     release = take_user_stream_slot(request, user_id)
     return UserStreamResponse(
-        page_chunks(request.app.state.session_factory, user_id, ids),
+        page_chunks(request.app.state.session_factory, user_id, ids, prov),
         release,
         media_type="application/json",
     )
@@ -229,9 +254,11 @@ def create_bet(
     provider: ProviderDep,
     now: NowDep,
     settings: SettingsDep,
+    prov: ProvBuildDep,
 ) -> BetOut:
     user_id = user.id
     request_id = body.client_request_id
+    record = record_for(db, now, settings)
 
     def stored_earlier() -> BetOut | None:
         """The answer to a repeat: the bet this user already stored under the id."""
@@ -241,14 +268,14 @@ def create_bet(
         if existing is None:
             return None
         response.status_code = 200
-        return service.bet_out(existing)
+        return checked(prov, service.bet_out(existing, prov))
 
     # Looked up before anything else, so a repeat is answered whatever its body says
     # and however full the account is.
     if (repeat := stored_earlier()) is not None:
         return repeat
     body.legs = service.resolve_structured_legs(body.legs, provider)
-    bet = service.create_bet(user_id, body)
+    bet = service.create_bet(user_id, body, record=record)
     # Creates of one user wait here for each other (a row lock on PostgreSQL), so the
     # count below cannot be passed by requests that arrive together.
     db.scalar(select(User.id).where(User.id == user_id).with_for_update(key_share=True))
@@ -271,7 +298,7 @@ def create_bet(
         if (repeat := stored_earlier()) is None:
             raise
         return repeat
-    out = service.bet_out(bet)
+    out = checked(prov, service.bet_out(bet, prov))
     write_audit(db, request, "bet.create", user_id=user_id, entity_type="bet", entity_id=bet.id)
     notifications.check_stake_reminder(db, user_id, staked_before, now, request)
     db.commit()
@@ -284,9 +311,9 @@ def create_bet(
     operation_id="get_bet_summary",
     summary="Totals, breakdowns and cumulative profit for your bets",
 )
-def get_bet_summary(user: CurrentUserDep, db: DbDep) -> BetSummaryOut:
+def get_bet_summary(user: CurrentUserDep, db: DbDep, prov: ProvBuildDep) -> BetSummaryOut:
     # Plain columns, not mapped bets with their legs and notes: see BetFacts.
-    return service.summarize(service.load_bet_facts(db, user.id))
+    return checked(prov, service.summarize(service.load_bet_facts(db, user.id), prov))
 
 
 @router.get(
@@ -304,8 +331,9 @@ def get_bet_summary(user: CurrentUserDep, db: DbDep) -> BetSummaryOut:
         404: {"model": ErrorResponse, "description": "The feature is switched off"},
     },
 )
-def get_bet_analytics(user: CurrentUserDep, db: DbDep) -> BetAnalyticsOut:
-    return analytics.analyze(service.load_bet_facts(db, user.id, settled_only=True))
+def get_bet_analytics(user: CurrentUserDep, db: DbDep, prov: ProvBuildDep) -> BetAnalyticsOut:
+    facts = service.load_bet_facts(db, user.id, settled_only=True)
+    return checked(prov, analytics.analyze(facts, prov))
 
 
 @router.post(
@@ -330,16 +358,28 @@ def get_bet_analytics(user: CurrentUserDep, db: DbDep) -> BetAnalyticsOut:
     dependencies=[_WRITE_LIMIT],
 )
 def auto_settle_bets(
-    user: CurrentUserDep, db: DbDep, request: Request, provider: ProviderDep
+    user: CurrentUserDep,
+    db: DbDep,
+    request: Request,
+    provider: ProviderDep,
+    now: NowDep,
+    settings: SettingsDep,
+    prov: ProvBuildDep,
 ) -> Response:
+    record = record_for(db, now, settings)
     with user_exclusive(request, "auto_settle", user.id):
-        return _auto_settle(user.id, db, request, provider)
+        return _auto_settle(user.id, db, request, provider, record, prov)
 
 
 def _auto_settle(
-    user_id: str, db: Session, request: Request, provider: SportsDataProvider
+    user_id: str,
+    db: Session,
+    request: Request,
+    provider: SportsDataProvider,
+    record: Recorder,
+    prov: Provenance,
 ) -> Response:
-    checked, settled, skipped, has_more = service.auto_settle(db, user_id, provider)
+    examined, settled, skipped, has_more = service.auto_settle(db, user_id, provider, record=record)
     for bet in settled:
         write_audit(
             db,
@@ -365,13 +405,13 @@ def _auto_settle(
         db.flush()
         notifications.trim(db, user_id)
     out = AutoSettleOut(
-        checked=checked,
-        settled=[service.bet_out(bet) for bet in settled],
+        checked=examined,
+        settled=[service.bet_out(bet, prov) for bet in settled],
         skipped=[AutoSettleSkipOut(bet_id=bet_id, reason=reason) for bet_id, reason in skipped],  # type: ignore[arg-type]
         has_more=has_more,
     )
     # Serialised before the commit, so an error here saves nothing.
-    body = out.model_dump_json()
+    body = checked(prov, out).model_dump_json()
     db.commit()
     return Response(body, media_type="application/json")
 
@@ -383,8 +423,8 @@ def _auto_settle(
     summary="One bet",
     responses=NOT_FOUND_RESPONSE,
 )
-def get_bet(bet_id: str, user: CurrentUserDep, db: DbDep) -> BetOut:
-    return service.bet_out(_owned_bet(db, user.id, bet_id))
+def get_bet(bet_id: str, user: CurrentUserDep, db: DbDep, prov: ProvBuildDep) -> BetOut:
+    return checked(prov, service.bet_out(_owned_bet(db, user.id, bet_id, prov), prov))
 
 
 @router.patch(
@@ -404,15 +444,23 @@ def get_bet(bet_id: str, user: CurrentUserDep, db: DbDep) -> BetOut:
     dependencies=[_WRITE_LIMIT],
 )
 def update_bet(
-    bet_id: str, body: BetUpdate, user: CurrentUserDep, db: DbDep, provider: ProviderDep
+    bet_id: str,
+    body: BetUpdate,
+    user: CurrentUserDep,
+    db: DbDep,
+    provider: ProviderDep,
+    now: NowDep,
+    settings: SettingsDep,
+    prov: ProvBuildDep,
 ) -> BetOut:
-    bet = _owned_bet(db, user.id, bet_id)
+    record = record_for(db, now, settings)
+    bet = _owned_bet(db, user.id, bet_id, prov)
     if body.legs is not None:
         body.legs = service.resolve_structured_legs(body.legs, provider)
-    service.update_bet(bet, body)
+    service.update_bet(bet, body, record=record)
     db.flush()
     db.refresh(bet)
-    out = service.bet_out(bet)
+    out = checked(prov, service.bet_out(bet, prov))
     db.commit()
     return out
 
@@ -449,11 +497,19 @@ def delete_bet(bet_id: str, user: CurrentUserDep, db: DbDep, request: Request) -
     dependencies=[_WRITE_LIMIT],
 )
 def settle_bet(
-    bet_id: str, body: BetSettleRequest, user: CurrentUserDep, db: DbDep, request: Request
+    bet_id: str,
+    body: BetSettleRequest,
+    user: CurrentUserDep,
+    db: DbDep,
+    request: Request,
+    now: NowDep,
+    settings: SettingsDep,
+    prov: ProvBuildDep,
 ) -> BetOut:
-    bet = _owned_bet(db, user.id, bet_id)
+    record = record_for(db, now, settings)
+    bet = _owned_bet(db, user.id, bet_id, prov)
     previous = bet.result
-    service.settle(bet, body)
+    service.settle(bet, body, record=record)
     write_audit(
         db,
         request,
@@ -464,6 +520,6 @@ def settle_bet(
         details={"result": bet.result, "previous_result": previous},
     )
     db.flush()
-    out = service.bet_out(bet)
+    out = checked(prov, service.bet_out(bet, prov))
     db.commit()
     return out

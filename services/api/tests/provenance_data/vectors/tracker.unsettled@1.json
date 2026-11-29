@@ -1,0 +1,16 @@
+{"method":"tracker.unsettled","version":1,
+"curated":[
+{"inputs":{"bet":{"legs":[[0,"2.500000",null,"3.50",null]],"price":"2.500000","price_source":"legs","result":null,"stake":"20.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"1.909091","1.833333",null,"won"],[1,"2.500000","2.400000",null,"won"]],"price":"4.772728","price_source":"legs","result":"won","stake":"50.00","status":"settled"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"1.000000","1.000000",null,null]],"price":"1.000000","price_source":"legs","result":null,"stake":"0.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[],"price":"2.000000","price_source":"legs","result":null,"stake":"1.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[],"price":"2.000000","price_source":"legs","result":"won","stake":"1.00","status":"settled"}},"outputs":{"payout":null,"profit":null}}
+],
+"harvested":[
+{"inputs":{"bet":{"legs":[[0,"1.909091",null,null,null],[1,"1.900901",null,null,null],[2,"1.892857",null,null,null],[3,"1.884956",null,null,null],[4,"1.877193",null,null,null],[5,"1.869565",null,null,null],[6,"1.862069",null,null,null],[7,"1.854701",null,null,null],[8,"1.847458",null,null,null],[9,"1.840336",null,null,null],[10,"1.833333",null,null,null],[11,"1.826446",null,null,null],[12,"1.819672",null,null,null],[13,"1.813008",null,null,null],[14,"1.806452",null,null,null],[15,"1.800000",null,null,null],[16,"1.793651",null,null,null],[17,"1.787402",null,null,null],[18,"1.781250",null,null,null],[19,"1.775194",null,null,null]],"price":"194297.341214","price_source":"legs","result":null,"stake":"2.50","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"1.909091","1.833333",null,null]],"price":"1.909091","price_source":"legs","result":null,"stake":"50.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"1.909091","1.833333",null,null],[1,"2.500000","2.400000",null,null],[2,"1.500000","1.476190",null,null]],"price":"7.159091","price_source":"legs","result":null,"stake":"50.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"2.150000",null,null,null]],"price":"2.150000","price_source":"legs","result":null,"stake":"25.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"4.000000",null,null,null]],"price":"4.000000","price_source":"legs","result":null,"stake":"5.00","status":"pending"}},"outputs":{"payout":null,"profit":null}},
+{"inputs":{"bet":{"legs":[[0,"1.909091","1.869565",null,null],[1,"2.200000",null,null,null]],"price":"7.000000","price_source":"override","result":null,"stake":"10.00","status":"pending"}},"outputs":{"payout":null,"profit":null}}
+]}

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from fastapi import FastAPI
@@ -207,7 +208,7 @@ def test_the_audit_scenario_an_outdated_live_price_is_not_marked_best(
     away = board.best_price(event, "moneyline", "away")
     assert away is not None and away.sportsbook.key == "summit"
     assert float(away.price) == pytest.approx(1 + 100 / 650)
-    best = board._best_moneyline(event)
+    best = board.event_summary(event).best_moneyline
     assert best is not None
     assert best.away.sportsbook.key == "summit"  # type: ignore[union-attr]
     assert best.away.price.american == -650  # type: ignore[union-attr]
@@ -251,12 +252,38 @@ def test_live_prop_offers_follow_the_score_rule(stamped: StampedProvider) -> Non
         )
     ]
     board = Board(stamped, Settings(_env_file=None), InMemoryTTLCache())  # type: ignore[call-arg]
-    rows, _, best_over, _ = board._prop_offers(offers, "live", ago(20))
-    by_book = {row.sportsbook.key: row for row in rows}
-    assert by_book["kestrel"].is_stale and not by_book["kestrel"].is_best_over
-    assert best_over is not None and best_over.sportsbook.key == "northline"
-    rows, _, best_over, _ = board._prop_offers(offers, "live", None)
-    assert best_over is not None and best_over.sportsbook.key == "kestrel"
+    # The offer rows and best prices of a player's props (``prop.offer_rows`` and
+    # ``prop.best_prices``, as ``Board.player_props`` runs them), judged at a live clock.
+    rows, best = _prop_offers(board, offers, "live", ago(20))
+    kestrel = rows["book_keys"].index("kestrel")
+    assert rows["stale"][kestrel] and not rows["best_over_marks"][kestrel]
+    assert best["over"] is not None and best["over_book"] == "northline"
+    rows, best = _prop_offers(board, offers, "live", None)
+    assert best["over"] is not None and best["over_book"] == "kestrel"
+
+
+def _prop_offers(
+    board: Board, offers: list[PropOffer], status: str, changed: datetime | None
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    from oddvex_api.provenance import codecs, registry
+
+    # The clock as the board builds it for the player's next event (``_offer_clock``),
+    # for an event with this status whose score last changed at ``changed``.
+    event = board.provider.list_events()[0].model_copy(
+        update={"status": status, "score_updated_at": changed}
+    )
+    clock = board._offer_clock(event)
+    assert clock == {
+        "now": codecs.iso(board.now),
+        "threshold_status": status,
+        "stale_after_seconds": board.stale_after_seconds(status),
+        "score_updated_at": codecs.iso(changed),
+    }
+    plain = codecs.offers(offers)
+    return (
+        registry.run("prop.offer_rows", offers=plain, clock=clock),
+        registry.run("prop.best_prices", offers=plain, clock=clock),
+    )
 
 
 def test_the_public_prop_reads_use_the_score_change_time_of_the_players_game(

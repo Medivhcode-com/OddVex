@@ -22,7 +22,7 @@
           },
           "bets": {
             "items": {
-              "$ref": "#/components/schemas/BetOut"
+              "$ref": "#/components/schemas/ExportedBetOut"
             },
             "title": "Bets",
             "type": "array"
@@ -1032,7 +1032,13 @@
           "bets": {
             "description": "Settled bets in this group.",
             "title": "Bets",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "key": {
             "title": "Key",
@@ -1044,7 +1050,13 @@
           },
           "profit": {
             "title": "Profit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "roi": {
             "anyOf": [
@@ -1056,12 +1068,24 @@
               }
             ],
             "description": "profit / staked, as a fraction.",
-            "title": "Roi"
+            "title": "Roi",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "staked": {
             "description": "Staked on them, void bets excluded.",
             "title": "Staked",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "win_rate": {
             "anyOf": [
@@ -1073,7 +1097,13 @@
               }
             ],
             "description": "wins / (wins + losses), as a fraction. Pushes and voids are left out.",
-            "title": "Win Rate"
+            "title": "Win Rate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           }
         },
         "required": [
@@ -1084,7 +1114,10 @@
           "profit"
         ],
         "title": "AnalyticsRowOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "key"
+        ]
       },
       "ArchiveRowCountsOut": {
         "properties": {
@@ -2042,7 +2075,11 @@
           "checked": {
             "description": "Pending bets examined.",
             "title": "Checked",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the rows examined; no rule."
+            }
           },
           "has_more": {
             "default": false,
@@ -2109,7 +2146,13 @@
                 "type": "null"
               }
             ],
-            "title": "Away"
+            "title": "Away",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.averages"
+              ]
+            }
           },
           "home": {
             "anyOf": [
@@ -2120,7 +2163,13 @@
                 "type": "null"
               }
             ],
-            "title": "Home"
+            "title": "Home",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.averages"
+              ]
+            }
           },
           "season": {
             "anyOf": [
@@ -2131,7 +2180,13 @@
                 "type": "null"
               }
             ],
-            "title": "Season"
+            "title": "Season",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.averages"
+              ]
+            }
           },
           "vs_opponent": {
             "anyOf": [
@@ -2142,7 +2197,13 @@
                 "type": "null"
               }
             ],
-            "title": "Vs Opponent"
+            "title": "Vs Opponent",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.averages"
+              ]
+            }
           },
           "window": {
             "anyOf": [
@@ -2154,11 +2215,19 @@
               }
             ],
             "description": "Mean over the returned game log.",
-            "title": "Window"
+            "title": "Window",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.averages"
+              ]
+            }
           }
         },
         "title": "AveragesOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One set of averages per answer."
       },
       "BestMoneylineOut": {
         "description": "Best open, non-stale moneyline price per side. ``draw`` is only set for 3-way markets.",
@@ -2208,14 +2277,26 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "odds.best_prices"
+              ]
+            }
           },
           "outcome_key": {
             "title": "Outcome Key",
             "type": "string"
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "odds.best_prices"
+              ]
+            }
           },
           "sportsbook_key": {
             "title": "Sportsbook Key",
@@ -2228,13 +2309,24 @@
           "price"
         ],
         "title": "BestOutcomeOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "outcome_key",
+          "sportsbook_key"
+        ]
       },
       "BestPriceOut": {
         "description": "The best available price for one side and the sportsbook offering it.",
         "properties": {
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "odds.best_moneyline",
+                "prop.best_prices"
+              ]
+            }
           },
           "sportsbook": {
             "$ref": "#/components/schemas/SportsbookRef"
@@ -2245,7 +2337,10 @@
           "sportsbook"
         ],
         "title": "BestPriceOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key"
+        ]
       },
       "BetAnalyticsOut": {
         "properties": {
@@ -2258,7 +2353,13 @@
                 "type": "null"
               }
             ],
-            "description": "Mean of the bets' decimal odds, in every format."
+            "description": "Mean of the bets' decimal odds, in every format.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "average_stake": {
             "anyOf": [
@@ -2269,7 +2370,13 @@
                 "type": "null"
               }
             ],
-            "title": "Average Stake"
+            "title": "Average Stake",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "by_month": {
             "description": "By the UTC month the bet was settled (key `YYYY-MM`), oldest first.",
@@ -2303,15 +2410,37 @@
           },
           "longest_loss_streak": {
             "title": "Longest Loss Streak",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "longest_win_streak": {
             "title": "Longest Win Streak",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "sample_note": {
             "anyOf": [
@@ -2327,7 +2456,13 @@
           },
           "settled_count": {
             "title": "Settled Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "stake_distribution": {
             "items": {
@@ -2362,7 +2497,9 @@
           "note"
         ],
         "title": "BetAnalyticsOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One analysis of the account."
       },
       "BetCreate": {
         "properties": {
@@ -2644,7 +2781,13 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "tracker.entered"
+              ]
+            }
           },
           "clv": {
             "anyOf": [
@@ -2656,7 +2799,13 @@
               }
             ],
             "description": "decimal_taken / decimal_closing - 1, as a fraction.",
-            "title": "Clv"
+            "title": "Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.leg_clv"
+              ]
+            }
           },
           "event_id": {
             "anyOf": [
@@ -2710,7 +2859,13 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "tracker.entered"
+              ]
+            }
           },
           "market": {
             "title": "Market",
@@ -2736,10 +2891,20 @@
           },
           "position": {
             "title": "Position",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The leg's place in the bet: a label."
+            }
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "tracker.entered"
+              ]
+            }
           },
           "result": {
             "anyOf": [
@@ -2773,7 +2938,10 @@
           "price"
         ],
         "title": "BetLegOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "position"
+        ]
       },
       "BetOut": {
         "properties": {
@@ -2797,14 +2965,34 @@
               }
             ],
             "description": "Closing line value as a fraction; null unless every leg has a closing price.",
-            "title": "Clv"
+            "title": "Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.bet_clv"
+              ]
+            }
           },
           "combined_decimal_odds": {
             "title": "Combined Decimal Odds",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_price"
+              ],
+              "stored": true
+            }
           },
           "combined_price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_price"
+              ],
+              "stored": true
+            }
           },
           "created_at": {
             "format": "date-time",
@@ -2863,7 +3051,15 @@
               }
             ],
             "description": "Amount returned once settled.",
-            "title": "Payout"
+            "title": "Payout",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_money",
+                "tracker.unsettled"
+              ],
+              "stored": true
+            }
           },
           "placed_at": {
             "format": "date-time",
@@ -2873,11 +3069,25 @@
           "potential_payout": {
             "description": "Stake x combined decimal odds.",
             "title": "Potential Payout",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.potential"
+              ],
+              "stored": true
+            }
           },
           "potential_profit": {
             "title": "Potential Profit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.potential"
+              ],
+              "stored": true
+            }
           },
           "profit": {
             "anyOf": [
@@ -2888,7 +3098,25 @@
                 "type": "null"
               }
             ],
-            "title": "Profit"
+            "title": "Profit",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_money",
+                "tracker.unsettled"
+              ],
+              "stored": true
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "result": {
             "anyOf": [
@@ -2957,7 +3185,13 @@
           },
           "stake": {
             "title": "Stake",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "tracker.entered"
+              ]
+            }
           },
           "status": {
             "enum": [
@@ -3003,7 +3237,9 @@
           "updated_at"
         ],
         "title": "BetOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One bet."
       },
       "BetPlacementPricesOut": {
         "properties": {
@@ -3164,6 +3400,16 @@
             "title": "Note",
             "type": "string"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "timeline": {
             "description": "Cumulative profit by settlement date (UTC), oldest first.",
             "items": {
@@ -3200,35 +3446,77 @@
               }
             ],
             "description": "Mean CLV (fraction) over bets that have closing prices.",
-            "title": "Avg Clv"
+            "title": "Avg Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "clv_sample": {
             "description": "Bets included in avg_clv.",
             "title": "Clv Sample",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "losses": {
             "description": "Settled bets with a negative profit.",
             "title": "Losses",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "pending_count": {
             "title": "Pending Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "pending_exposure": {
             "description": "Total stake on pending bets.",
             "title": "Pending Exposure",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "profit": {
             "title": "Profit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "pushes": {
             "description": "Settled bets with zero profit (pushes and voids).",
             "title": "Pushes",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "roi": {
             "anyOf": [
@@ -3240,21 +3528,45 @@
               }
             ],
             "description": "profit / staked, as a fraction.",
-            "title": "Roi"
+            "title": "Roi",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "settled_count": {
             "title": "Settled Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "staked": {
             "description": "Total staked on settled bets, void bets excluded.",
             "title": "Staked",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "wins": {
             "description": "Settled bets with a positive profit.",
             "title": "Wins",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           }
         },
         "required": [
@@ -3269,7 +3581,9 @@
           "settled_count"
         ],
         "title": "BetTotalsOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One set of totals."
       },
       "BetUpdate": {
         "description": "Partial update. Stake, legs, odds and bet type can only change while the bet is pending.",
@@ -3459,7 +3773,13 @@
           "hold": {
             "description": "1 - 1/sum(implied probabilities), as a fraction.",
             "title": "Hold",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "odds.hold"
+              ]
+            }
           },
           "sportsbook_key": {
             "title": "Sportsbook Key",
@@ -3471,7 +3791,10 @@
           "hold"
         ],
         "title": "BookHoldOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook_key"
+        ]
       },
       "BookOddsOut": {
         "properties": {
@@ -3519,13 +3842,23 @@
           "outcomes"
         ],
         "title": "BookOddsOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key",
+          "is_stale"
+        ]
       },
       "BreakdownRowOut": {
         "properties": {
           "bets": {
             "title": "Bets",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "key": {
             "title": "Key",
@@ -3533,7 +3866,13 @@
           },
           "profit": {
             "title": "Profit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "roi": {
             "anyOf": [
@@ -3544,11 +3883,23 @@
                 "type": "null"
               }
             ],
-            "title": "Roi"
+            "title": "Roi",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "staked": {
             "title": "Staked",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           }
         },
         "required": [
@@ -3558,7 +3909,10 @@
           "profit"
         ],
         "title": "BreakdownRowOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "key"
+        ]
       },
       "CLVRequest": {
         "properties": {
@@ -3634,19 +3988,43 @@
                 "type": "null"
               }
             ],
-            "title": "Closing No Vig Probability"
+            "title": "Closing No Vig Probability",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.clv"
+              ]
+            }
           },
           "closing_price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.clv"
+              ]
+            }
           },
           "clv": {
             "description": "decimal_taken / decimal_closing - 1, as a fraction.",
             "title": "Clv",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.clv"
+              ]
+            }
           },
           "clv_percent": {
             "title": "Clv Percent",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.clv"
+              ]
+            }
           },
           "ev_at_close_percent": {
             "anyOf": [
@@ -3658,7 +4036,13 @@
               }
             ],
             "description": "EV% of your price if the no-vig close were the true probability.",
-            "title": "Ev At Close Percent"
+            "title": "Ev At Close Percent",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.clv"
+              ]
+            }
           },
           "no_vig_probability_delta": {
             "anyOf": [
@@ -3670,10 +4054,32 @@
               }
             ],
             "description": "No-vig closing probability minus the implied probability of your price.",
-            "title": "No Vig Probability Delta"
+            "title": "No Vig Probability Delta",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.clv"
+              ]
+            }
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.clv"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "steps": {
             "items": {
@@ -3692,7 +4098,9 @@
           "steps"
         ],
         "title": "CLVResponse",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One price per answer."
       },
       "ClvAnalyticsOut": {
         "properties": {
@@ -3706,7 +4114,13 @@
               }
             ],
             "description": "Mean CLV, as a fraction.",
-            "title": "Average"
+            "title": "Average",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "buckets": {
             "items": {
@@ -3718,7 +4132,13 @@
           "sample": {
             "description": "Settled bets with a closing price on every leg.",
             "title": "Sample",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "share_beating_close": {
             "anyOf": [
@@ -3730,7 +4150,13 @@
               }
             ],
             "description": "Share of the sample with a CLV above 0, as a fraction.",
-            "title": "Share Beating Close"
+            "title": "Share Beating Close",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           }
         },
         "required": [
@@ -3738,13 +4164,21 @@
           "buckets"
         ],
         "title": "ClvAnalyticsOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One CLV summary."
       },
       "ClvBucketOut": {
         "properties": {
           "count": {
             "title": "Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "key": {
             "title": "Key",
@@ -3761,7 +4195,10 @@
           "count"
         ],
         "title": "ClvBucketOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "key"
+        ]
       },
       "CommentCreate": {
         "additionalProperties": false,
@@ -4091,7 +4528,13 @@
         "properties": {
           "books_used": {
             "title": "Books Used",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "odds.consensus_probability"
+              ]
+            }
           },
           "line": {
             "anyOf": [
@@ -4103,7 +4546,13 @@
               }
             ],
             "description": "Most common line among open, non-stale books (home line for spread, total points for totals). Null for moneyline.",
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "odds.consensus_line"
+              ]
+            }
           },
           "outcomes": {
             "items": {
@@ -4118,7 +4567,9 @@
           "books_used"
         ],
         "title": "ConsensusOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One consensus per market."
       },
       "ConsensusOutcomeOut": {
         "properties": {
@@ -4133,7 +4584,13 @@
           "no_vig_probability": {
             "description": "Mean of each book's no-vig (proportional) probability. Not a prediction.",
             "title": "No Vig Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "odds.consensus_probability"
+              ]
+            }
           }
         },
         "required": [
@@ -4142,7 +4599,10 @@
           "no_vig_probability"
         ],
         "title": "ConsensusOutcomeOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "key"
+        ]
       },
       "ConvertRequest": {
         "properties": {
@@ -4183,7 +4643,23 @@
       "ConvertResponse": {
         "properties": {
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.convert"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "steps": {
             "items": {
@@ -4198,7 +4674,9 @@
           "steps"
         ],
         "title": "ConvertResponse",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One price per answer."
       },
       "CoverageOut": {
         "properties": {
@@ -4258,7 +4736,13 @@
           },
           "length": {
             "title": "Length",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           }
         },
         "required": [
@@ -4266,7 +4750,10 @@
           "length"
         ],
         "title": "CurrentStreakOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "kind"
+        ]
       },
       "DeleteUserRequest": {
         "properties": {
@@ -4408,7 +4895,13 @@
         "properties": {
           "breakeven_probability": {
             "title": "Breakeven Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           },
           "caveat": {
             "title": "Caveat",
@@ -4417,28 +4910,74 @@
           "edge": {
             "description": "win_probability - breakeven_probability.",
             "title": "Edge",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           },
           "ev_per_unit": {
             "description": "Expected profit per 1 unit staked.",
             "title": "Ev Per Unit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           },
           "ev_percent": {
             "title": "Ev Percent",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           },
           "expected_profit": {
             "description": "Expected profit for the stake given.",
             "title": "Expected Profit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.ev"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "stake": {
             "title": "Stake",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           },
           "steps": {
             "items": {
@@ -4449,7 +4988,13 @@
           },
           "win_probability": {
             "title": "Win Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.ev"
+              ]
+            }
           }
         },
         "required": [
@@ -4465,7 +5010,9 @@
           "caveat"
         ],
         "title": "EVResponse",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One price per answer."
       },
       "EmailVerificationConfirmRequest": {
         "properties": {
@@ -4664,6 +5211,16 @@
             "title": "Players",
             "type": "array"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "score": {
             "anyOf": [
               {
@@ -4769,10 +5326,26 @@
             "title": "Market",
             "type": "string"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stale_after_seconds": {
             "description": "Quotes older than this are flagged stale and excluded from best price. A quote can be stale before that; see `is_stale`.",
             "title": "Stale After Seconds",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "odds.stale_after"
+              ]
+            }
           }
         },
         "required": [
@@ -4787,7 +5360,9 @@
           "best"
         ],
         "title": "EventOddsOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One comparison per market."
       },
       "EventSummaryOut": {
         "properties": {
@@ -4821,6 +5396,16 @@
             ],
             "title": "League",
             "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "score": {
             "anyOf": [
@@ -4965,6 +5550,315 @@
         ],
         "title": "ExportUserRequest",
         "type": "object"
+      },
+      "ExportedBetOut": {
+        "description": "A bet in the account export. ``stored_records`` is present only for a bet with a\nstored record, so a bet without one is exported exactly as before P0.2.",
+        "properties": {
+          "bet_type": {
+            "enum": [
+              "straight",
+              "parlay",
+              "sgp",
+              "future"
+            ],
+            "title": "Bet Type",
+            "type": "string"
+          },
+          "clv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Closing line value as a fraction; null unless every leg has a closing price.",
+            "title": "Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.bet_clv"
+              ]
+            }
+          },
+          "combined_decimal_odds": {
+            "title": "Combined Decimal Odds",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_price"
+              ],
+              "stored": true
+            }
+          },
+          "combined_price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_price"
+              ],
+              "stored": true
+            }
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "external_bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Bet Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/BetLegOut"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "odds_source": {
+            "description": "legs: product of the leg prices. override: a price supplied for the bet.",
+            "enum": [
+              "legs",
+              "override"
+            ],
+            "title": "Odds Source",
+            "type": "string"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Amount returned once settled.",
+            "title": "Payout",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_money",
+                "tracker.unsettled"
+              ],
+              "stored": true
+            }
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "potential_payout": {
+            "description": "Stake x combined decimal odds.",
+            "title": "Potential Payout",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.potential"
+              ],
+              "stored": true
+            }
+          },
+          "potential_profit": {
+            "title": "Potential Profit",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.potential"
+              ],
+              "stored": true
+            }
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.shown_money",
+                "tracker.unsettled"
+              ],
+              "stored": true
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "won",
+                  "lost",
+                  "push",
+                  "void",
+                  "half_won",
+                  "half_lost",
+                  "cashout"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
+          "settled_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "user",
+                  "auto"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "user: settled by hand. auto: graded from final scores by auto-settle. Null while pending and for bets that were imported already settled.",
+            "title": "Settled By"
+          },
+          "source": {
+            "enum": [
+              "manual",
+              "sync"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "sport": {
+            "description": "League shared by every leg, \"multi\", or \"unknown\".",
+            "title": "Sport",
+            "type": "string"
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "stake": {
+            "title": "Stake",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "tracker.entered"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "settled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stored_records": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StoredRecordsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sync_connection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync Connection Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "bet_type",
+          "status",
+          "sport",
+          "sportsbook",
+          "stake",
+          "combined_price",
+          "combined_decimal_odds",
+          "odds_source",
+          "potential_payout",
+          "potential_profit",
+          "placed_at",
+          "source",
+          "legs",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ExportedBetOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One bet."
       },
       "FinalScoreOut": {
         "properties": {
@@ -5149,7 +6043,13 @@
           },
           "value": {
             "title": "Value",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "prop.game_log"
+              ]
+            }
           }
         },
         "required": [
@@ -5161,7 +6061,10 @@
           "result"
         ],
         "title": "GameLogEntryOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "event_id"
+        ]
       },
       "GameStartAlertCreate": {
         "additionalProperties": false,
@@ -5302,7 +6205,13 @@
               }
             ],
             "description": "Wilson 95% interval, upper bound.",
-            "title": "Ci High"
+            "title": "Ci High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           },
           "ci_low": {
             "anyOf": [
@@ -5314,12 +6223,24 @@
               }
             ],
             "description": "Wilson 95% interval, lower bound.",
-            "title": "Ci Low"
+            "title": "Ci Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           },
           "line": {
             "description": "The line the game log was graded against.",
             "title": "Line",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.grading_line"
+              ]
+            }
           },
           "line_source": {
             "description": "consensus: the most common line currently offered. season_median: no book is offering the market, so the half-point nearest the season median is used.",
@@ -5332,12 +6253,24 @@
           },
           "over_count": {
             "title": "Over Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           },
           "pushes": {
             "description": "Games that landed exactly on the line; excluded from rate.",
             "title": "Pushes",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           },
           "rate": {
             "anyOf": [
@@ -5349,16 +6282,34 @@
               }
             ],
             "description": "over_count / sample_size. Historical frequency only.",
-            "title": "Rate"
+            "title": "Rate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           },
           "sample_size": {
             "description": "Games counted in the rate (pushes excluded).",
             "title": "Sample Size",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           },
           "under_count": {
             "title": "Under Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.hit_rate"
+              ]
+            }
           }
         },
         "required": [
@@ -5370,7 +6321,9 @@
           "sample_size"
         ],
         "title": "HitRateOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One hit rate per answer."
       },
       "InAppPreferencesIn": {
         "additionalProperties": false,
@@ -5983,6 +6936,16 @@
             "title": "Market",
             "type": "string"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "series": {
             "items": {
               "$ref": "#/components/schemas/LineSeriesOut"
@@ -6070,10 +7033,22 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "history.points"
+              ]
+            }
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "history.points"
+              ]
+            }
           },
           "timestamp": {
             "format": "date-time",
@@ -6086,7 +7061,10 @@
           "price"
         ],
         "title": "LinePointOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "timestamp"
+        ]
       },
       "LineSeriesOut": {
         "properties": {
@@ -6116,7 +7094,11 @@
           "points"
         ],
         "title": "LineSeriesOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key",
+          "outcome_key"
+        ]
       },
       "LoginRequest": {
         "properties": {
@@ -6317,11 +7299,23 @@
         "properties": {
           "fair_price": {
             "$ref": "#/components/schemas/PriceOut",
-            "description": "The price with the margin removed."
+            "description": "The price with the margin removed.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.no_vig"
+              ]
+            }
           },
           "implied_probability": {
             "title": "Implied Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.no_vig"
+              ]
+            }
           },
           "label": {
             "title": "Label",
@@ -6329,10 +7323,22 @@
           },
           "no_vig_probability": {
             "title": "No Vig Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.no_vig"
+              ]
+            }
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.no_vig"
+              ]
+            }
           }
         },
         "required": [
@@ -6343,7 +7349,10 @@
           "fair_price"
         ],
         "title": "NoVigOutcomeOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "label"
+        ]
       },
       "NoVigRequest": {
         "properties": {
@@ -6407,7 +7416,13 @@
           "hold": {
             "description": "1 - 1/sum(implied probabilities).",
             "title": "Hold",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.no_vig"
+              ]
+            }
           },
           "method": {
             "const": "multiplicative",
@@ -6424,7 +7439,23 @@
           "overround": {
             "description": "Sum of implied probabilities minus 1.",
             "title": "Overround",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.no_vig"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "steps": {
             "items": {
@@ -6442,7 +7473,9 @@
           "steps"
         ],
         "title": "NoVigResponse",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One market per answer."
       },
       "NotificationListOut": {
         "properties": {
@@ -6601,14 +7634,26 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "odds.book_rows"
+              ]
+            }
           },
           "name": {
             "title": "Name",
             "type": "string"
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "odds.book_rows"
+              ]
+            }
           }
         },
         "required": [
@@ -6618,7 +7663,11 @@
           "is_best"
         ],
         "title": "OddsOutcomeOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "key",
+          "is_best"
+        ]
       },
       "ParlayLegIn": {
         "properties": {
@@ -6722,7 +7771,13 @@
             "type": "string"
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "result": {
             "title": "Result",
@@ -6736,7 +7791,11 @@
           "counted"
         ],
         "title": "ParlayLegOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "label",
+          "counted"
+        ]
       },
       "ParlayRequest": {
         "properties": {
@@ -6773,11 +7832,23 @@
         "properties": {
           "active_legs": {
             "title": "Active Legs",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "combined_decimal": {
             "title": "Combined Decimal",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "combined_price": {
             "anyOf": [
@@ -6788,7 +7859,13 @@
                 "type": "null"
               }
             ],
-            "description": "Null when every leg pushed or was voided (the stake is returned)."
+            "description": "Null when every leg pushed or was voided (the stake is returned).",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "combined_probability": {
             "anyOf": [
@@ -6800,7 +7877,13 @@
               }
             ],
             "description": "Only computed when every active leg has a win probability and the active legs are from distinct known events (a single active leg needs no `event_id`). Assumes independence. `probability_status` says why it is null.",
-            "title": "Combined Probability"
+            "title": "Combined Probability",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "correlation_warnings": {
             "description": "One sentence per reason the legs may be correlated: an `event_id` shared by several active legs, or active legs without an `event_id`. Empty otherwise.",
@@ -6812,7 +7895,13 @@
           },
           "dropped_legs": {
             "title": "Dropped Legs",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "legs": {
             "items": {
@@ -6830,7 +7919,13 @@
                 "type": "null"
               }
             ],
-            "title": "Payout"
+            "title": "Payout",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "probability_note": {
             "description": "The same reason as a sentence, kept for older clients. New clients should choose their wording from `probability_status`.",
@@ -6858,7 +7953,23 @@
                 "type": "null"
               }
             ],
-            "title": "Profit"
+            "title": "Profit",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "stake": {
             "anyOf": [
@@ -6869,7 +7980,13 @@
                 "type": "null"
               }
             ],
-            "title": "Stake"
+            "title": "Stake",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "calc.parlay"
+              ]
+            }
           },
           "steps": {
             "description": "The worked calculation, one line per step: each leg, the combined decimal, the payout when a stake was given, and the combined probability only when one was computed (`probability_status` is `computed`).",
@@ -6893,7 +8010,9 @@
           "steps"
         ],
         "title": "ParlayResponse",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One parlay per answer."
       },
       "PasswordChangeRequest": {
         "properties": {
@@ -7283,7 +8402,11 @@
           },
           "jersey_number": {
             "title": "Jersey Number",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "A shirt number: a label, not a quantity."
+            }
           },
           "league": {
             "enum": [
@@ -7357,7 +8480,11 @@
           },
           "jersey_number": {
             "title": "Jersey Number",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "A shirt number: a label, not a quantity."
+            }
           },
           "league": {
             "enum": [
@@ -7431,7 +8558,13 @@
                 "type": "null"
               }
             ],
-            "title": "Consensus Line"
+            "title": "Consensus Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.consensus_line"
+              ]
+            }
           },
           "data_mode": {
             "enum": [
@@ -7485,6 +8618,16 @@
           "player": {
             "$ref": "#/components/schemas/PlayerOut"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "split": {
             "enum": [
               "all",
@@ -7521,7 +8664,9 @@
           "data_mode"
         ],
         "title": "PlayerPropsOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One player and market per answer."
       },
       "PriceAtLeastAlertCreate": {
         "additionalProperties": false,
@@ -7621,14 +8766,20 @@
               -110
             ],
             "title": "American",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "price_member"
+            }
           },
           "decimal": {
             "examples": [
               1.9091
             ],
             "title": "Decimal",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "price_member"
+            }
           },
           "fractional": {
             "examples": [
@@ -7643,7 +8794,10 @@
               0.52381
             ],
             "title": "Implied Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "price_member"
+            }
           }
         },
         "required": [
@@ -7786,7 +8940,13 @@
                 "type": "null"
               }
             ],
-            "title": "Consensus Line"
+            "title": "Consensus Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.consensus_line"
+              ]
+            }
           },
           "event": {
             "$ref": "#/components/schemas/EventSummaryOut"
@@ -7801,16 +8961,34 @@
               }
             ],
             "description": "Share of the last 10 games over the consensus line. Not a prediction.",
-            "title": "L10 Hit Rate"
+            "title": "L10 Hit Rate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.board_hit_rate"
+              ]
+            }
           },
           "l10_over_count": {
             "title": "L10 Over Count",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.board_hit_rate"
+              ]
+            }
           },
           "l10_sample": {
             "description": "Games in the last-10 rate (pushes excluded).",
             "title": "L10 Sample",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.board_hit_rate"
+              ]
+            }
           },
           "market": {
             "title": "Market",
@@ -7818,6 +8996,16 @@
           },
           "player": {
             "$ref": "#/components/schemas/PlayerOut"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -7828,7 +9016,9 @@
           "l10_sample"
         ],
         "title": "PropBoardRowOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One row per player and market."
       },
       "PropOfferOut": {
         "properties": {
@@ -7866,7 +9056,13 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "prop.offer_rows"
+              ]
+            }
           },
           "over": {
             "anyOf": [
@@ -7876,7 +9072,13 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "prop.offer_rows"
+              ]
+            }
           },
           "sportsbook": {
             "$ref": "#/components/schemas/SportsbookRef"
@@ -7898,7 +9100,13 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "prop.offer_rows"
+              ]
+            }
           }
         },
         "required": [
@@ -7909,7 +9117,13 @@
           "is_best_under"
         ],
         "title": "PropOfferOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key",
+          "is_stale",
+          "is_best_over",
+          "is_best_under"
+        ]
       },
       "PropsCoverageOut": {
         "properties": {
@@ -7942,6 +9156,189 @@
           "status"
         ],
         "title": "PropsCoverageOut",
+        "type": "object"
+      },
+      "ProvenanceCallOut": {
+        "properties": {
+          "args": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Scalar arguments of the call, such as the market.",
+            "title": "Args"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only for a stored call: when the stored number was computed and written.",
+            "title": "As Of"
+          },
+          "inputs": {
+            "description": "Names of the entries of `inputs` the call was given.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "links": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Inputs taken from an earlier call of a stored method: input name to [call index, output name].",
+            "title": "Links"
+          },
+          "method": {
+            "description": "Method id, for example `odds.consensus_probability`.",
+            "title": "Method",
+            "type": "string"
+          },
+          "version": {
+            "description": "Method version. A changed calculation is a new version.",
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "version",
+          "inputs"
+        ],
+        "title": "ProvenanceCallOut",
+        "type": "object"
+      },
+      "ProvenanceFieldOut": {
+        "properties": {
+          "call": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Index into `calls`.",
+            "title": "Call"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The named output of that call.",
+            "title": "Output"
+          },
+          "unrecorded": {
+            "anyOf": [
+              {
+                "enum": [
+                  "method_not_recorded",
+                  "stored_value_differs"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set instead of `call` for a stored number whose computation was not recorded (`method_not_recorded`) or whose record no longer describes the stored value (`stored_value_differs`). No method or time is claimed for it.",
+            "title": "Unrecorded"
+          }
+        },
+        "title": "ProvenanceFieldOut",
+        "type": "object"
+      },
+      "ProvenanceOut": {
+        "description": "How every number of the object holding it was computed.\n\n`fields` maps the path of each number, and of each label saying what a number refers to\n(a book, an outcome, a leg), relative to this object, with `[*]` for list elements, to the\noutput of one call. Running the calls in order on `inputs` (and on earlier outputs, for\n`links`) gives every value at those paths exactly.",
+        "properties": {
+          "as_of": {
+            "description": "The clock when this object's per-request calls ran.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/ProvenanceCallOut"
+            },
+            "title": "Calls",
+            "type": "array"
+          },
+          "fields": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ProvenanceFieldOut"
+            },
+            "title": "Fields",
+            "type": "object"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "description": "Every input of the calls, by name, exactly.",
+            "title": "Inputs",
+            "type": "object"
+          }
+        },
+        "required": [
+          "as_of",
+          "inputs",
+          "calls",
+          "fields"
+        ],
+        "title": "ProvenanceOut",
         "type": "object"
       },
       "ProviderHealthOut": {
@@ -8245,11 +9642,23 @@
         "properties": {
           "away": {
             "title": "Away",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "event.score"
+              ]
+            }
           },
           "home": {
             "title": "Home",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "event.score"
+              ]
+            }
           }
         },
         "required": [
@@ -8257,7 +9666,9 @@
           "away"
         ],
         "title": "ScoreOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One score per event."
       },
       "SetFlagRequest": {
         "properties": {
@@ -8329,7 +9740,13 @@
         "properties": {
           "bets": {
             "title": "Bets",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           },
           "key": {
             "title": "Key",
@@ -8341,7 +9758,13 @@
           },
           "staked": {
             "title": "Staked",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.analytics"
+              ]
+            }
           }
         },
         "required": [
@@ -8351,7 +9774,10 @@
           "staked"
         ],
         "title": "StakeBucketOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "key"
+        ]
       },
       "StakeReminderOut": {
         "description": "A reminder, never a limit: bets are always saved.",
@@ -8460,6 +9886,39 @@
           "status"
         ],
         "title": "StatusCoverageOut",
+        "type": "object"
+      },
+      "StoredRecordsOut": {
+        "description": "The records stored with a bet's numbers (P0.2), copied verbatim from its row.",
+        "properties": {
+          "price": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the price was computed from the legs, and when.",
+            "title": "Price"
+          },
+          "settle": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How the payout and profit were computed, and when.",
+            "title": "Settle"
+          }
+        },
+        "title": "StoredRecordsOut",
         "type": "object"
       },
       "SuspendUserRequest": {
@@ -8753,7 +10212,13 @@
         "properties": {
           "cumulative_profit": {
             "title": "Cumulative Profit",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.summary"
+              ]
+            }
           },
           "date": {
             "format": "date",
@@ -8766,7 +10231,10 @@
           "cumulative_profit"
         ],
         "title": "TimelinePointOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "date"
+        ]
       },
       "TokenResponse": {
         "properties": {
@@ -8880,27 +10348,57 @@
         "properties": {
           "best_price": {
             "$ref": "#/components/schemas/PriceOut",
-            "description": "Best open, non-stale price for the outcome."
+            "description": "Best open, non-stale price for the outcome.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           },
           "books_in_consensus": {
             "description": "Books in that mean (at least 2).",
             "title": "Books In Consensus",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           },
           "breakeven_probability": {
             "description": "1 / decimal price: the probability at which the best price has zero EV.",
             "title": "Breakeven Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           },
           "consensus_probability": {
             "description": "Mean no-vig probability of the outcome over the other books at the same line. The sportsbook with the best price is not part of it.",
             "title": "Consensus Probability",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           },
           "edge": {
             "description": "Expected value per 1 unit staked at the best price if the consensus probability were the true probability, as a fraction. Not a forecast.",
             "title": "Edge",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           },
           "event": {
             "$ref": "#/components/schemas/EventSummaryOut"
@@ -8928,7 +10426,13 @@
               }
             ],
             "description": "The line this outcome is quoted at (spread and total).",
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "quoted",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           },
           "market": {
             "enum": [
@@ -8947,6 +10451,16 @@
             "title": "Outcome Name",
             "type": "string"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sportsbook": {
             "$ref": "#/components/schemas/SportsbookRef",
             "description": "The sportsbook offering that price."
@@ -8954,7 +10468,13 @@
           "stale_after_seconds": {
             "description": "A quote older than this is stale and is not on this screen.",
             "title": "Stale After Seconds",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "value.best_vs_consensus"
+              ]
+            }
           }
         },
         "required": [
@@ -8971,7 +10491,11 @@
           "stale_after_seconds"
         ],
         "title": "ValueRowOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key",
+          "outcome_key"
+        ]
       },
       "ValueScreenOut": {
         "properties": {
@@ -9000,7 +10524,11 @@
           },
           "min_edge": {
             "title": "Min Edge",
-            "type": "number"
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "echo",
+              "reason": "The request's `min_edge`, returned unchanged."
+            }
           },
           "rows": {
             "description": "Largest edge first.",
@@ -11934,6 +13462,18 @@
               ],
               "title": "Bet Type"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -11995,6 +13535,20 @@
       "post": {
         "description": "OddVex never places wagers. This only records a bet for tracking. If you set a weekly staking reminder and this bet takes the week's total to or past it, a `stake_reminder` notification is created; the bet is saved either way.\n\nThe bet is checked completely before anything is saved. Prices are stored as decimal odds with six decimal places and stakes in cents: a price that would be stored as 1.000000 or less (`invalid_decimal_odds`), a price or combined parlay price above 9999999999.999999 (`odds_out_of_range`), a stake that would be stored as 0.00 (`invalid_stake`) and a stake and price whose payout is above 999999999999.99 (`payout_out_of_range`) are each a 422, and a 422 never saves anything.\n\n**Retrying safely.** Send `client_request_id` (8 to 64 characters from `A-Z a-z 0-9 _ -`, for example a UUID made once per filled-in form) and send the same value again when you retry a create whose answer you did not receive. The first request stores the bet and answers 201. Every later request from the same account with the same id answers **200** with the bet that was stored the first time: no second bet, no second audit entry and no second staking reminder. The stored bet is returned even if the repeated body differs, so use a new id for a new or edited bet. This also holds when the retry arrives while the first request is still running. A repeat is still a request: a body that does not pass this schema is a 422 and a request over the write limit is a 429, with or without a known id. An id is only compared within one account, and is free again once that bet is deleted.\n\nAn account holds at most `ODDVEX_MAX_BETS_PER_USER` bets (default 5,000), imported bets included: at the cap this answers 409 `bet_limit_reached` with `details.max_bets`. Bet writes are limited per user (120 a minute and 2,000 a day by default): over the limit this answers 429 `rate_limited` with `Retry-After`.",
         "operationId": "create_bet",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12082,6 +13636,20 @@
       "get": {
         "description": "Computed only from your settled bets. Ratios are fractions. With fewer than 30 settled bets `sample_note` says the results are mostly noise. Behind the `tracker_analytics` flag.",
         "operationId": "get_bet_analytics",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -12139,6 +13707,20 @@
       "post": {
         "description": "Looks at each of your pending bets. A bet is settled when every leg has a structured selection (`gradeable`) and every leg's event is final: the legs are graded from the final score and the bet goes through the same settlement as a manual settle, marked `settled_by: auto`. Other bets are listed in `skipped` with a reason. Calling this again settles nothing new. Each settled bet also creates a `bet_settled` notification. One call settles at most 200 bets, oldest first; when it stops there with pending bets left unexamined, `has_more` is true and calling again continues; it is false otherwise, and always sent. Counts towards the per-user write limit, and one account runs one auto-settle at a time: a call that arrives while another of the same account is still running is not started (both are 429 `rate_limited` with `Retry-After`).",
         "operationId": "auto_settle_bets",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -12195,6 +13777,20 @@
     "/v1/bets/summary": {
       "get": {
         "operationId": "get_bet_summary",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -12318,6 +13914,18 @@
               "title": "Bet Id",
               "type": "string"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -12383,6 +13991,18 @@
             "schema": {
               "title": "Bet Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
             }
           }
         ],
@@ -12578,6 +14198,18 @@
             "schema": {
               "title": "Bet Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
             }
           }
         ],
@@ -14593,6 +16225,18 @@
               "description": "UTC date, YYYY-MM-DD",
               "title": "Date"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -14638,6 +16282,18 @@
             "schema": {
               "title": "Event Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
             }
           }
         ],
@@ -14706,6 +16362,18 @@
               "title": "Market",
               "type": "string"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -14773,6 +16441,18 @@
               ],
               "title": "Market",
               "type": "string"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
             }
           }
         ],
@@ -15761,6 +17441,18 @@
               "title": "Player Id",
               "type": "string"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -15863,6 +17555,18 @@
               "title": "Split",
               "type": "string"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -15949,6 +17653,18 @@
               "description": "A prop market key. Unknown: empty list. Blank: no market filter.",
               "title": "Market"
             }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -15986,6 +17702,20 @@
     "/v1/quant/clv": {
       "post": {
         "operationId": "quant_clv",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -16027,6 +17757,20 @@
     "/v1/quant/convert": {
       "post": {
         "operationId": "quant_convert",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -16068,6 +17812,20 @@
     "/v1/quant/ev": {
       "post": {
         "operationId": "quant_ev",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -16109,6 +17867,20 @@
     "/v1/quant/no-vig": {
       "post": {
         "operationId": "quant_no_vig",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -16150,6 +17922,20 @@
     "/v1/quant/parlay": {
       "post": {
         "operationId": "quant_parlay",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -16717,6 +18503,18 @@
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
             }
           }
         ],

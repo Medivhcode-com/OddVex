@@ -77,6 +77,13 @@ _SPECS = (
         "(GET /v1/admin/archive/stats names the problem).",
         settings_problem=Settings.snapshot_settings_problem,
     ),
+    FlagSpec(
+        "calculation_provenance",
+        False,
+        "Calculation provenance: with `provenance=true` the odds, value, prop, tracker and "
+        "calculator routes return the method, version, inputs and time behind each number; "
+        "new bet prices and settlements store the method that produced them.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

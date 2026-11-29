@@ -4,26 +4,22 @@ from __future__ import annotations
 
 import functools
 from collections.abc import Callable
-from decimal import Decimal
 from typing import Literal
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
 from ..errors import ERROR_RESPONSES
-from ..quant import (
-    ParlayLeg,
-    ProbabilityStatus,
-    QuantError,
-    closing_line_value,
-    combine_parlay,
-    decimal_to_american,
-    expected_value,
-    no_vig,
-    probability_to_decimal,
+from ..provenance.deps import ProvBuildDep, checked
+from ..provenance.schemas import CarrierModel, ProvenanceOut, number, subjects
+from ..quant import ProbabilityStatus, QuantError
+from ..quant.calculators import (
+    CLV_OUTPUTS,
+    EV_OUTPUTS,
+    NO_VIG_OUTPUTS,
+    PARLAY_OUTPUTS,
 )
-from ..quant.odds import MAX_DECIMAL_ODDS, bounded_price
-from ..schemas import OddsFormatIn, OddsValue, PriceOut, odds_to_decimal, price_out
+from ..schemas import OddsFormatIn, OddsValue, PriceOut
 
 router = APIRouter(prefix="/quant", tags=["quant"], responses=ERROR_RESPONSES)
 
@@ -31,20 +27,6 @@ EV_CAVEAT = (
     "EV depends entirely on the win probability you enter. OddVex does not estimate that "
     "probability and does not claim any predictive edge."
 )
-
-
-def _price(value: OddsValue, odds_format: str, what: str = "The price") -> Decimal:
-    """A price as typed, in decimal odds: 422 (``QuantError``) for one that is not a price
-    in ``odds_format`` or is longer than :data:`MAX_DECIMAL_ODDS`."""
-    try:
-        decimal = odds_to_decimal(value, odds_format)
-    except ArithmeticError as exc:
-        # A number with an exponent too large for decimal arithmetic, such as "1e9999999".
-        raise QuantError(
-            f"{what} is too long to compute: in decimal odds it must be at most {MAX_DECIMAL_ODDS}",
-            code="odds_out_of_range",
-        ) from exc
-    return bounded_price(decimal, what)
 
 
 def _computable[**P, R](route: Callable[P, R]) -> Callable[P, R]:
@@ -61,38 +43,18 @@ def _computable[**P, R](route: Callable[P, R]) -> Callable[P, R]:
     return wrapper
 
 
-def _fmt(value: Decimal | float, places: int = 4) -> str:
-    return f"{float(value):.{places}f}"
-
-
-def _pct(value: float, places: int = 2) -> str:
-    return f"{value * 100:.{places}f}%"
-
-
-def _american(value: int) -> str:
-    return f"+{value}" if value > 0 else str(value)
-
-
-def _conversion_step(value: OddsValue, odds_format: str, decimal: Decimal) -> str:
-    if odds_format == "american":
-        american = decimal_to_american(decimal)
-        if american > 0:
-            return f"American {_american(american)}: decimal = 1 + {american}/100 = {_fmt(decimal)}"
-        return f"American {american}: decimal = 1 + 100/{abs(american)} = {_fmt(decimal)}"
-    if odds_format == "fractional":
-        return f"Fractional {value}: decimal = 1 + {value} = {_fmt(decimal)}"
-    return f"Decimal {_fmt(decimal)} (already decimal odds)"
-
-
 # -------------------------------------------------------------------- convert
 class ConvertRequest(BaseModel):
     odds: OddsValue = Field(examples=[-110, "+150", 2.5, "5/2"])
     odds_format: OddsFormatIn = "american"
 
 
-class ConvertResponse(BaseModel):
-    price: PriceOut
+class ConvertResponse(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One price per answer.")}
+
+    price: PriceOut = Field(json_schema_extra=number("derived", "calc.convert"))
     steps: list[str]
+    provenance: ProvenanceOut | None = None
 
 
 @router.post(
@@ -102,18 +64,11 @@ class ConvertResponse(BaseModel):
     summary="Convert a price between American, decimal and fractional",
 )
 @_computable
-def quant_convert(body: ConvertRequest) -> ConvertResponse:
-    decimal = _price(body.odds, body.odds_format)
-    price = price_out(decimal)
-    return ConvertResponse(
-        price=price,
-        steps=[
-            _conversion_step(body.odds, body.odds_format, decimal),
-            f"American = {_american(price.american)} (nearest whole number)",
-            f"Fractional = {price.fractional} (reduced, denominator up to 100)",
-            f"Implied probability = 1 / {_fmt(decimal)} = {_pct(price.implied_probability)} "
-            "(includes the bookmaker margin)",
-        ],
+def quant_convert(body: ConvertRequest, prov: ProvBuildDep) -> ConvertResponse:
+    c = prov.carrier()
+    out = c.calc("calc.convert", request=body.model_dump(mode="json"), bind={"price": "price"})
+    return checked(
+        prov, c.seal(ConvertResponse(price=PriceOut(**out["price"]), steps=out["steps"]))
     )
 
 
@@ -129,20 +84,32 @@ class NoVigRequest(BaseModel):
     labels: list[str] | None = Field(default=None, description="Optional outcome names.")
 
 
+_NO_VIG = number("derived", "calc.no_vig")
+
+
 class NoVigOutcomeOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("label")}
+
     label: str
-    price: PriceOut
-    implied_probability: float
-    no_vig_probability: float
-    fair_price: PriceOut = Field(description="The price with the margin removed.")
+    price: PriceOut = Field(json_schema_extra=number("entered", "calc.no_vig"))
+    implied_probability: float = Field(json_schema_extra=_NO_VIG)
+    no_vig_probability: float = Field(json_schema_extra=_NO_VIG)
+    fair_price: PriceOut = Field(
+        description="The price with the margin removed.", json_schema_extra=_NO_VIG
+    )
 
 
-class NoVigResponse(BaseModel):
+class NoVigResponse(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One market per answer.")}
+
     outcomes: list[NoVigOutcomeOut]
-    overround: float = Field(description="Sum of implied probabilities minus 1.")
-    hold: float = Field(description="1 - 1/sum(implied probabilities).")
+    overround: float = Field(
+        description="Sum of implied probabilities minus 1.", json_schema_extra=_NO_VIG
+    )
+    hold: float = Field(description="1 - 1/sum(implied probabilities).", json_schema_extra=_NO_VIG)
     method: Literal["multiplicative"]
     steps: list[str]
+    provenance: ProvenanceOut | None = None
 
 
 @router.post(
@@ -152,53 +119,31 @@ class NoVigResponse(BaseModel):
     summary="Remove the bookmaker margin from an n-way market (proportional method)",
 )
 @_computable
-def quant_no_vig(body: NoVigRequest) -> NoVigResponse:
-    decimals = [_price(value, body.odds_format) for value in body.odds]
-    labels = list(body.labels or [])
-    labels += [f"Outcome {i + 1}" for i in range(len(labels), len(decimals))]
-    result = no_vig(decimals)
-    booksum = 1.0 + result.overround
-    steps = [
-        f"{label}: implied = 1 / {_fmt(decimal)} = {_pct(implied)}"
-        for label, decimal, implied in zip(
-            labels, decimals, result.implied_probabilities, strict=False
-        )
+def quant_no_vig(body: NoVigRequest, prov: ProvBuildDep) -> NoVigResponse:
+    c = prov.carrier()
+    bound = [path for path in NO_VIG_OUTPUTS if path != "steps"]
+    out = c.calc("calc.no_vig", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    columns = [
+        out[f"outcomes[*].{name}"]
+        for name in ("label", "price", "implied_probability", "no_vig_probability", "fair_price")
     ]
-    steps.append(
-        "Sum of implied probabilities = "
-        + " + ".join(_pct(p) for p in result.implied_probabilities)
-        + f" = {_pct(booksum)}"
-    )
-    steps.append(f"Overround = {_pct(booksum)} - 100% = {_pct(result.overround)}")
-    steps.append(f"Hold = 1 - 1/{booksum:.4f} = {_pct(result.hold)}")
-    steps += [
-        f"{label}: no-vig = {_pct(implied)} / {_pct(booksum)} = {_pct(fair)}"
-        for label, implied, fair in zip(
-            labels, result.implied_probabilities, result.fair_probabilities, strict=False
-        )
-    ]
-    return NoVigResponse(
+    response = NoVigResponse(
         outcomes=[
             NoVigOutcomeOut(
                 label=label,
-                price=price_out(decimal),
-                implied_probability=round(implied, 6),
-                no_vig_probability=round(fair, 6),
-                fair_price=price_out(probability_to_decimal(fair)),
+                price=PriceOut(**price),
+                implied_probability=implied,
+                no_vig_probability=fair,
+                fair_price=PriceOut(**fair_price),
             )
-            for label, decimal, implied, fair in zip(
-                labels,
-                decimals,
-                result.implied_probabilities,
-                result.fair_probabilities,
-                strict=False,
-            )
+            for label, price, implied, fair, fair_price in zip(*columns, strict=True)
         ],
-        overround=round(result.overround, 6),
-        hold=round(result.hold, 6),
+        overround=out["overround"],
+        hold=out["hold"],
         method="multiplicative",
-        steps=steps,
+        steps=out["steps"],
     )
+    return checked(prov, c.seal(response))
 
 
 # ------------------------------------------------------------------------- EV
@@ -211,17 +156,30 @@ class EVRequest(BaseModel):
     stake: float = Field(default=1.0, gt=0, le=1_000_000)
 
 
-class EVResponse(BaseModel):
-    price: PriceOut
-    win_probability: float
-    stake: float
-    ev_per_unit: float = Field(description="Expected profit per 1 unit staked.")
-    ev_percent: float
-    expected_profit: float = Field(description="Expected profit for the stake given.")
-    breakeven_probability: float
-    edge: float = Field(description="win_probability - breakeven_probability.")
+_EV = number("derived", "calc.ev")
+_EV_ENTERED = number("entered", "calc.ev")
+
+
+class EVResponse(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One price per answer.")}
+
+    price: PriceOut = Field(json_schema_extra=_EV_ENTERED)
+    win_probability: float = Field(json_schema_extra=_EV_ENTERED)
+    stake: float = Field(json_schema_extra=_EV_ENTERED)
+    ev_per_unit: float = Field(
+        description="Expected profit per 1 unit staked.", json_schema_extra=_EV
+    )
+    ev_percent: float = Field(json_schema_extra=_EV)
+    expected_profit: float = Field(
+        description="Expected profit for the stake given.", json_schema_extra=_EV
+    )
+    breakeven_probability: float = Field(json_schema_extra=_EV)
+    edge: float = Field(
+        description="win_probability - breakeven_probability.", json_schema_extra=_EV
+    )
     steps: list[str]
     caveat: str
+    provenance: ProvenanceOut | None = None
 
 
 @router.post(
@@ -231,30 +189,17 @@ class EVResponse(BaseModel):
     summary="Expected value of a price for a win probability you supply",
 )
 @_computable
-def quant_ev(body: EVRequest) -> EVResponse:
-    decimal = _price(body.odds, body.odds_format)
-    result = expected_value(body.win_probability, decimal, body.stake)
-    p = result.win_probability
-    return EVResponse(
-        price=price_out(decimal),
-        win_probability=p,
-        stake=body.stake,
-        ev_per_unit=round(result.ev_per_unit, 6),
-        ev_percent=round(result.ev_percent, 4),
-        expected_profit=float(result.expected_profit),
-        breakeven_probability=round(result.breakeven_probability, 6),
-        edge=round(result.edge, 6),
-        steps=[
-            _conversion_step(body.odds, body.odds_format, decimal),
-            f"Profit per unit if it wins = {_fmt(decimal)} - 1 = {_fmt(decimal - 1)}",
-            f"EV per unit = p x profit - (1 - p) = {p:.4f} x {_fmt(decimal - 1)} - {1 - p:.4f} "
-            f"= {result.ev_per_unit:+.4f}",
-            f"EV% = {result.ev_percent:+.2f}%",
-            f"Break-even probability = 1 / {_fmt(decimal)} = {_pct(result.breakeven_probability)}",
-            f"Expected profit on a {body.stake:.2f} stake = {float(result.expected_profit):+.2f}",
-        ],
+def quant_ev(body: EVRequest, prov: ProvBuildDep) -> EVResponse:
+    c = prov.carrier()
+    bound = [path for path in EV_OUTPUTS if path != "steps"]
+    out = c.calc("calc.ev", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    response = EVResponse(
+        price=PriceOut(**out["price"]),
+        **{path: out[path] for path in bound if path != "price"},
+        steps=out["steps"],
         caveat=EV_CAVEAT,
     )
+    return checked(prov, c.seal(response))
 
 
 # --------------------------------------------------------------------- parlay
@@ -278,31 +223,41 @@ class ParlayRequest(BaseModel):
     stake: float | None = Field(default=None, gt=0, le=1_000_000)
 
 
+_PARLAY = number("derived", "calc.parlay")
+_PARLAY_ENTERED = number("entered", "calc.parlay")
+
+
 class ParlayLegOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("label", "counted")}
+
     label: str
-    price: PriceOut
+    price: PriceOut = Field(json_schema_extra=_PARLAY_ENTERED)
     result: str
     event_id: str | None = None
     counted: bool = Field(description="False when the leg pushed or was voided.")
 
 
-class ParlayResponse(BaseModel):
+class ParlayResponse(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One parlay per answer.")}
+
     legs: list[ParlayLegOut]
     combined_price: PriceOut | None = Field(
-        description="Null when every leg pushed or was voided (the stake is returned)."
+        description="Null when every leg pushed or was voided (the stake is returned).",
+        json_schema_extra=_PARLAY,
     )
-    combined_decimal: float
-    active_legs: int
-    dropped_legs: int
-    stake: float | None = None
-    payout: float | None = None
-    profit: float | None = None
+    combined_decimal: float = Field(json_schema_extra=_PARLAY)
+    active_legs: int = Field(json_schema_extra=_PARLAY)
+    dropped_legs: int = Field(json_schema_extra=_PARLAY)
+    stake: float | None = Field(default=None, json_schema_extra=_PARLAY_ENTERED)
+    payout: float | None = Field(default=None, json_schema_extra=_PARLAY)
+    profit: float | None = Field(default=None, json_schema_extra=_PARLAY)
     combined_probability: float | None = Field(
+        json_schema_extra=_PARLAY,
         description=(
             "Only computed when every active leg has a win probability and the active legs "
             "are from distinct known events (a single active leg needs no `event_id`). "
             "Assumes independence. `probability_status` says why it is null."
-        )
+        ),
     )
     probability_status: ProbabilityStatus = Field(
         description=(
@@ -340,6 +295,7 @@ class ParlayResponse(BaseModel):
             "computed (`probability_status` is `computed`)."
         )
     )
+    provenance: ProvenanceOut | None = None
 
 
 @router.post(
@@ -349,86 +305,38 @@ class ParlayResponse(BaseModel):
     summary="Combined parlay price and payout",
 )
 @_computable
-def quant_parlay(body: ParlayRequest) -> ParlayResponse:
-    decimals = [_price(leg.odds, leg.odds_format) for leg in body.legs]
-    labels = [leg.label or f"Leg {i + 1}" for i, leg in enumerate(body.legs)]
-    # Pushed and void legs count as 1, so the counted legs alone make the combined price.
-    combined = Decimal(1)
-    for leg, decimal in zip(body.legs, decimals, strict=True):
-        if leg.result not in ("push", "void"):
-            combined *= decimal
-    bounded_price(combined, "The combined price of the parlay")
-    result = combine_parlay(
-        [
-            ParlayLeg(
-                decimal_odds=decimal,
-                event_id=leg.event_id,
-                win_probability=leg.win_probability,
-                result=leg.result,
-                label=label,
-            )
-            for leg, decimal, label in zip(body.legs, decimals, labels, strict=True)
-        ],
-        stake=body.stake,
-    )
-    steps: list[str] = []
-    factors: list[str] = []
-    for leg, decimal, label in zip(body.legs, decimals, labels, strict=True):
-        if leg.result in ("push", "void"):
-            steps.append(f"{label}: {leg.result}, dropped (counts as 1.0000)")
-        else:
-            steps.append(f"{label}: decimal {_fmt(decimal)}")
-            factors.append(_fmt(decimal))
-    steps.append(
-        "Combined decimal = "
-        + (" x ".join(factors) if factors else "1.0000 (no active legs)")
-        + f" = {_fmt(result.combined_decimal)}"
-    )
-    if body.stake is not None and result.payout is not None and result.profit is not None:
-        steps.append(
-            f"Payout = {body.stake:.2f} x {_fmt(result.combined_decimal)} = "
-            f"{float(result.payout):.2f} (profit {float(result.profit):+.2f})"
-        )
-    if result.combined_probability is not None:
-        steps.append(
-            "Combined probability = "
-            + " x ".join(
-                f"{leg.win_probability:.4f}"
-                for leg in body.legs
-                if leg.win_probability is not None and leg.result not in ("push", "void")
-            )
-            + f" = {_pct(result.combined_probability)} (assumes independence)"
-        )
-    # Without a combined probability the working ends here: the reason is in
-    # ``probability_status`` and ``probability_note``, not in a step that computes nothing.
-    return ParlayResponse(
+def quant_parlay(body: ParlayRequest, prov: ProvBuildDep) -> ParlayResponse:
+    c = prov.carrier()
+    bound = [path for path in PARLAY_OUTPUTS if path not in _PARLAY_TEXT]
+    out = c.calc("calc.parlay", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    combined = out["combined_price"]
+    response = ParlayResponse(
         legs=[
             ParlayLegOut(
                 label=label,
-                price=price_out(decimal),
+                price=PriceOut(**price),
                 result=leg.result,
                 event_id=leg.event_id,
-                counted=leg.result not in ("push", "void"),
+                counted=counted,
             )
-            for leg, decimal, label in zip(body.legs, decimals, labels, strict=True)
+            for leg, label, price, counted in zip(
+                body.legs,
+                out["legs[*].label"],
+                out["legs[*].price"],
+                out["legs[*].counted"],
+                strict=True,
+            )
         ],
-        combined_price=price_out(result.combined_decimal) if result.combined_decimal > 1 else None,
-        combined_decimal=round(float(result.combined_decimal), 4),
-        active_legs=result.active_legs,
-        dropped_legs=result.dropped_legs,
-        stake=body.stake,
-        payout=float(result.payout) if result.payout is not None else None,
-        profit=float(result.profit) if result.profit is not None else None,
-        combined_probability=(
-            round(result.combined_probability, 6)
-            if result.combined_probability is not None
-            else None
-        ),
-        probability_status=result.probability_status,
-        probability_note=result.probability_note,
-        correlation_warnings=result.correlation_warnings,
-        steps=steps,
+        combined_price=PriceOut(**combined) if combined is not None else None,
+        **{path: out[path] for path in PARLAY_OUTPUTS if path not in _PARLAY_BUILT},
     )
+    return checked(prov, c.seal(response))
+
+
+#: Outputs of ``calc.parlay`` that are text, not bound paths of the response.
+_PARLAY_TEXT = ("probability_status", "probability_note", "correlation_warnings", "steps")
+#: Outputs the response takes apart above.
+_PARLAY_BUILT = ("legs[*].label", "legs[*].counted", "legs[*].price", "combined_price")
 
 
 # ------------------------------------------------------------------------ CLV
@@ -442,22 +350,33 @@ class CLVRequest(BaseModel):
     odds_format: OddsFormatIn = "american"
 
 
-class CLVResponse(BaseModel):
-    price: PriceOut
-    closing_price: PriceOut
-    clv: float = Field(description="decimal_taken / decimal_closing - 1, as a fraction.")
-    clv_percent: float
+_CLV = number("derived", "calc.clv")
+_CLV_ENTERED = number("entered", "calc.clv")
+
+
+class CLVResponse(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One price per answer.")}
+
+    price: PriceOut = Field(json_schema_extra=_CLV_ENTERED)
+    closing_price: PriceOut = Field(json_schema_extra=_CLV_ENTERED)
+    clv: float = Field(
+        description="decimal_taken / decimal_closing - 1, as a fraction.", json_schema_extra=_CLV
+    )
+    clv_percent: float = Field(json_schema_extra=_CLV)
     beat_close: bool
-    closing_no_vig_probability: float | None = None
+    closing_no_vig_probability: float | None = Field(default=None, json_schema_extra=_CLV)
     no_vig_probability_delta: float | None = Field(
         default=None,
         description="No-vig closing probability minus the implied probability of your price.",
+        json_schema_extra=_CLV,
     )
     ev_at_close_percent: float | None = Field(
         default=None,
         description="EV% of your price if the no-vig close were the true probability.",
+        json_schema_extra=_CLV,
     )
     steps: list[str]
+    provenance: ProvenanceOut | None = None
 
 
 @router.post(
@@ -467,49 +386,15 @@ class CLVResponse(BaseModel):
     summary="Closing line value of a price against the close",
 )
 @_computable
-def quant_clv(body: CLVRequest) -> CLVResponse:
-    taken = _price(body.odds, body.odds_format)
-    closing = _price(body.closing_odds, body.odds_format, "The closing price")
-    opposite = (
-        _price(body.closing_opposite_odds, body.odds_format, "The closing opposite price")
-        if body.closing_opposite_odds is not None
-        else None
+def quant_clv(body: CLVRequest, prov: ProvBuildDep) -> CLVResponse:
+    c = prov.carrier()
+    bound = [path for path in CLV_OUTPUTS if path not in ("steps", "beat_close")]
+    out = c.calc("calc.clv", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    response = CLVResponse(
+        price=PriceOut(**out["price"]),
+        closing_price=PriceOut(**out["closing_price"]),
+        **{path: out[path] for path in bound if path not in ("price", "closing_price")},
+        beat_close=out["beat_close"],
+        steps=out["steps"],
     )
-    result = closing_line_value(taken, closing, opposite)
-    steps = [
-        f"Price taken: decimal {_fmt(taken)}",
-        f"Closing price: decimal {_fmt(closing)}",
-        f"CLV = {_fmt(taken)} / {_fmt(closing)} - 1 = {result.clv_percent:+.2f}%",
-    ]
-    if result.closing_no_vig_probability is not None and opposite is not None:
-        implied_taken = float(1 / taken)
-        steps += [
-            f"No-vig closing probability from {_fmt(closing)} and {_fmt(opposite)} = "
-            f"{_pct(result.closing_no_vig_probability)}",
-            f"Implied probability of the price taken = 1 / {_fmt(taken)} = {_pct(implied_taken)}",
-            f"Probability delta = {_pct(result.closing_no_vig_probability)} - "
-            f"{_pct(implied_taken)} = {(result.no_vig_probability_delta or 0) * 100:+.2f} points",
-        ]
-    else:
-        steps.append("No-vig comparison skipped: closing price of the other side not supplied")
-    return CLVResponse(
-        price=price_out(taken),
-        closing_price=price_out(closing),
-        clv=round(result.clv_percent / 100, 6),
-        clv_percent=round(result.clv_percent, 4),
-        beat_close=result.beat_close,
-        closing_no_vig_probability=(
-            round(result.closing_no_vig_probability, 6)
-            if result.closing_no_vig_probability is not None
-            else None
-        ),
-        no_vig_probability_delta=(
-            round(result.no_vig_probability_delta, 6)
-            if result.no_vig_probability_delta is not None
-            else None
-        ),
-        ev_at_close_percent=(
-            round(result.ev_at_close_percent, 4) if result.ev_at_close_percent is not None else None
-        ),
-        steps=steps,
-    )
+    return checked(prov, c.seal(response))

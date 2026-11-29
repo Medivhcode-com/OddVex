@@ -25,6 +25,7 @@ DEFAULTS = {
     "email_flows": True,
     "premium_gating": False,
     "snapshot_archive": False,
+    "calculation_provenance": False,
 }
 
 

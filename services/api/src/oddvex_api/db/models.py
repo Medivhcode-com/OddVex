@@ -148,6 +148,13 @@ class Bet(Base):
     client_request_id: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+    #: Calculation provenance (P0.2): the record of the computation that wrote
+    #: ``odds_decimal`` (only when priced from the legs) and of the one that wrote
+    #: ``payout`` and ``profit`` (``provenance/records.py``). NULL when the flag was off at
+    #: the write, and for every bet written before P0.2. Deferred: a default read never
+    #: selects them.
+    price_record: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
+    settle_record: Mapped[dict[str, Any] | None] = mapped_column(JSON, deferred=True)
 
     user: Mapped[User] = relationship(back_populates="bets")
     legs: Mapped[list[BetLeg]] = relationship(

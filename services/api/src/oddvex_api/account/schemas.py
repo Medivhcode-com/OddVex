@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from ..alerts.schemas import AlertRuleOut
 from ..auth.schemas import UserOut
-from ..bets.schemas import BetOut
+from ..bets.schemas import ExportedBetOut
 from ..community.schemas import CommunityExportOut
 from ..notifications.schemas import (
     NotificationOut,
@@ -35,7 +35,7 @@ class AccountExportOut(BaseModel):
     exported_at: datetime
     format_version: int = Field(default=1, description="Version of this document's layout.")
     user: UserOut
-    bets: list[BetOut]
+    bets: list[ExportedBetOut]
     watchlist: list[WatchlistItemOut]
     sync_connections: list[SyncConnectionOut]
     sync_runs: list[SyncRunOut]

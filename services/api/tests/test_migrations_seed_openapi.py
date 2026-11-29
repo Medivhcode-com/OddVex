@@ -1350,6 +1350,162 @@ def test_upgrade_from_0007_with_existing_data_then_downgrade(
         _reset_external_database(url)
 
 
+@pytest.mark.parametrize("backend", _database_urls())
+def test_upgrade_from_0008_with_existing_data_then_downgrade(
+    backend: str, tmp_path: Path, make_app: AppFactory
+) -> None:
+    """0009 only adds two nullable record columns to ``bets``: every earlier value is
+    unchanged, the records of existing rows are NULL (no backfill), legs are not touched,
+    a recorded settlement works on the upgraded database, and the downgrade removes the two
+    columns and nothing else."""
+    if backend == "sqlite":
+        url = f"sqlite:///{tmp_path / 'upgrade_0009.db'}"
+    else:
+        url = backend
+        _reset_external_database(url)
+    config = alembic_config(url)
+    command.upgrade(config, "0008")
+    engine = make_engine(url)
+    columns = {c["name"] for c in inspect(engine).get_columns("bets")}
+    assert not {"price_record", "settle_record"} & columns
+
+    stamp = datetime(2026, 3, 10, 12, 0, tzinfo=UTC)
+    at = bindparam("at", type_=DateTime(timezone=True))
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (id, email, password_hash, display_name, role, "
+                "is_active, age_confirmed_at, created_at, token_version, plan, status, "
+                "search_key) VALUES (:id, 'old@example.test', :hash, 'Old', 'user', :active, "
+                ":at, :at, 0, 'free', 'active', 'old')"
+            ).bindparams(at),
+            {
+                "id": "u" * 32,
+                "hash": hash_password("correct-horse-battery"),
+                "active": True,
+                "at": stamp,
+            },
+        )
+        # A pending parlay, a settled single and an imported settled bet.
+        for bet_id, status, payout, profit, source in (
+            ("a" * 32, "pending", None, None, "manual"),
+            ("b" * 32, "settled", "19.09", "9.09", "manual"),
+            ("c" * 32, "settled", "0.00", "-5.00", "sync"),
+        ):
+            connection.execute(
+                text(
+                    "INSERT INTO bets (id, user_id, bet_type, status, result, sport, "
+                    "sportsbook, sportsbook_key, stake, odds_decimal, odds_source, payout, "
+                    "profit, placed_at, source, created_at, updated_at) VALUES (:id, :user, "
+                    "'straight', :status, :result, 'nba', 'Northline', 'northline', 10, "
+                    "1.909091, 'legs', :payout, :profit, :at, :source, :at, :at)"
+                ).bindparams(at),
+                {
+                    "id": bet_id,
+                    "user": "u" * 32,
+                    "status": status,
+                    "result": None if status == "pending" else "won",
+                    "payout": payout,
+                    "profit": profit,
+                    "at": stamp,
+                    "source": source,
+                },
+            )
+            for position in range(2 if status == "pending" else 1):
+                connection.execute(
+                    text(
+                        "INSERT INTO bet_legs (id, bet_id, position, selection, market, "
+                        "odds_decimal) VALUES (:id, :bet, :position, 'Tides ML', 'moneyline', "
+                        "1.909091)"
+                    ),
+                    {"id": bet_id[:31] + str(position), "bet": bet_id, "position": position},
+                )
+    before = _bet_rows(engine)
+    engine.dispose()
+
+    command.upgrade(config, "head")
+    engine = make_engine(url)
+    with engine.connect() as connection:
+        diff = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+        assert diff == [], diff
+        records = connection.execute(
+            text("SELECT price_record, settle_record FROM bets ORDER BY id")
+        ).all()
+        assert records == [(None, None)] * 3
+    assert _bet_rows(engine) == before
+    command.check(config)
+    engine.dispose()
+
+    # A recorded settlement on the upgraded database (flag on), served with provenance.
+    app = make_app(
+        database_url=url, env="production", jwt_secret="k" * 48, admin_emails="boss@example.test"
+    )
+    with TestClient(app) as client:
+        with app.state.session_factory() as db:
+            flags_service.set_flag(db, "calculation_provenance", True)
+            db.commit()
+        token = client.post(
+            "/v1/auth/login",
+            json={"email": "old@example.test", "password": "correct-horse-battery"},
+        ).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        settled = client.post(
+            f"/v1/bets/{'a' * 32}/settle",
+            json={"result": "won", "settled_at": "2026-03-11T12:00:00Z"},
+            headers=headers,
+            params={"provenance": "true"},
+        )
+        assert settled.status_code == 200, settled.text
+        fields = settled.json()["provenance"]["fields"]
+        assert "call" in fields["payout"]
+        old = client.get(f"/v1/bets/{'b' * 32}", headers=headers, params={"provenance": "true"})
+        assert old.json()["provenance"]["fields"]["payout"] == {"unrecorded": "method_not_recorded"}
+    app.state.engine.dispose()
+    engine = make_engine(url)
+    with engine.connect() as connection:
+        written = connection.execute(
+            text("SELECT settle_record FROM bets WHERE id = :id"), {"id": "a" * 32}
+        ).scalar()
+        assert written is not None
+    engine.dispose()
+
+    # Downgrade removes the two columns (and the record); every bet and leg is kept.
+    command.downgrade(config, "0008")
+    engine = make_engine(url)
+    columns = {c["name"] for c in inspect(engine).get_columns("bets")}
+    assert not {"price_record", "settle_record"} & columns
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT count(*) FROM bets")).scalar() == 3
+        assert connection.execute(text("SELECT count(*) FROM bet_legs")).scalar() == 4
+        assert (
+            connection.execute(text("SELECT version_num FROM alembic_version")).scalar() == "0008"
+        )
+    engine.dispose()
+    command.upgrade(config, "head")
+    command.check(config)
+    command.downgrade(config, "base")
+    engine = make_engine(url)
+    assert set(inspect(engine).get_table_names()) == {"alembic_version"}
+    engine.dispose()
+    if backend != "sqlite":
+        _reset_external_database(url)
+
+
+def _bet_rows(engine: Any) -> list[tuple[Any, ...]]:
+    """Every value of every bet and leg written before 0009, as text."""
+    with engine.connect() as connection:
+        bets = connection.execute(
+            text(
+                "SELECT id, status, result, stake, odds_decimal, payout, profit, source "
+                "FROM bets ORDER BY id"
+            )
+        ).all()
+        legs = connection.execute(
+            text("SELECT id, bet_id, position, odds_decimal FROM bet_legs ORDER BY id")
+        ).all()
+    return [tuple(str(v) for v in row) for row in [*bets, *legs]]
+
+
 def test_app_works_on_a_migrated_database_without_auto_create(
     tmp_path: Path, make_app: AppFactory
 ) -> None:

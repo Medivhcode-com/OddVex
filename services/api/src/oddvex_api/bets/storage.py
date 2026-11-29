@@ -24,12 +24,11 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from ..errors import ApiError
 from ..quant import QuantError, money
+from ..quant.tracker_bets import MAX_STORED_ODDS, MIN_STORED_ODDS, ODDS_QUANTUM
+from ..quant.tracker_bets import shown_odds as _shown_odds
 from ..schemas import odds_to_decimal
 
-ODDS_QUANTUM = Decimal("0.000001")
-#: Shortest and longest price the ``ODDS`` column holds that is still a price (above 1).
-MIN_STORED_ODDS = Decimal("1.000001")
-MAX_STORED_ODDS = Decimal("9999999999.999999")
+__all__ = ["MAX_STORED_ODDS", "MIN_STORED_ODDS", "ODDS_QUANTUM"]
 #: Largest amount the ``MONEY`` column holds.
 MAX_STORED_MONEY = Decimal("999999999999.99")
 MIN_STORED_STAKE = Decimal("0.01")
@@ -131,7 +130,4 @@ def shown_odds(value: Decimal | float) -> Decimal:
     shown for a stored 1.000000 is 1.0, the stored value. This keeps such a bet in the
     list, the summary, the analytics and the export, so it can be corrected or deleted.
     """
-    price = value if isinstance(value, Decimal) else Decimal(str(value))
-    if not price.is_finite():
-        return MAX_STORED_ODDS if price > 0 else MIN_STORED_ODDS
-    return min(max(price, MIN_STORED_ODDS), MAX_STORED_ODDS)
+    return _shown_odds(value)

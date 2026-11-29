@@ -1859,7 +1859,7 @@ export interface components {
              */
             audit_log: components["schemas"]["ExportAuditEntryOut"][];
             /** Bets */
-            bets: components["schemas"]["BetOut"][];
+            bets: components["schemas"]["ExportedBetOut"][];
             /** @description Your community data: profile, picks, comments, who you follow, likes, blocks and reports you made. Added later; optional for older clients. */
             community?: components["schemas"]["CommunityExportOut"] | null;
             /**
@@ -2774,6 +2774,7 @@ export interface components {
             longest_win_streak: number;
             /** Note */
             note: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /**
              * Sample Note
              * @description Set when fewer than 30 bets are settled: results this small are mostly noise.
@@ -2976,6 +2977,7 @@ export interface components {
             potential_profit: number;
             /** Profit */
             profit?: number | null;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Result */
             result?: ("won" | "lost" | "push" | "void" | "half_won" | "half_lost" | "cashout") | null;
             /** Settled At */
@@ -3075,6 +3077,7 @@ export interface components {
             by_sportsbook: components["schemas"]["BreakdownRowOut"][];
             /** Note */
             note: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /**
              * Timeline
              * @description Cumulative profit by settlement date (UTC), oldest first.
@@ -3277,6 +3280,7 @@ export interface components {
              */
             no_vig_probability_delta?: number | null;
             price: components["schemas"]["PriceOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Steps */
             steps: string[];
         };
@@ -3506,6 +3510,7 @@ export interface components {
         /** ConvertResponse */
         ConvertResponse: {
             price: components["schemas"]["PriceOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Steps */
             steps: string[];
         };
@@ -3626,6 +3631,7 @@ export interface components {
              */
             expected_profit: number;
             price: components["schemas"]["PriceOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Stake */
             stake: number;
             /** Steps */
@@ -3716,6 +3722,7 @@ export interface components {
              * @description Players on either team with prop research.
              */
             players: components["schemas"]["PlayerOut"][];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             score?: components["schemas"]["ScoreOut"] | null;
             /**
              * Start Time
@@ -3758,6 +3765,7 @@ export interface components {
              * @enum {string}
              */
             market: "moneyline" | "spread" | "total";
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /**
              * Stale After Seconds
              * @description Quotes older than this are flagged stale and excluded from best price. A quote can be stale before that; see `is_stale`.
@@ -3776,6 +3784,7 @@ export interface components {
              * @enum {string}
              */
             league: "nba" | "nfl" | "mlb" | "nhl" | "soccer";
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             score?: components["schemas"]["ScoreOut"] | null;
             /**
              * Start Time
@@ -3824,6 +3833,101 @@ export interface components {
              * @description Why the account's data is exported, for example the reference of the owner's request. Stored in the audit log only, and kept there after the account is deleted: it must not contain the account's email address.
              */
             reason: string;
+        };
+        /**
+         * ExportedBetOut
+         * @description A bet in the account export. ``stored_records`` is present only for a bet with a
+         *     stored record, so a bet without one is exported exactly as before P0.2.
+         */
+        ExportedBetOut: {
+            /**
+             * Bet Type
+             * @enum {string}
+             */
+            bet_type: "straight" | "parlay" | "sgp" | "future";
+            /**
+             * Clv
+             * @description Closing line value as a fraction; null unless every leg has a closing price.
+             */
+            clv?: number | null;
+            /** Combined Decimal Odds */
+            combined_decimal_odds: number;
+            combined_price: components["schemas"]["PriceOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** External Bet Id */
+            external_bet_id?: string | null;
+            /** Id */
+            id: string;
+            /** Legs */
+            legs: components["schemas"]["BetLegOut"][];
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Odds Source
+             * @description legs: product of the leg prices. override: a price supplied for the bet.
+             * @enum {string}
+             */
+            odds_source: "legs" | "override";
+            /**
+             * Payout
+             * @description Amount returned once settled.
+             */
+            payout?: number | null;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /**
+             * Potential Payout
+             * @description Stake x combined decimal odds.
+             */
+            potential_payout: number;
+            /** Potential Profit */
+            potential_profit: number;
+            /** Profit */
+            profit?: number | null;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** Result */
+            result?: ("won" | "lost" | "push" | "void" | "half_won" | "half_lost" | "cashout") | null;
+            /** Settled At */
+            settled_at?: string | null;
+            /**
+             * Settled By
+             * @description user: settled by hand. auto: graded from final scores by auto-settle. Null while pending and for bets that were imported already settled.
+             */
+            settled_by?: ("user" | "auto") | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "manual" | "sync";
+            /**
+             * Sport
+             * @description League shared by every leg, "multi", or "unknown".
+             */
+            sport: string;
+            /** Sportsbook */
+            sportsbook: string;
+            /** Stake */
+            stake: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "settled";
+            stored_records?: components["schemas"]["StoredRecordsOut"] | null;
+            /** Sync Connection Id */
+            sync_connection_id?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** FinalScoreOut */
         FinalScoreOut: {
@@ -4241,6 +4345,7 @@ export interface components {
              * @enum {string}
              */
             market: "moneyline" | "spread" | "total";
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Series */
             series: components["schemas"]["LineSeriesOut"][];
         };
@@ -4451,6 +4556,7 @@ export interface components {
              * @description Sum of implied probabilities minus 1.
              */
             overround: number;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Steps */
             steps: string[];
         };
@@ -4618,6 +4724,7 @@ export interface components {
             probability_status: "computed" | "needs_leg_probabilities" | "same_event_legs" | "unverified_legs" | "no_active_legs";
             /** Profit */
             profit?: number | null;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Stake */
             stake?: number | null;
             /**
@@ -4854,6 +4961,7 @@ export interface components {
             offers: components["schemas"]["PropOfferOut"][];
             opponent?: components["schemas"]["TeamRef"] | null;
             player: components["schemas"]["PlayerOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /**
              * Split
              * @enum {string}
@@ -5012,6 +5120,7 @@ export interface components {
             /** Market */
             market: string;
             player: components["schemas"]["PlayerOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
         };
         /** PropOfferOut */
         PropOfferOut: {
@@ -5050,6 +5159,94 @@ export interface components {
              * @enum {string}
              */
             status: "captured" | "not_captured" | "archive_gap" | "archive_pruned";
+        };
+        /** ProvenanceCallOut */
+        ProvenanceCallOut: {
+            /**
+             * Args
+             * @description Scalar arguments of the call, such as the market.
+             */
+            args?: {
+                [key: string]: string | number | boolean | null;
+            } | null;
+            /**
+             * As Of
+             * @description Only for a stored call: when the stored number was computed and written.
+             */
+            as_of?: string | null;
+            /**
+             * Inputs
+             * @description Names of the entries of `inputs` the call was given.
+             */
+            inputs: string[];
+            /**
+             * Links
+             * @description Inputs taken from an earlier call of a stored method: input name to [call index, output name].
+             */
+            links?: {
+                [key: string]: [
+                    number,
+                    string
+                ];
+            } | null;
+            /**
+             * Method
+             * @description Method id, for example `odds.consensus_probability`.
+             */
+            method: string;
+            /**
+             * Version
+             * @description Method version. A changed calculation is a new version.
+             */
+            version: number;
+        };
+        /** ProvenanceFieldOut */
+        ProvenanceFieldOut: {
+            /**
+             * Call
+             * @description Index into `calls`.
+             */
+            call?: number | null;
+            /**
+             * Output
+             * @description The named output of that call.
+             */
+            output?: string | null;
+            /**
+             * Unrecorded
+             * @description Set instead of `call` for a stored number whose computation was not recorded (`method_not_recorded`) or whose record no longer describes the stored value (`stored_value_differs`). No method or time is claimed for it.
+             */
+            unrecorded?: ("method_not_recorded" | "stored_value_differs") | null;
+        };
+        /**
+         * ProvenanceOut
+         * @description How every number of the object holding it was computed.
+         *
+         *     `fields` maps the path of each number, and of each label saying what a number refers to
+         *     (a book, an outcome, a leg), relative to this object, with `[*]` for list elements, to the
+         *     output of one call. Running the calls in order on `inputs` (and on earlier outputs, for
+         *     `links`) gives every value at those paths exactly.
+         */
+        ProvenanceOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The clock when this object's per-request calls ran.
+             */
+            as_of: string;
+            /** Calls */
+            calls: components["schemas"]["ProvenanceCallOut"][];
+            /** Fields */
+            fields: {
+                [key: string]: components["schemas"]["ProvenanceFieldOut"];
+            };
+            /**
+             * Inputs
+             * @description Every input of the calls, by name, exactly.
+             */
+            inputs: {
+                [key: string]: unknown;
+            };
         };
         /** ProviderHealthOut */
         ProviderHealthOut: {
@@ -5291,6 +5488,26 @@ export interface components {
              */
             status: "captured" | "not_captured" | "archive_pruned";
         };
+        /**
+         * StoredRecordsOut
+         * @description The records stored with a bet's numbers (P0.2), copied verbatim from its row.
+         */
+        StoredRecordsOut: {
+            /**
+             * Price
+             * @description How the price was computed from the legs, and when.
+             */
+            price?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Settle
+             * @description How the payout and profit were computed, and when.
+             */
+            settle?: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** SuspendUserRequest */
         SuspendUserRequest: {
             /**
@@ -5531,6 +5748,7 @@ export interface components {
             outcome_key: string;
             /** Outcome Name */
             outcome_name: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** @description The sportsbook offering that price. */
             sportsbook: components["schemas"]["SportsbookRef"];
             /**
@@ -7475,6 +7693,8 @@ export interface operations {
                 /** @description Exact name, case-insensitive */
                 sportsbook?: string | null;
                 bet_type?: ("straight" | "parlay" | "sgp" | "future") | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path?: never;
@@ -7522,7 +7742,10 @@ export interface operations {
     };
     create_bet: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7591,7 +7814,10 @@ export interface operations {
     };
     get_bet_analytics: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7638,7 +7864,10 @@ export interface operations {
     };
     auto_settle_bets: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7685,7 +7914,10 @@ export interface operations {
     };
     get_bet_summary: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -7723,7 +7955,10 @@ export interface operations {
     };
     get_bet: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path: {
                 bet_id: string;
@@ -7828,7 +8063,10 @@ export interface operations {
     };
     update_bet: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path: {
                 bet_id: string;
@@ -7960,7 +8198,10 @@ export interface operations {
     };
     settle_bet: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path: {
                 bet_id: string;
@@ -9336,6 +9577,8 @@ export interface operations {
                 status?: ("live" | "upcoming" | "final") | null;
                 /** @description UTC date, YYYY-MM-DD */
                 date?: string | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path?: never;
@@ -9365,7 +9608,10 @@ export interface operations {
     };
     get_event: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path: {
                 event_id: string;
@@ -9407,6 +9653,8 @@ export interface operations {
         parameters: {
             query?: {
                 market?: "moneyline" | "spread" | "total";
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path: {
@@ -9449,6 +9697,8 @@ export interface operations {
         parameters: {
             query?: {
                 market?: "moneyline" | "spread" | "total";
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path: {
@@ -10177,7 +10427,10 @@ export interface operations {
     };
     get_player: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path: {
                 player_id: string;
@@ -10221,6 +10474,8 @@ export interface operations {
                 market?: string | null;
                 window?: "5" | "10" | "20" | "season";
                 split?: "all" | "home" | "away" | "vs_opponent";
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path: {
@@ -10265,6 +10520,8 @@ export interface operations {
                 league?: ("nba" | "nfl" | "mlb" | "nhl" | "soccer") | null;
                 /** @description A prop market key. Unknown: empty list. Blank: no market filter. */
                 market?: string | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path?: never;
@@ -10294,7 +10551,10 @@ export interface operations {
     };
     quant_clv: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10327,7 +10587,10 @@ export interface operations {
     };
     quant_convert: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10360,7 +10623,10 @@ export interface operations {
     };
     quant_ev: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10393,7 +10659,10 @@ export interface operations {
     };
     quant_no_vig: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10426,7 +10695,10 @@ export interface operations {
     };
     quant_parlay: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10806,6 +11078,8 @@ export interface operations {
                 /** @description Smallest edge to include, as a fraction. */
                 min_edge?: number;
                 limit?: number;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path?: never;

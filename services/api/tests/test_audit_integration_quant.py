@@ -210,11 +210,12 @@ def test_an_arithmetic_error_left_in_a_route_is_422(
 ) -> None:
     from decimal import Overflow
 
-    from oddvex_api.api import quant_routes
+    from oddvex_api.quant import calculators
 
     def overflow(*_: Any, **__: Any) -> Any:
         raise Overflow("simulated")
 
-    monkeypatch.setattr(quant_routes, "no_vig", overflow)
+    # The no-vig arithmetic the route's calculation (``calc.no_vig``) runs.
+    monkeypatch.setattr(calculators, "_no_vig", overflow)
     error = assert_refused(client, "/v1/quant/no-vig", {"odds": [-110, -110]})
     assert error["code"] == "not_computable"
