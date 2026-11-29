@@ -37,6 +37,7 @@ DEFAULTS = {
     "calculation_provenance": False,
     "entitlement_keys": False,
     "profile_settings": False,
+    "data_feeds": False,
 }
 
 

@@ -177,6 +177,7 @@ that is off answers `404 feature_disabled` with `details.flag`. In code:
 | `email_flows` | on, **off when `ODDVEX_ENV=production`** | The four email-flow routes and the verification email queued at registration. It has no say in the admin role, which needs a verified address whether the flag is on or off. Off in production because no email provider is connected there: a reset request would be accepted and go nowhere. Turn it on in production only together with a real sender |
 | `premium_gating` | off | Whether plan entitlements are enforced. **Turning it on is a pricing decision: Founder approval first** |
 | `entitlement_keys` | off | Whether grants (Pro, a one-league pass, a Premium grant) and organisation (b2b) keys are read, and the eight routes that manage and use them. It sets no price; `premium_gating` still decides whether anything is enforced (`docs/features/p0-3.md`) |
+| `data_feeds` | off | Only what `FeedsDep` and `feeds_for` return (P0.5, `docs/features/p0-5.md`): off, every data feed answers unknown or empty; on, the synthetic fixtures (with the synthetic sports provider only). Nothing reads a feed yet, so it changes no response |
 
 ### Plans and entitlements (no billing)
 
@@ -929,6 +930,7 @@ docs/QUANT_METHODOLOGY.md
 | Sportsbook sync | `MockSyncProvider` only: a fictional account with a fixed bet history and a simulated failure switch. No credentials, no real sportsbook |
 | Assistant | Fixed patterns for the responsible-gambling replies, then a keyword/regex intent router and templates. **No language model is connected** |
 | `data/fixtures/*.json` | Synthetic vendor-format payloads for the provider-normalization contract tests |
+| Data feeds (P0.5): lineups and news, box scores, house rules, state market catalogs and sportsbook licences, exchange contracts and fees, venue legal status | Synthetic fixtures only (`providers/feeds/fixture.py`), behind the `data_feeds` flag (off). Fictional regulators, exchange venues and rules on the synthetic schedule; the state codes NJ, CO and NY are real and every status attached to them is invented. Off, and with the replay provider, every feed answers unknown or empty. No licensed source is connected (`docs/features/p0-5.md`) |
 | Community demo data | Six fictional profiles (`fictional_fox`, `sample_sam`, `madeup_mara`, `placeholder_pat`, `notreal_nia`, `example_eli`) and the demo user's `demo_bettor`, with graded and upcoming picks, comments, follows and likes. Seeded only when the `community` flag is on in that database or `--with-community` is passed. Graded picks are written as posted before events that are final by now, priced from the synthetic line history, and graded by the API's own grading code |
 | Demo account | Seeded sample bets, development only. Four of the pending ones have structured legs on already finished synthetic events, so auto-settle has something to settle. With a provider it also gets five alert rules (one price alert that is already met and fires, the others stay active) and the notifications the engine produces for them |
 | Notification delivery | In-app only. No push, email or SMS provider is connected |
