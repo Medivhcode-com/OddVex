@@ -71,6 +71,12 @@ HISTORY_HOURS = 48
 _DECIDED_PROBABILITY = 0.98
 #: Probability mass a truncated score distribution may leave out.
 _PMF_TAIL = 1e-13
+#: Leagues played in timed periods with a countdown: (periods, minutes each, label).
+_PERIOD_CLOCKS: dict[str, tuple[int, int, str]] = {
+    "nba": (4, 12, "Q"),
+    "nfl": (4, 15, "Q"),
+    "nhl": (3, 20, "P"),
+}
 
 
 @dataclass(frozen=True)
@@ -922,20 +928,25 @@ class SyntheticProvider:
         )
 
     @staticmethod
-    def _period_text(cfg: _LeagueCfg, fraction: float) -> str:
-        def clock(periods: int, minutes: int, label: str) -> str:
-            position = min(fraction, 0.9999) * periods
-            period = int(position) + 1
-            remaining = (1 - (position - int(position))) * minutes * 60
-            mm, ss = divmod(int(remaining), 60)
-            return f"{label}{period} {mm:02d}:{ss:02d}"
+    def _period_clock(cfg: _LeagueCfg, fraction: float) -> tuple[int, int] | None:
+        """(period, whole seconds left in it) for a league played in timed periods with a
+        countdown; ``None`` for baseball (innings) and soccer (a running clock)."""
+        spec = _PERIOD_CLOCKS.get(cfg.key)
+        if spec is None:
+            return None
+        periods, minutes, _ = spec
+        position = min(fraction, 0.9999) * periods
+        period = int(position) + 1
+        remaining = (1 - (position - int(position))) * minutes * 60
+        return period, int(remaining)
 
-        if cfg.key == "nba":
-            return clock(4, 12, "Q")
-        if cfg.key == "nfl":
-            return clock(4, 15, "Q")
-        if cfg.key == "nhl":
-            return clock(3, 20, "P")
+    @staticmethod
+    def _period_text(cfg: _LeagueCfg, fraction: float) -> str:
+        clock = SyntheticProvider._period_clock(cfg, fraction)
+        if clock is not None:
+            period, seconds = clock
+            mm, ss = divmod(seconds, 60)
+            return f"{_PERIOD_CLOCKS[cfg.key][2]}{period} {mm:02d}:{ss:02d}"
         if cfg.key == "mlb":
             half_innings = int(min(fraction, 0.9999) * 18)
             inning = half_innings // 2 + 1
@@ -1001,6 +1012,35 @@ class SyntheticProvider:
     def next_event_for_team(self, team_id: str) -> Event | None:
         core = self._next_core_for_team(team_id, self.now())
         return self._event(core, self.now()) if core else None
+
+    # ------------------------------------------------ for the box-score fixture (P0.5)
+    def played_fraction(self, event_id: str, at: datetime | None = None) -> float | None:
+        """How much of the game is played at ``at`` (default: now): 0 to 1 while live, 1
+        once final, ``None`` before the start or for an unknown event."""
+        core = self._core_by_id(event_id)
+        if core is None:
+            return None
+        state = self._state(core, at or self.now())
+        return None if state.status == "upcoming" else state.fraction
+
+    def game_clock(self, event_id: str, at: datetime | None = None) -> tuple[int, int] | None:
+        """(period, whole seconds left in it) while the game is live in a league played in
+        timed periods; the same clock ``period_text`` shows. ``None`` otherwise."""
+        core = self._core_by_id(event_id)
+        if core is None:
+            return None
+        state = self._state(core, at or self.now())
+        return self._period_clock(core.cfg, state.fraction) if state.status == "live" else None
+
+    def final_stat_line(self, player_id: str, event_id: str) -> dict[str, float] | None:
+        """The player's stats in the game once it is over: the line
+        ``get_player_game_log`` shows for that game. It does not depend on the clock.
+        ``None`` when the player does not play in the event."""
+        player = self._players.get(player_id)
+        core = self._core_by_id(event_id)
+        if player is None or core is None or player.team_id not in (core.home.id, core.away.id):
+            return None
+        return {m: self._stat_value(player, m, core) for m in player.prop_markets}
 
     def _team_core_on(self, team: Team, day: date) -> _EventCore:
         cfg = self._cfg[team.league]

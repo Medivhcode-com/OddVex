@@ -98,6 +98,13 @@ _SPECS = (
         "unit size and display mode, stored on the server and read by web and mobile. "
         "While off, both clients keep the odds format on the device.",
     ),
+    FlagSpec(
+        "data_feeds",
+        False,
+        "Additional data feeds (P0.5): lineups and news, live box scores, sportsbook house "
+        "rules, state market catalogs, exchange contracts and fees, venue legal status by "
+        "state. Synthetic fixtures only. While off, every feed answers unknown or empty.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

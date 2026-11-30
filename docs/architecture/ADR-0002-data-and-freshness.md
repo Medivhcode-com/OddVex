@@ -50,3 +50,22 @@ capture is always whole). The prune records how far it will go before it deletes
 rows in one transaction, and a read checks afterwards that no prune changed the rows under it, so an answer given
 beside a running prune, or after one was cut short, is never built from a capture without its quotes. On PostgreSQL the same job rebuilds archive indexes the prune has left mostly empty, so
 the files stay within a stated factor of the data. Details, storage bounds and limits: `docs/features/p0-1.md`.
+
+## Amendment, 2026-11-28: six data feeds beside the sports provider (P0.5, MED-76)
+
+New data other than the sports schedule and prices arrives only through six read-only protocols in
+`services/api/src/oddvex_api/providers/feeds/`: lineups and news, live box scores, sportsbook house rules, state
+market catalogs (with sportsbook licensing by state), exchange contract prices and fees, and venue legal status by
+state. Each record extends `ProviderRecord` with `source`, `source_ref` and `as_of`, and each interface states what
+"unknown" looks like; the state-dependent lookups answer `unknown` (not permitted) for any state or key they do not
+list. Every provider is handed out inside a guard that cleans keys and states on the way in and, on the way out,
+validates every record again against its model (so a record built without validation meets the same rules and caps)
+and refuses an answer that breaks the contract, including a known state answer for a state the catalog does not list
+and a known venue status for a venue the registry does not list. Every field of a record has a size limit that the
+record enforces (text length without control characters, number ranges, decimals kept with a fixed number of places,
+plain UTC times; `providers/feeds/common.py`, `Bound`), so the guard enforces it for every provider too; a record
+model with a field without one cannot be defined. The only way to obtain the feeds is
+`providers/feeds/access.py` (`FeedsDep`, `feeds_for`), behind the `data_feeds` flag (off by default): off, or with any
+sports provider other than the synthetic one, every feed knows nothing. Only synthetic fixtures exist; a licensed
+provider is a new implementation of the same protocol and must pass `tests/feed_contracts.py`. Nothing is stored by
+this change. Details: `docs/features/p0-5.md`.
