@@ -993,8 +993,8 @@ def test_evaluation_is_idempotent_and_safe_to_repeat_for_the_same_rule(
             home_score=1,
             away_score=0,
         )
-        assert notifications_service.notify(db, user.id, draft) == "delivered"
-        assert notifications_service.notify(db, user.id, draft) == "duplicate"
+        assert notifications_service.notify(db, user.id, draft, now=world.now()) == "delivered"
+        assert notifications_service.notify(db, user.id, draft, now=world.now()) == "duplicate"
         db.commit()
         assert len(list(db.scalars(select(Notification)))) == 2
     assert len(notifications(client, headers)) == 2

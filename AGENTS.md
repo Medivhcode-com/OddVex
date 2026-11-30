@@ -35,6 +35,10 @@ pnpm --filter @oddvex/web test:e2e     # Playwright; starts API + web itself
 
 # After changing any API response model
 cd services/api && .venv/bin/python scripts/export_openapi.py && cd ../.. && pnpm types:generate
+
+# Copy guard (P0.6): fails on banned phrases in user-facing text (needs pnpm install for TypeScript)
+python3 scripts/copy_guard/copy_guard.py
+python3 -m unittest discover -s scripts/copy_guard -p "test_*.py"
 ```
 
 ## Rules that bite

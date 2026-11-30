@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import datetime, timedelta
 from typing import Any
@@ -99,15 +100,39 @@ def test_fixture_times_come_from_the_frozen_clock() -> None:
 
 
 # ------------------------------------------------------------ database access
+def _values(parameters: Any) -> list[str]:
+    """The string values bound to one statement (a tuple on SQLite, a dict on psycopg)."""
+    if isinstance(parameters, dict):
+        parameters = list(parameters.values())
+    if not isinstance(parameters, list | tuple):
+        return []
+    found: list[str] = []
+    for value in parameters:
+        if isinstance(value, list | tuple | dict):
+            found.extend(_values(value))
+        elif isinstance(value, str):
+            found.append(value)
+    return found
+
+
 class _Statements:
     def __init__(self) -> None:
         self.seen: list[str] = []
+        #: The flag keys bound to each ``feature_flags`` SELECT, in order.
+        self.flag_keys: list[list[str]] = []
 
-    def __call__(self, conn: Any, cursor: Any, statement: str, *args: Any) -> None:
-        self.seen.append(" ".join(statement.split()).lower())
+    def __call__(self, conn: Any, cursor: Any, statement: str, parameters: Any, *args: Any) -> None:
+        text = " ".join(statement.split()).lower()
+        self.seen.append(text)
+        if text.startswith("select") and "feature_flags" in text:
+            self.flag_keys.append(_values(parameters))
 
     def flag_reads(self) -> int:
         return sum(1 for s in self.seen if s.startswith("select") and "feature_flags" in s)
+
+    def flag_reads_by_key(self) -> Counter[str]:
+        """How many ``feature_flags`` SELECTs bound each flag key so far."""
+        return Counter(key for keys in self.flag_keys for key in keys)
 
 
 def _listen(client: TestClient) -> _Statements:
@@ -182,15 +207,23 @@ def test_the_statements_baseline_cannot_be_recorded_from_the_code_it_checks() ->
     assert STATEMENTS_PATH.read_bytes() == before
 
 
-def _writes_flag_reads(clients: Clients) -> dict[str, int]:
+def _writes_flag_reads(clients: Clients) -> dict[str, dict[str, int]]:
+    """Per bet write: how many ``feature_flags`` SELECTs it ran, by the flag key bound to
+    each (``*`` counts every such SELECT, whatever it bound)."""
     client = clients("frozen")
     recorder = _listen(client)
-    counts: dict[str, int] = {}
+    counts: dict[str, dict[str, int]] = {}
     original = client.request
 
+    def reads() -> Counter[str]:
+        by_key = recorder.flag_reads_by_key()
+        by_key["*"] = recorder.flag_reads()
+        return by_key
+
     def counting(method: str, url: str, **kwargs: Any) -> Any:
-        before = recorder.flag_reads()
+        before = reads()
         response = original(method, url, **kwargs)
+        delta = {key: n for key, n in (reads() - before).items() if n}
         if method.upper() in ("POST", "PATCH") and url.startswith("/v1/bets"):
             kind = (
                 "settle_bet"
@@ -201,10 +234,10 @@ def _writes_flag_reads(clients: Clients) -> dict[str, int]:
                 if method.upper() == "PATCH"
                 else "create_bet"
             )
-            counts.setdefault(kind, recorder.flag_reads() - before)
-            assert counts[kind] == recorder.flag_reads() - before, kind
+            counts.setdefault(kind, delta)
+            assert counts[kind] == delta, kind
         if url.endswith("/sync"):
-            counts["run_sync"] = recorder.flag_reads() - before
+            counts["run_sync"] = delta
         return response
 
     client.request = counting  # type: ignore[method-assign]
@@ -219,13 +252,25 @@ def _writes_flag_reads(clients: Clients) -> dict[str, int]:
 def test_bet_writes_read_the_flag_as_specified(clients: Clients) -> None:
     counts = _writes_flag_reads(clients)
     assert set(counts) == {"create_bet", "settle_bet", "update_bet", "auto_settle_bets", "run_sync"}
-    assert counts == dict.fromkeys(counts, EXPECTED_FLAG_READS_PER_WRITE)
+    for kind, reads in counts.items():
+        hook = EXPECTED_HOOK_FLAG_READS.get(kind, 0)
+        expected = {"calculation_provenance": EXPECTED_FLAG_READS_PER_WRITE, "*": 0}
+        if hook:
+            expected["suppression_hook"] = hook
+        expected["*"] = sum(n for key, n in expected.items() if key != "*")
+        assert reads == expected, kind
 
 
 #: Deliberate difference 2 of P0.2: each bet write reads ``calculation_provenance`` once
 #: (one single-row ``feature_flags`` SELECT), to know whether to write records. Before P0.2
 #: no bet write read a flag.
 EXPECTED_FLAG_READS_PER_WRITE = 1
+
+#: P0.6: every notification a write sends goes through the suppression hook first, which
+#: reads ``suppression_hook`` once (one single-row SELECT) and, while it is off, nothing
+#: else. In these fixtures auto-settle settles one bet (one "bet settled" notification) and
+#: a sync sends its one "import finished" notification; the other writes send none.
+EXPECTED_HOOK_FLAG_READS = {"auto_settle_bets": 1, "run_sync": 1}
 
 
 def test_case_ids_exist_in_the_provider(clients: Clients) -> None:

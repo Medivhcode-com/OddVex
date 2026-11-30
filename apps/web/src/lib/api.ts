@@ -3,6 +3,7 @@ import { cookies, headers as incomingHeaders } from "next/headers";
 import { apiUnavailableDigest } from "@/lib/app-error";
 import { API_TIMEOUT_MS, API_URL, SESSION_COOKIE } from "@/lib/config";
 import { isRequestId, upstreamMetaHeaders } from "@/lib/request-meta";
+import { isSurfacePath } from "@/lib/surface-paths";
 
 export { API_URL, SESSION_COOKIE };
 
@@ -90,7 +91,9 @@ export async function parseError(response: Response, requestId?: string): Promis
 
 /**
  * Server-side API call. Data is live by nature, so nothing is cached here.
- * Pass `auth: true` to attach the session token. `timeoutMs` replaces the usual wait
+ * Pass `auth: true` to attach the session token. A call to an opportunity surface
+ * (`lib/surface-paths.ts`) attaches it too, when there is one, so the API's suppression hook
+ * (P0.6) knows who is looking. `timeoutMs` replaces the usual wait
  * (`API_TIMEOUT_MS`) for a call known to take longer, such as a whole-account export.
  *
  * Every call forwards the visitor's address (`X-Forwarded-For`) and a request id
@@ -115,7 +118,7 @@ export async function api<T>(
   const headers: Record<string, string> = { accept: "application/json", ...meta.headers };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   let sentToken = false;
-  if (options.auth) {
+  if (options.auth || isSurfacePath(path)) {
     const token = await sessionToken();
     if (token) headers.authorization = `Bearer ${token}`;
     sentToken = Boolean(token);

@@ -372,6 +372,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "entitlement_keys",
         "profile_settings",
         "data_feeds",
+        "suppression_hook",
     ]
     community = listed[0]
     assert community == {

@@ -25,6 +25,8 @@ from ..notifications import templates
 from ..providers import Event, Team
 from ..quant import valid_outcome_keys
 from ..schemas import price_out
+from ..suppression import hook as suppression
+from ..suppression.registry import MARKET_RULE_KINDS
 from .evaluator import GameSnapshot, PriceSnapshot, RuleInputs, RuleSnapshot, evaluate
 from .schemas import (
     AlertRuleOut,
@@ -373,6 +375,21 @@ def evaluate_user_alerts(
     games they handled. Safe against a concurrent run: the unique constraint on
     ``(user_id, dedupe_key)`` lets only one of them create a given notification.
 
+    The suppression hook (P0.6) is called first. While the user is suppressed:
+
+    * rules whose condition is a current market value (``MARKET_RULE_KINDS``: price and
+      line-move rules) are not evaluated at all: no state change, no ``triggered_at``,
+      no audit. The alerts list is a surface, so it must not show whether the market
+      crossed a rule during the quiet; these rules read the current market, so if one
+      fires after the quiet its news is current;
+    * the other rules (game start, game final, team rules) are evaluated and their state
+      updated (a one-shot rule that comes due is used up, a team rule records the games
+      it handled), but nothing is delivered and nothing is kept to deliver later: news
+      from a quiet period is not delivered after it. Each such rule that came due is
+      audited as ``alert.suppressed``.
+
+    ``fired`` counts only notifications that were delivered or had been delivered before.
+
     Flushes but does not commit; the caller owns the transaction.
     """
     rules = list(
@@ -382,9 +399,13 @@ def evaluate_user_alerts(
             .order_by(AlertRule.created_at, AlertRule.id)
         )
     )
+    # The hook, before anything is evaluated (no query at all for a user with no rules).
+    suppressed = bool(rules) and suppression.check(db, user.id, now).suppressed
     league_events: dict[str, list[Event]] = {}
     fired = expired = delivered = 0
     for rule in rules:
+        if suppressed and rule.kind in MARKET_RULE_KINDS:
+            continue  # not read while the user is quiet: see the docstring
         outcome = evaluate(snapshot(rule), gather_inputs(board, rule, league_events), now)
         if outcome.action == "none":
             continue
@@ -402,8 +423,12 @@ def evaluate_user_alerts(
                 details={"kind": rule.kind},
             )
             continue
-        results = [notifications.notify(db, user.id, draft) for draft in outcome.drafts]
-        new = sum(1 for result in results if result != "duplicate")
+        results: list[notifications.Delivery] = (
+            ["suppressed"] * len(outcome.drafts)
+            if suppressed
+            else [notifications.notify(db, user.id, draft, now=now) for draft in outcome.drafts]
+        )
+        new = sum(1 for result in results if result not in ("duplicate", "suppressed"))
         fired += new
         delivered += results.count("delivered")
         if rule.team_id is None:
@@ -412,6 +437,16 @@ def evaluate_user_alerts(
         else:
             _add_handled(rule, list(outcome.handled_event_ids))
         rule.updated_at = utcnow()
+        if suppressed and outcome.drafts:
+            write_audit(
+                db,
+                request,
+                "alert.suppressed",
+                user_id=user.id,
+                entity_type="alert_rule",
+                entity_id=rule.id,
+                details={"kind": rule.kind, "dropped": len(outcome.drafts)},
+            )
         if new:
             write_audit(
                 db,

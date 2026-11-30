@@ -43,6 +43,7 @@ from .api.schemas import (
 )
 from .cache import Cache, cache_key, cached
 from .config import Settings
+from .errors import ApiError
 from .provenance import codecs
 from .provenance.collector import NO_PROVENANCE, Calc, Out, Provenance, ProvenanceIncomplete
 from .provenance.replay import plain, same
@@ -59,6 +60,14 @@ from .quant.market import consensus_line
 from .quant.props import BOARD_WINDOW, select_games
 from .quant.value import MIN_CONSENSUS_BOOKS
 from .schemas import BestPriceOut, PriceOut, SportsbookRef, TeamRef
+from .suppression.verdict import (
+    HEADER,
+    NOT_SUPPRESSED,
+    SUPPRESSED_CODE,
+    SUPPRESSED_MESSAGE,
+    Verdict,
+)
+from .suppression.withheld import NoCache, WithheldMarket
 
 HIT_RATE_CAVEAT = (
     "Hit rate is a historical frequency over a small sample, shown with a 95% Wilson "
@@ -149,7 +158,22 @@ def _value_order(
 
 
 class Board:
-    """Per-request facade over a :class:`SportsDataProvider`."""
+    """Per-request facade over a :class:`SportsDataProvider`.
+
+    ``viewer`` is the suppression hook's verdict for whoever the answer is for (P0.6).
+    For a suppressed viewer the Board reads the provider through
+    :class:`~oddvex_api.suppression.withheld.WithheldMarket` (no book prices, no line
+    history, no prop offers) and uses no shared cache, so everything it builds is what a
+    provider with no market would give; :meth:`best_price` and
+    :meth:`consensus_outcome_line`, which exist to act on a current price or line, refuse
+    with ``409 suppressed``. The default (not suppressed) is the Board as it always was:
+    the worker, the seeds, the account export and the snapshot archive use it.
+
+    ``now`` is the request's instant when the caller already has one (the viewer's
+    verdict was taken at it); otherwise the provider's clock is read. A recording
+    provenance collector's own instant (P0.2) takes precedence over both, because every
+    clock the Board records must be the collector's.
+    """
 
     def __init__(
         self,
@@ -157,14 +181,26 @@ class Board:
         settings: Settings,
         cache: Cache,
         prov: Provenance = NO_PROVENANCE,
+        *,
+        viewer: Verdict = NOT_SUPPRESSED,
+        now: datetime | None = None,
     ) -> None:
+        self.viewer = viewer
+        if viewer.suppressed:
+            provider, cache = WithheldMarket(provider), NoCache()
         self.provider = provider
         self.settings = settings
         self.cache = cache
         #: The request's provenance collector (P0.2), or ``NO_PROVENANCE``: then every
         #: number is computed by the same methods and nothing is recorded.
         self.prov = prov
-        self.now: datetime = prov.now if prov.now is not None else provider.now()
+        #: A recording collector's instant wins: every clock the Board records must be the
+        #: collector's (P0.2). Otherwise the request's instant, otherwise the provider's.
+        if prov.now is not None:
+            now = prov.now
+        elif now is None:
+            now = provider.now()
+        self.now: datetime = now
         self._books = {
             b.id: SportsbookRef(key=b.key, name=b.name) for b in provider.list_sportsbooks()
         }
@@ -200,6 +236,17 @@ class Board:
         if team is None:
             return TeamRef(id=team_id, name=team_id, abbreviation=team_id[:3].upper())
         return TeamRef(id=team.id, name=team.name, abbreviation=team.abbreviation)
+
+    def refuse_if_suppressed(self) -> None:
+        """``409 suppressed`` (with the header) when the viewer is suppressed: for an
+        action that would read a current price or line and return it."""
+        if self.viewer.suppressed:
+            raise ApiError(
+                409,
+                SUPPRESSED_CODE,
+                SUPPRESSED_MESSAGE,
+                headers={HEADER: self.viewer.source or "user"},
+            )
 
     # -------------------------------------------------------------- freshness
     def freshness_status(self, event: Event) -> str:
@@ -348,7 +395,9 @@ class Board:
         is which books are compared for spread and total: the ones quoting ``line`` for
         this outcome instead of the ones on the consensus line. ``books``, when given,
         keeps only those sportsbook ids (the user's books); ``None`` compares every book.
+        Refuses (``409 suppressed``) for a suppressed viewer.
         """
+        self.refuse_if_suppressed()
         found = _market.best_quote(
             codecs.quotes(self.provider.get_odds(event.id, market)),
             self.clock(event),
@@ -364,7 +413,9 @@ class Board:
 
     def consensus_outcome_line(self, event: Event, market: str, outcome_key: str) -> float | None:
         """The consensus line as quoted for ``outcome_key`` (the away spread is the home
-        spread negated). ``None`` for moneyline or when no usable book quotes the market."""
+        spread negated). ``None`` for moneyline or when no usable book quotes the market.
+        Refuses (``409 suppressed``) for a suppressed viewer."""
+        self.refuse_if_suppressed()
         if market == "moneyline":
             return None
         return _market.consensus_outcome_line(

@@ -220,3 +220,23 @@ describe("the /api/ov bridge and a session the API no longer accepts", () => {
     expect(upstream).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("the /api/ov bridge and the suppression header (P0.6)", () => {
+  it("passes on X-OddVex-Suppressed when the API set it, and the session token with the call", async () => {
+    for (const value of ["user", "plan"]) {
+      upstream.mockReset();
+      upstream.mockImplementationOnce(async () => new Response(JSON.stringify({ rows: [] }), { status: 200, headers: { "content-type": "application/json", "x-oddvex-suppressed": value } }));
+      const response = await call("GET", "v1/value", { cookie: "good" });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("x-oddvex-suppressed")).toBe(value);
+      expect(authorization()).toBe("Bearer good");
+    }
+  });
+
+  it("adds no header when the API set none, and never passes on a value it does not know", async () => {
+    upstream.mockImplementationOnce(async () => json(200, { rows: [] }));
+    expect((await call("GET", "v1/value", { cookie: "good" })).headers.get("x-oddvex-suppressed")).toBeNull();
+    upstream.mockImplementationOnce(async () => new Response("{}", { status: 200, headers: { "x-oddvex-suppressed": "<b>" } }));
+    expect((await call("GET", "v1/value", { cookie: "good" })).headers.get("x-oddvex-suppressed")).toBeNull();
+  });
+});

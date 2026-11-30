@@ -19,6 +19,7 @@ import anyio
 from fastapi import Depends, Query, Request
 from starlette.concurrency import run_in_threadpool
 
+from ..deps import NowDep, ViewerDep
 from ..errors import ApiError
 from ..flags.service import feature_disabled, is_enabled
 from ..ratelimit import rate_limit
@@ -112,12 +113,14 @@ async def provenance_build_slot(request: Request, prov: ProvDep) -> AsyncIterato
 ProvBuildDep = Annotated[Provenance, Depends(provenance_build_slot, scope="function")]
 
 
-def get_prov_board(request: Request, prov: ProvBuildDep) -> Any:
-    """A :class:`Board` that records provenance when the request asked for it."""
+def get_prov_board(request: Request, prov: ProvBuildDep, viewer: ViewerDep, now: NowDep) -> Any:
+    """A :class:`Board` that records provenance when the request asked for it, built for
+    the request's viewer like ``deps.get_board``: a suppressed viewer's Board leaves the
+    market out of everything it builds (P0.6)."""
     from ..board import Board
 
     state = request.app.state
-    return Board(state.provider, state.settings, state.cache, prov)
+    return Board(state.provider, state.settings, state.cache, prov, viewer=viewer, now=now)
 
 
 #: The board of an in-scope route: ``BoardDep`` plus the ``provenance`` parameter.

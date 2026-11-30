@@ -28,7 +28,7 @@ from .schemas import (
 )
 from .templates import NotificationDraft
 
-Delivery = Literal["delivered", "duplicate", "disabled"]
+Delivery = Literal["delivered", "duplicate", "disabled", "suppressed"]
 
 
 # ----------------------------------------------------------------- preferences
@@ -68,26 +68,33 @@ def update_preferences(
 
 
 # -------------------------------------------------------------------- delivery
+#: Precedence when channels answer differently: the most that happened wins.
+_RANK: dict[str, int] = {"disabled": 0, "suppressed": 1, "duplicate": 2, "delivered": 3}
+
+
 def notify(
     db: Session,
     user_id: str,
     draft: NotificationDraft,
     channels: Sequence[NotificationChannel] = DEFAULT_CHANNELS,
+    *,
+    now: datetime,
 ) -> Delivery:
     """Deliver ``draft`` on every channel the user has not disabled for its kind.
 
     ``delivered``: at least one channel created something new. ``disabled``: the user
     switched this kind off everywhere. ``duplicate``: it had been delivered before
-    (same ``dedupe_key``). Idempotent; nothing is committed here.
+    (same ``dedupe_key``). ``suppressed``: the user is in Quiet Mode at ``now`` (the
+    suppression hook, which every channel calls first); nothing was delivered and
+    nothing is kept to deliver later. Idempotent; nothing is committed here.
     """
     result: Delivery = "disabled"
     for channel in channels:
         if draft.kind in disabled_kinds(db, user_id, channel.name):
             continue
-        if channel.deliver(db, user_id, draft):
-            result = "delivered"
-        elif result == "disabled":
-            result = "duplicate"
+        answer = channel.deliver(db, user_id, draft, now=now)
+        if _RANK[answer] > _RANK[result]:
+            result = answer
     return result
 
 
@@ -275,7 +282,7 @@ def check_stake_reminder(
         return False
     setting.last_reminded_week = start.date()
     draft = templates.stake_reminder(week_start=start, staked=staked, threshold=threshold)
-    created = notify(db, user_id, draft) == "delivered"
+    created = notify(db, user_id, draft, now=now) == "delivered"
     write_audit(
         db,
         request,

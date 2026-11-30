@@ -454,6 +454,8 @@ export interface paths {
         /**
          * Your alert rules, newest first
          * @description Each rule has a one-line `summary` and embeds the current event or team from the data provider. When the provider no longer has it, `available` is false.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, your rules as usual (your own threshold and baseline); event prices null. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_alerts"];
         put?: never;
@@ -462,6 +464,8 @@ export interface paths {
          * @description `kind` selects the rule type and its fields. The event must exist (`422 unknown_event`) and must not be over (`422 event_not_open`); the market and outcome must fit it. Creating a rule identical to one of your active rules returns that rule with 200. At most 100 active rules per user.
          *
          *     Alerts are delivered in the app only. There is no background worker: rules are evaluated when you read your notifications or call `POST /v1/alerts/evaluate`.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, price, game-start and game-final rules are created as usual, event prices null. A line-move rule takes the current consensus line as its baseline: 409 `suppressed`, before any current price or line is read. The answer carries `X-OddVex-Suppressed`.
          */
         post: operations["create_alert"];
         delete?: never;
@@ -510,6 +514,8 @@ export interface paths {
         /**
          * Pause, resume or re-arm an alert rule
          * @description `state: paused` pauses an active rule. `state: active` resumes a paused rule or re-arms a triggered one so it can fire again; a re-armed `line_move` rule takes the current consensus line as its new baseline. Re-arming needs the event to still be open (`422 event_not_open`).
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, pausing and resuming as usual. Re-arming a line-move rule takes the current consensus line as its new baseline: 409 `suppressed`, before any current price or line is read. The answer carries `X-OddVex-Suppressed`.
          */
         patch: operations["update_alert"];
         trace?: never;
@@ -588,6 +594,8 @@ export interface paths {
          * @description Deterministic keyword routing to internal data tools with templated answers. No language model is connected and the assistant never produces a price, probability or amount that a tool did not compute. Authentication is optional; the bet summary intent needs it.
          *
          *     Before any routing, each message is checked against fixed patterns for crisis or self-harm language, for distress about gambling and for a user who says they are under 21. When one matches, the answer has intent `support`, carries help resources and no betting data, and `support.case` says which reply it is. A request for a certain winner gets a fixed answer with intent `fallback`. The patterns are a fixed list of rules and miss some messages, so every answer that is not a support reply ends with one sentence giving the gambling helpline and the crisis line.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, market questions (odds, line movement, player trends) get a fixed paused reply with no data; every other reply as usual. The answer carries `X-OddVex-Suppressed`.
          */
         post: operations["assistant_query"];
         delete?: never;
@@ -975,6 +983,8 @@ export interface paths {
         /**
          * The pick feed, newest first
          * @description `scope=following` (the default): picks of the profiles you follow. `scope=everyone`: every public pick. Either way without people you blocked or who blocked you, hidden or removed content and suspended authors. Ordered by time only: there is no ranking by results or popularity.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, without other members' pending picks (tips on games not yet final). The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["get_feed"];
         put?: never;
@@ -1093,12 +1103,16 @@ export interface paths {
         /**
          * Picks, newest first
          * @description Filter by author `handle`, `event_id`, `league` and `status` (`pending`, `graded`, `void`). Picks of people you blocked or who blocked you, hidden or removed picks and picks of suspended or non-public accounts are left out. Your own picks are always included.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, without other members' pending picks. Your own picks and graded picks as usual. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_picks"];
         put?: never;
         /**
          * Post a structured pick on an upcoming event
          * @description A structured, gradeable selection only: `event_id`, `market`, `outcome_key` and, for spread and total, `line`, plus optional `analysis` text. There is no stake, no unit size and no confidence rating. The server records the best open, non-stale price at that moment as the pick's price (`422 price_not_available` when no sportsbook has one, for spread and total at exactly that line) and the time as `posted_at`. The event has to be upcoming (`422 event_not_open`). One pick per event and market (`409 pick_exists`), 20 picks per day. Needs a public profile (`403 profile_required`). The pick is graded automatically from the final score.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the server prices a pick at the best current price: 409 `suppressed`, before any current price or line is read. The answer carries `X-OddVex-Suppressed`.
          */
         post: operations["create_pick"];
         delete?: never;
@@ -1117,6 +1131,8 @@ export interface paths {
         /**
          * One pick
          * @description `404` when it does not exist or you may not see it. The author still gets a pick that moderators hid, without its analysis and with `moderation_note`.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, 404 for another member's pending pick; anything else as usual. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["get_pick"];
         put?: never;
@@ -1273,6 +1289,8 @@ export interface paths {
         /**
          * Events, soonest first
          * @description Without `date` the window is 3 days back to 4 days ahead (UTC). `date` selects one UTC calendar day.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the schedule, scores and players as usual; every `best_moneyline` is null. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_events"];
         put?: never;
@@ -1290,7 +1308,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One event with its available markets */
+        /**
+         * One event with its available markets
+         * @description **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the schedule, scores and players as usual; every `best_moneyline` is null. The answer carries `X-OddVex-Suppressed`.
+         */
         get: operations["get_event"];
         put?: never;
         post?: never;
@@ -1307,7 +1328,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** About 48 hours of price and line history per sportsbook */
+        /**
+         * About 48 hours of price and line history per sportsbook
+         * @description **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no series. The answer carries `X-OddVex-Suppressed`.
+         */
         get: operations["get_event_line_history"];
         put?: never;
         post?: never;
@@ -1327,6 +1351,8 @@ export interface paths {
         /**
          * Odds comparison across sportsbooks for one market
          * @description `is_best` and `best` only consider books that are open and not stale. A quote is stale (`is_stale`) when it is older than `stale_after_seconds`, has no timestamp, carries a timestamp from the future, or, for a live event, was last updated before the latest score change. A stale quote is still listed but is never marked best and does not count in `consensus`. For spread and total, prices are only compared between books quoting the consensus (most common) line. `consensus` is the mean no-vig probability of those same books. Markets of finished events are reported as `unavailable`.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the event as usual; no books, no consensus, no holds, no best prices. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["get_event_odds"];
         put?: never;
@@ -1684,7 +1710,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One player and their next event */
+        /**
+         * One player and their next event
+         * @description **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the schedule, scores and players as usual; every `best_moneyline` is null. The answer carries `X-OddVex-Suppressed`.
+         */
         get: operations["get_player"];
         put?: never;
         post?: never;
@@ -1704,6 +1733,8 @@ export interface paths {
         /**
          * Prop research: offers by book, game log and historical hit rate
          * @description `market` defaults to the player's first prop market. The game log is filtered by `split`, then cut to the most recent `window` games, and graded against the consensus line. Hit rate is historical only; pushes are excluded from the sample.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no offers and no consensus line; the hit rate and game log are graded on the season median line (`line_source: season_median`). The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["get_player_props"];
         put?: never;
@@ -1724,6 +1755,8 @@ export interface paths {
         /**
          * Prop board: consensus line, best over/under and last-10 hit rate
          * @description `league` must be a supported league key; any other value is a 422. `market` is a prop market key from `prop_markets` of `GET /v1/leagues`, matched exactly. A `market` that is not a prop market of the chosen league (of any league when `league` is not given) matches no row, so the answer is an empty list. A blank `market` means no market filter. Best over and best under follow the same rules as the odds comparison: open, non-stale offers on the consensus line.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, an empty list. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_props"];
         put?: never;
@@ -1940,6 +1973,8 @@ export interface paths {
         /**
          * Market discrepancies: best price against the consensus of the other books
          * @description Outcomes of upcoming events whose best open, non-stale price is longer than the no-vig consensus of the other open, non-stale sportsbooks at the same line. Events in progress and finished events are never listed: in play, prices move with the score, so quotes taken moments apart are not comparable. The sportsbook with the best price is excluded from its own consensus and at least 2 other sportsbooks are required, otherwise the outcome is skipped. Sorted by `edge`, largest first. A price above the consensus is not proof of an edge and this is not a prediction; read `caveat`. `league` and `market` must be supported keys; any other value is a 422. Behind the `value_screen` flag.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no rows; the method and caveat as usual. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_value"];
         put?: never;
@@ -1960,12 +1995,16 @@ export interface paths {
         /**
          * Your watched teams, players and events, newest first
          * @description Each item embeds the current team, player or event from the data provider. When the provider no longer has it, `available` is false and the embed is null.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, your items as usual; event prices are null. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_watchlist"];
         put?: never;
         /**
          * Watch a team, player or event
          * @description Idempotent: adding something you already watch returns the existing item with 200 instead of 201. A watchlist holds at most 200 items.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, your item as usual; event prices are null. The answer carries `X-OddVex-Suppressed`.
          */
         post: operations["add_watchlist_item"];
         delete?: never;
@@ -1984,6 +2023,8 @@ export interface paths {
         /**
          * Live and upcoming events for everything you watch
          * @description Events involving a watched team or a watched player's team, plus events watched directly. De-duplicated; live events first, then by start time.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, your events as usual; prices are null. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["list_watchlist_events"];
         put?: never;
@@ -7930,6 +7971,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -7972,6 +8015,8 @@ export interface operations {
             /** @description An identical active rule exists */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -7981,6 +8026,8 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -8119,6 +8166,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -8355,6 +8404,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -9607,6 +9658,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -9976,6 +10029,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -10027,6 +10082,8 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -10103,6 +10160,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -10719,6 +10778,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -10753,6 +10814,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -10797,6 +10860,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -10841,6 +10906,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -11726,6 +11793,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -11772,6 +11841,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -11816,6 +11887,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -12374,6 +12447,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -12414,6 +12489,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -12456,6 +12533,8 @@ export interface operations {
             /** @description Already on the watchlist */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -12465,6 +12544,8 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
@@ -12521,6 +12602,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
                     [name: string]: unknown;
                 };
                 content: {
