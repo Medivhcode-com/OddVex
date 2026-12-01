@@ -73,6 +73,8 @@ import type {
   WatchKind,
 } from '@/api/types';
 
+import { isSurfacePath } from '@/api/surface-paths';
+
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
 
 const TIMEOUT_MS = 8000;
@@ -170,7 +172,9 @@ type RequestOptions = {
  * Aborting `signal` rejects with the abort error so callers can tell "cancelled" from "unreachable".
  */
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const auth = options.auth ?? 'none';
+  // An opportunity surface gets the token whenever the app holds one (P0.6): the API's suppression hook needs to know
+  // who is looking, so a user in Quiet Mode is not shown prices. Public data routes still answer without one.
+  const auth = (options.auth ?? 'none') === 'none' && isSurfacePath(path) ? 'optional' : (options.auth ?? 'none');
   const token = auth === 'none' ? null : authToken;
   if (auth === 'required' && !token) throw new ApiError(401, 'not_logged_in', 'Log in to continue.');
 

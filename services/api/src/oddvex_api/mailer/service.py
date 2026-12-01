@@ -89,7 +89,8 @@ def queue_verification_email(
     db: Session, sender: EmailSender, settings: Settings, user: User, now: datetime | None = None
 ) -> None:
     minutes = settings.email_verification_ttl_hours * 60
-    token = issue_token(db, user, VERIFY_EMAIL, timedelta(minutes=minutes), now or utcnow())
+    moment = now or utcnow()
+    token = issue_token(db, user, VERIFY_EMAIL, timedelta(minutes=minutes), moment)
     link = _link(settings, "/verify-email", token)
     rendered = templates.verify_email(link, minutes)
     sender.send(
@@ -102,6 +103,7 @@ def queue_verification_email(
             body_text=rendered.body_text,
             link=link,
         ),
+        now=moment,
     )
 
 
@@ -109,7 +111,8 @@ def queue_password_reset_email(
     db: Session, sender: EmailSender, settings: Settings, user: User, now: datetime | None = None
 ) -> None:
     minutes = settings.password_reset_ttl_minutes
-    token = issue_token(db, user, PASSWORD_RESET, timedelta(minutes=minutes), now or utcnow())
+    moment = now or utcnow()
+    token = issue_token(db, user, PASSWORD_RESET, timedelta(minutes=minutes), moment)
     link = _link(settings, "/reset-password", token)
     rendered = templates.password_reset(link, minutes)
     sender.send(
@@ -122,4 +125,5 @@ def queue_password_reset_email(
             body_text=rendered.body_text,
             link=link,
         ),
+        now=moment,
     )

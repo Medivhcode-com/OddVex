@@ -79,6 +79,8 @@ jobs:
     # migration tests run here on 17.
     # The profile settings tests (P0.4) run here too: their writer takes a row lock and
     # stores a JSON column, and migration 0011 has a test of its own.
+    # The suppression hook tests (P0.6) run here too: the hook reads P0.4's row, and the
+    # in-app channel it guards writes with PostgreSQL's INSERT ... ON CONFLICT.
     name: Snapshot archive on PostgreSQL 17
     runs-on: ubuntu-latest
     services:
@@ -107,7 +109,7 @@ jobs:
         env:
           # Throwaway credentials for the job's own service container.
           ODDVEX_TEST_DATABASE_URL: postgresql+psycopg://oddvex:oddvex@localhost:5432/oddvex_test
-        run: pytest -q tests/test_archive_*.py tests/test_migrations_seed_openapi.py tests/test_profile_*.py
+        run: pytest -q tests/test_archive_*.py tests/test_migrations_seed_openapi.py tests/test_profile_*.py tests/test_suppression_*.py
 
   web:
     name: Web (lint, types, unit, build)
@@ -145,6 +147,29 @@ jobs:
       - run: pnpm --filter @oddvex/mobile test
       - name: Bundle for iOS and Android
         run: pnpm --filter @oddvex/mobile export:check
+
+  copy-guard:
+    # P0.6, hard rule 2: the build fails on lock, guaranteed, can't lose, risk-free, sure
+    # thing or win either way in text users see (API strings, openapi.json, web, mobile).
+    # The guard reads TypeScript with the compiler the web app installs, so only the web
+    # app's dependencies are installed here.
+    name: Copy guard (banned phrases)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@oddvex/web..."
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: The guard's own tests (a seeded banned phrase must fail it)
+        run: python3 -m unittest discover -s scripts/copy_guard -p "test_*.py"
+      - name: The product's text has no banned phrase
+        run: python3 scripts/copy_guard/copy_guard.py
 
   e2e:
     name: End to end (Playwright)

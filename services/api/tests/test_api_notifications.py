@@ -279,7 +279,7 @@ def test_at_most_500_notifications_are_kept_oldest_read_first(
             duplicates=0,
             attempts=1,
         )
-        assert notifications_service.notify(db, owner, draft) == "delivered"
+        assert notifications_service.notify(db, owner, draft, now=FROZEN_NOW) == "delivered"
         assert notifications_service.trim(db, owner) == 4
         db.commit()
         kept = set(db.scalars(select(Notification.id).where(Notification.user_id == owner)))
@@ -929,13 +929,13 @@ def test_delivery_goes_through_the_channel_protocol(
 ) -> None:
     assert isinstance(InAppChannel(), NotificationChannel)
 
-    class RecordingChannel:
+    class RecordingChannel(NotificationChannel):
         name = "recording"
 
         def __init__(self) -> None:
             self.sent: list[tuple[str, str]] = []
 
-        def deliver(self, db: Any, user_id: str, draft: templates.NotificationDraft) -> bool:
+        def _deliver(self, db: Any, user_id: str, draft: templates.NotificationDraft) -> bool:
             self.sent.append((user_id, draft.title))
             return True
 
@@ -954,10 +954,12 @@ def test_delivery_goes_through_the_channel_protocol(
     )
     with app.state.session_factory() as db:
         # In-app is switched off for this kind; the other channel still gets it.
-        result = notifications_service.notify(db, owner, draft, channels=(InAppChannel(), extra))
+        result = notifications_service.notify(
+            db, owner, draft, channels=(InAppChannel(), extra), now=FROZEN_NOW
+        )
         db.commit()
         assert result == "delivered" and extra.sent == [(owner, "Bet settled: won")]
-        assert notifications_service.notify(db, owner, draft) == "disabled"
+        assert notifications_service.notify(db, owner, draft, now=FROZEN_NOW) == "disabled"
         assert db.scalar(select(func.count()).select_from(Notification)) == 0
 
 

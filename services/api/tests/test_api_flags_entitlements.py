@@ -38,6 +38,7 @@ DEFAULTS = {
     "entitlement_keys": False,
     "profile_settings": False,
     "data_feeds": False,
+    "suppression_hook": False,
 }
 
 

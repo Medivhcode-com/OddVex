@@ -41,6 +41,8 @@ from .profile import router as profile_router
 from .providers import ReplayProvider, SportsDataProvider, SyntheticProvider
 from .providers.replay import load_replay_dataset
 from .ratelimit import SlidingWindowRateLimiter
+from .suppression.registry import SURFACES
+from .suppression.verdict import HEADER
 from .sync import SyncRegistry, default_registry
 from .sync import router as sync_router
 from .watchlist import router as watchlist_router
@@ -175,8 +177,43 @@ def _custom_openapi(app: FastAPI) -> dict[str, Any]:
                     response["content"] = {"application/json": {"schema": error_ref}}
     components.pop("HTTPValidationError", None)
     components.pop("ValidationError", None)
+    _mark_surfaces(schema)
     app.openapi_schema = schema
     return schema
+
+
+_SUPPRESSED_HEADER_DOC = {
+    "description": (
+        "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market "
+        "content from this answer because the signed-in viewer is in Quiet Mode: `user` "
+        "for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent "
+        "otherwise."
+    ),
+    "schema": {"type": "string", "enum": ["user", "plan"]},
+}
+
+
+def _mark_surfaces(schema: dict[str, Any]) -> None:
+    """Mark every opportunity surface (``suppression.registry.SURFACES``) with
+    ``x-oddvex-surface``, say what it answers while the viewer is suppressed, and document
+    the ``X-OddVex-Suppressed`` header on its successful responses."""
+    for path_item in schema.get("paths", {}).values():
+        for operation in path_item.values():
+            if not isinstance(operation, dict):
+                continue
+            surface = SURFACES.get(str(operation.get("operationId")))
+            if surface is None:
+                continue
+            operation["x-oddvex-surface"] = surface.key
+            operation["description"] = (
+                f"{operation.get('description', '').rstrip()}\n\n"
+                "**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is "
+                f"suppressed, {surface.suppressed_answer[0].lower()}"
+                f"{surface.suppressed_answer[1:]} The answer carries `{HEADER}`."
+            ).lstrip()
+            for status, response in operation.get("responses", {}).items():
+                if str(status).startswith("2"):
+                    response.setdefault("headers", {})[HEADER] = _SUPPRESSED_HEADER_DOC
 
 
 def build_provider(
@@ -279,7 +316,7 @@ def create_app(
         allow_credentials=False,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
-        expose_headers=["X-Request-ID", "Retry-After"],
+        expose_headers=["X-Request-ID", "Retry-After", HEADER],
         max_age=600,
     )
     install_error_handlers(app)

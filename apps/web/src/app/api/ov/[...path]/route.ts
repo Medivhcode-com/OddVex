@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { bridgePath } from "@/lib/bridge-path";
 import { API_URL, SESSION_COOKIE } from "@/lib/config";
 import { isRequestId, upstreamMetaHeaders } from "@/lib/request-meta";
+import { SUPPRESSED_HEADER } from "@/lib/surface-paths";
 
 /**
  * Same-origin bridge from client components to the API's /v1 routes.
@@ -15,6 +16,8 @@ import { isRequestId, upstreamMetaHeaders } from "@/lib/request-meta";
  * The visitor's address and a request id are forwarded exactly as `api()` does (see
  * `lib/request-meta.ts`: the API honours the address only with `ODDVEX_TRUST_PROXY=true`).
  * The request id comes back as `X-Request-ID` so a failed call can be matched to the API log.
+ * `X-OddVex-Suppressed` comes back too when the API set it (P0.6: market content was left out for
+ * a user in Quiet Mode), so a client component can say so.
  *
  * When the API says the session is over, the cookie is cleared on the answer. A suspended
  * account gets the API's 401 as it is. A token the API no longer accepts (logged out or
@@ -103,16 +106,14 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   const upstreamId = upstream.headers.get("x-request-id");
   const requestId = isRequestId(upstreamId) ? upstreamId : meta.requestId;
   if (upstream.status === 204) return finish(new NextResponse(null, { status: 204, headers: { "x-request-id": requestId } }));
-  return finish(
-    new NextResponse(text, {
-      status: upstream.status,
-      headers: {
-        "content-type": upstream.headers.get("content-type") ?? "application/json",
-        "cache-control": "no-store",
-        "x-request-id": requestId,
-      },
-    }),
-  );
+  const answerHeaders: Record<string, string> = {
+    "content-type": upstream.headers.get("content-type") ?? "application/json",
+    "cache-control": "no-store",
+    "x-request-id": requestId,
+  };
+  const suppressed = upstream.headers.get(SUPPRESSED_HEADER);
+  if (suppressed === "user" || suppressed === "plan") answerHeaders[SUPPRESSED_HEADER] = suppressed;
+  return finish(new NextResponse(text, { status: upstream.status, headers: answerHeaders }));
 }
 
 export { forward as GET, forward as POST, forward as PUT, forward as PATCH, forward as DELETE };

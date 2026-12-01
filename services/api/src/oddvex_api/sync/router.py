@@ -241,6 +241,7 @@ def run_sync(
             attempts=run.attempts,
             not_imported=result.over_limit + result.rejected,
         ),
+        now=now,
     )
     notifications.check_stake_reminder(db, user.id, staked_before, now, request)
     notifications.trim(db, user.id)

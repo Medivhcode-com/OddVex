@@ -6,18 +6,21 @@ from collections.abc import Iterator
 from datetime import datetime
 from typing import Annotated, Any
 
-from fastapi import Depends, Request
+import jwt
+from fastapi import Depends, Request, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from .auth.security import decode_access_token
+from .auth.security import JWT_ALGORITHM, JWT_ISSUER, decode_access_token
 from .board import Board
 from .cache import Cache
 from .config import Settings
 from .db import AuditLog, User
-from .errors import ApiError
+from .errors import SUPPRESSION_STATE, ApiError
 from .providers import SportsDataProvider
 from .ratelimit import client_ip
+from .suppression.registry import SURFACES
+from .suppression.verdict import HEADER, NOT_SUPPRESSED, Verdict
 
 _bearer = HTTPBearer(auto_error=False, description="JWT access token from /v1/auth/login")
 
@@ -308,17 +311,85 @@ def require_admin(user: CurrentUserDep) -> User:
 AdminDep = Annotated[User, Depends(require_admin)]
 
 
-def get_board(provider: ProviderDep, settings: SettingsDep, cache: CacheDep) -> Board:
-    return Board(provider, settings, cache)
-
-
-BoardDep = Annotated[Board, Depends(get_board)]
-
-
 def get_now(provider: ProviderDep) -> datetime:
     """The application's clock: the data provider's ``now()`` (wall-clock time in
-    production, a fixed instant in tests)."""
+    production, a fixed instant in tests). Resolved once per request: the viewer's
+    verdict, the Board and the route share the instant."""
     return provider.now()
 
 
 NowDep = Annotated[datetime, Depends(get_now)]
+
+
+def _viewer_id(credentials: HTTPAuthorizationCredentials | None, settings: Settings) -> str | None:
+    """The user a bearer token names, or None. Lenient on purpose: a missing, malformed or
+    wrongly signed token is an anonymous viewer, never a 401, because the public surfaces
+    must not start failing for a stale cookie.
+
+    An expired token that this API signed still names its viewer here (and only here):
+    a mobile app resumed after the token's hour keeps sending it, and its user may be
+    quiet. The expiry, the token version and the account status are not checked because
+    suppression only ever removes content: a signed token can at worst make its holder
+    see less. Nothing else reads this identity; every route that acts for a user still
+    requires a valid token.
+    """
+    if credentials is None:
+        return None
+    try:
+        claims: dict[str, Any] = jwt.decode(
+            credentials.credentials,
+            settings.jwt_secret,
+            algorithms=[JWT_ALGORITHM],
+            issuer=JWT_ISSUER,
+            options={"require": ["exp", "sub", "iat"], "verify_exp": False},
+        )
+    except jwt.PyJWTError:
+        return None
+    subject = claims.get("sub")
+    return subject if isinstance(subject, str) else None
+
+
+def get_viewer(
+    request: Request,
+    response: Response,
+    db: DbDep,
+    settings: SettingsDep,
+    now: NowDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Verdict:
+    """The suppression hook for this request (P0.6, hard rule 4).
+
+    Only for an opportunity surface (an operation in ``suppression.registry.SURFACES``):
+    the viewer is read from the bearer token (leniently, see :func:`_viewer_id`), the hook
+    is called, and a suppressed answer carries the ``X-OddVex-Suppressed`` header,
+    whatever the route then puts in its body, an error answer included. Every other
+    operation gets "not suppressed" with no query, so exempt routes behave exactly as
+    before.
+    """
+    operation_id = getattr(request.scope.get("route"), "operation_id", None)
+    if operation_id not in SURFACES:
+        return NOT_SUPPRESSED
+    # Imported here: the hook reads the profile, which reads the flags, which import this
+    # module (``flags.service`` uses ``DbDep``).
+    from .suppression.hook import check
+
+    verdict = check(db, _viewer_id(credentials, settings), now)
+    if verdict.suppressed and verdict.source is not None:
+        response.headers[HEADER] = verdict.source
+        # For an error answer: the error handlers add it from here.
+        setattr(request.state, SUPPRESSION_STATE, (HEADER, verdict.source))
+    return verdict
+
+
+ViewerDep = Annotated[Verdict, Depends(get_viewer)]
+
+
+def get_board(
+    provider: ProviderDep, settings: SettingsDep, cache: CacheDep, viewer: ViewerDep, now: NowDep
+) -> Board:
+    """The request's Board, built for its viewer: a suppressed viewer's Board leaves the
+    market out of everything it builds."""
+    return Board(provider, settings, cache, viewer=viewer, now=now)
+
+
+BoardDep = Annotated[Board, Depends(get_board)]

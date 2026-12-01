@@ -380,6 +380,7 @@ def _auto_settle(
     prov: Provenance,
 ) -> Response:
     examined, settled, skipped, has_more = service.auto_settle(db, user_id, provider, record=record)
+    now = provider.now()
     for bet in settled:
         write_audit(
             db,
@@ -400,6 +401,7 @@ def _auto_settle(
                 profit=bet.profit if bet.profit is not None else Decimal(0),
                 sportsbook=bet.sportsbook,
             ),
+            now=now,
         )
     if settled:
         db.flush()

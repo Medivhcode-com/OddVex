@@ -237,14 +237,27 @@ def _comment_visible(viewer_id: str) -> ColumnElement[bool]:
     )
 
 
-def picks_query(viewer_id: str) -> Select[tuple[CommunityPick, str]]:
-    """Picks ``viewer_id`` may see, each with its author's handle."""
-    return (
+def picks_query(
+    viewer_id: str, *, others_pending: bool = True
+) -> Select[tuple[CommunityPick, str]]:
+    """Picks ``viewer_id`` may see, each with its author's handle.
+
+    ``others_pending=False`` leaves out other members' pending picks: tips on games that
+    are not over, shown with the price they were posted at. The suppression hook (P0.6)
+    asks for it while the viewer is in Quiet Mode; the viewer's own picks and graded or
+    void picks stay.
+    """
+    query = (
         select(CommunityPick, CommunityProfile.handle)
         .join(CommunityProfile, CommunityProfile.user_id == CommunityPick.user_id)
         .join(User, User.id == CommunityPick.user_id)
         .where(_pick_visible(viewer_id))
     )
+    if not others_pending:
+        query = query.where(
+            or_(CommunityPick.user_id == viewer_id, CommunityPick.status != "pending")
+        )
+    return query
 
 
 def comments_query(viewer_id: str) -> Select[tuple[CommunityComment, str]]:
@@ -654,9 +667,13 @@ def existing_pick(db: Session, user_id: str, event_id: str, market: str) -> Comm
     )
 
 
-def find_pick(db: Session, viewer_id: str, pick_id: str) -> tuple[CommunityPick, str]:
-    """A pick the viewer may see and its author's handle, or 404."""
-    row = db.execute(picks_query(viewer_id).where(CommunityPick.id == pick_id)).first()
+def find_pick(
+    db: Session, viewer_id: str, pick_id: str, *, others_pending: bool = True
+) -> tuple[CommunityPick, str]:
+    """A pick the viewer may see and its author's handle, or 404 (``others_pending``: as
+    in :func:`picks_query`)."""
+    query = picks_query(viewer_id, others_pending=others_pending)
+    row = db.execute(query.where(CommunityPick.id == pick_id)).first()
     if row is None:
         raise not_found("Pick", pick_id[:32])
     return row[0], row[1]
@@ -893,6 +910,7 @@ def grade_due_picks(
                 home_score=event.score.home,
                 away_score=event.score.away,
             ),
+            now=now,
         )
         if delivered == "delivered":
             db.flush()

@@ -148,15 +148,29 @@ describe('signed-in requests', () => {
     setUnauthorizedHandler(null);
   });
 
-  it('sends the bearer token on the user\'s own data and never on public data', async () => {
+  it('sends the bearer token on the user\'s own data and on opportunity surfaces, never on other public data', async () => {
     setAuthToken('token-1');
     fetchMock.mockResolvedValue(jsonResponse([]));
 
     await getBets();
     await getEvents();
+    await getMeta();
 
     expect(fetchMock.mock.calls[0][1].headers).toEqual({ accept: 'application/json', authorization: 'Bearer token-1' });
-    expect(fetchMock.mock.calls[1][1].headers).toEqual({ accept: 'application/json' });
+    // P0.6: the API's suppression hook reads the viewer from the token on a surface such as the games list.
+    expect(fetchMock.mock.calls[1][1].headers).toEqual({ accept: 'application/json', authorization: 'Bearer token-1' });
+    expect(fetchMock.mock.calls[2][1].headers).toEqual({ accept: 'application/json' });
+  });
+
+  it('sends no token to a surface when signed out, and asks nothing of the session', async () => {
+    const onUnauthorized = jest.fn();
+    setUnauthorizedHandler(onUnauthorized);
+    fetchMock.mockResolvedValue(jsonResponse({ rows: [] }));
+
+    await apiRequest('/v1/value', { query: { league: 'nba' } });
+
+    expect(fetchMock.mock.calls[0][1].headers).toEqual({ accept: 'application/json' });
+    expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
   it('pages the bet list with the status, limit and offset the API takes', async () => {

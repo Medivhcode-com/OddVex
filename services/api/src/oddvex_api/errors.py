@@ -97,13 +97,27 @@ def _clean_validation_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any
     return cleaned
 
 
+#: Where the viewer dependency (``deps.get_viewer``, P0.6) leaves the suppression header
+#: for this request, so that an error answer of a surface carries it too: response
+#: headers a dependency sets are lost when the route raises.
+SUPPRESSION_STATE = "suppression_header"
+
+
+def _headers(request: Request, headers: dict[str, str] | None) -> dict[str, str] | None:
+    """``headers`` plus the suppression header when the request's viewer is suppressed."""
+    header: tuple[str, str] | None = getattr(request.state, SUPPRESSION_STATE, None)
+    if header is None:
+        return headers
+    return {**(headers or {}), header[0]: header[1]}
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
-    async def _api_error(_: Request, exc: ApiError) -> JSONResponse:
+    async def _api_error(request: Request, exc: ApiError) -> JSONResponse:
         return JSONResponse(
             envelope(exc.code, exc.message, exc.details),
             status_code=exc.status_code,
-            headers=exc.headers,
+            headers=_headers(request, exc.headers),
         )
 
     @app.exception_handler(PasswordHashBusy)
@@ -117,15 +131,17 @@ def install_error_handlers(app: FastAPI) -> None:
         return JSONResponse(
             envelope(shed.code, shed.message, shed.details),
             status_code=shed.status_code,
-            headers=shed.headers,
+            headers=_headers(request, shed.headers),
         )
 
     @app.exception_handler(QuantError)
-    async def _quant_error(_: Request, exc: QuantError) -> JSONResponse:
-        return JSONResponse(envelope(exc.code, exc.message), status_code=422)
+    async def _quant_error(request: Request, exc: QuantError) -> JSONResponse:
+        return JSONResponse(
+            envelope(exc.code, exc.message), status_code=422, headers=_headers(request, None)
+        )
 
     @app.exception_handler(RequestValidationError)
-    async def _validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+    async def _validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             envelope(
                 "validation_error",
@@ -133,14 +149,15 @@ def install_error_handlers(app: FastAPI) -> None:
                 _clean_validation_errors(list(exc.errors())),
             ),
             status_code=422,
+            headers=_headers(request, None),
         )
 
     @app.exception_handler(StarletteHTTPException)
-    async def _http_error(_: Request, exc: StarletteHTTPException) -> JSONResponse:
+    async def _http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = _STATUS_CODES.get(exc.status_code, "http_error")
         message = exc.detail if isinstance(exc.detail, str) else code.replace("_", " ")
         return JSONResponse(
             envelope(code, message),
             status_code=exc.status_code,
-            headers=getattr(exc, "headers", None),
+            headers=_headers(request, getattr(exc, "headers", None)),
         )

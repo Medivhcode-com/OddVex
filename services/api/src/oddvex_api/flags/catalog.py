@@ -105,6 +105,14 @@ _SPECS = (
         "rules, state market catalogs, exchange contracts and fees, venue legal status by "
         "state. Synthetic fixtures only. While off, every feed answers unknown or empty.",
     ),
+    FlagSpec(
+        "suppression_hook",
+        False,
+        "Suppression hook: while on, a user in Quiet Mode (their own, or one a plan "
+        "started) sees no current prices, lines or opportunity lists and is sent no "
+        "notifications; alert rules are still evaluated but deliver nothing. Off: no "
+        "effect.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

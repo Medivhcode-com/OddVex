@@ -1,0 +1,38 @@
+[
+  {
+    "path": "services/api/src/oddvex_api/community/content_rules.py",
+    "phrase": "guaranteed",
+    "excerpt": "No outcome is guaranteed.",
+    "reason": "The moderation message that refuses a member's post presenting a result as certain; it states the rule in the negative and asks for the opposite of a guarantee."
+  },
+  {
+    "path": "apps/web/src/app/(marketing)/about/page.tsx",
+    "phrase": "lock",
+    "excerpt": "We don't sell locks",
+    "reason": "The About page states, in the negative, the product's refusal to sell certainty; the word names what OddVex does not do."
+  },
+  {
+    "path": "apps/web/src/app/(marketing)/page.tsx",
+    "phrase": "lock",
+    "excerpt": "No locks, no guaranteed picks",
+    "reason": "The home page's honesty promise states, in the negative, what OddVex never offers."
+  },
+  {
+    "path": "apps/web/src/app/(marketing)/page.tsx",
+    "phrase": "guaranteed",
+    "excerpt": "No locks, no guaranteed picks",
+    "reason": "The home page's honesty promise states, in the negative, what OddVex never offers."
+  },
+  {
+    "path": "apps/web/src/app/(marketing)/responsible-gambling/page.tsx",
+    "phrase": "lock",
+    "excerpt": "call anything a lock or describe any bet as risk-free",
+    "reason": "The responsible-gambling page lists, in the negative, the claims OddVex never makes."
+  },
+  {
+    "path": "apps/web/src/app/(marketing)/responsible-gambling/page.tsx",
+    "phrase": "risk-free",
+    "excerpt": "call anything a lock or describe any bet as risk-free",
+    "reason": "The responsible-gambling page lists, in the negative, the claims OddVex never makes."
+  }
+]

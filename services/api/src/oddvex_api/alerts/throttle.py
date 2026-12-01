@@ -58,6 +58,12 @@ def evaluate_if_due(request: Request, db: Session, user: User, board: Board) -> 
 
     A failure here must not stop the user from reading the notifications they already
     have, so errors are logged and the transaction is rolled back.
+
+    Call it only from a route that is not an opportunity surface (P0.6,
+    ``suppression.registry.SURFACES``): a surface's Board is built for its viewer, and for
+    a quiet viewer ``Board.best_price`` refuses with 409 ``suppressed``, which this
+    function would swallow and log as ``alert_evaluation_failed``. Delivery is silenced
+    by the hook inside the evaluator, not by the Board.
     """
     throttle: EvaluationThrottle = request.app.state.alert_throttle
     min_seconds: int = request.app.state.settings.alert_eval_min_seconds

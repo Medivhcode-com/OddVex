@@ -24,6 +24,7 @@ from ..helpline import HELPLINE_CONTACT
 from ..providers import Player, Team
 from ..quant import QuantError, american_to_decimal, expected_value, no_vig
 from ..schemas import price_out
+from ..suppression.registry import MARKET_INTENTS
 from . import safeguards
 from .explainer import Explainer, TemplateExplainer
 from .schemas import (
@@ -100,6 +101,14 @@ class ToolResult:
     support_case: safeguards.SupportCase | None = None
 
 
+#: The whole answer to a market question while the user is in Quiet Mode (P0.6). The
+#: help sentence follows it, as on every reply that is not a support reply.
+PAUSED_ANSWER = (
+    "Current prices, lines and trends are paused while Quiet Mode is on. Your bets, "
+    "records and settings are still here."
+)
+
+
 def _suggest(label: str, href: str) -> AssistantSuggestionOut:
     return AssistantSuggestionOut(label=label, href=href)
 
@@ -132,6 +141,10 @@ class Assistant:
     # ------------------------------------------------------------------ entry
     def answer(self, message: str) -> AssistantResponse:
         result = self.route(message)
+        if result.intent in MARKET_INTENTS and self.board.viewer.suppressed:
+            # The suppression hook's verdict (the Board's viewer): one check for every
+            # market intent, including one added later to MARKET_INTENTS.
+            result = self.paused(result.intent)
         if result.support_case is not None:
             # A count for operations. Never the message, and nothing that identifies anyone.
             logger.info(
@@ -548,6 +561,11 @@ class Assistant:
             sources=[self._source("OddVex quant library: no-vig (proportional)", "calculation")],
             suggestions=[_suggest("Open the calculators", "/app/tools")],
         )
+
+    def paused(self, intent: str) -> ToolResult:
+        """A market question while the user is suppressed: the routed intent, no data,
+        no sources, no suggestions, and the fixed :data:`PAUSED_ANSWER`."""
+        return ToolResult(intent, {}, has_data=False, fixed_answer=PAUSED_ANSWER)
 
     def help(self) -> ToolResult:
         return ToolResult(

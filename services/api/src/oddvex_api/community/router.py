@@ -21,7 +21,16 @@ from ..db import (
     CommunityPick,
     CommunityReport,
 )
-from ..deps import BoardDep, CurrentUserDep, DbDep, NowDep, ProviderDep, SettingsDep, write_audit
+from ..deps import (
+    BoardDep,
+    CurrentUserDep,
+    DbDep,
+    NowDep,
+    ProviderDep,
+    SettingsDep,
+    ViewerDep,
+    write_audit,
+)
 from ..errors import (
     AUTH_ERROR_RESPONSES,
     RATE_LIMIT_RESPONSE,
@@ -262,6 +271,7 @@ def list_picks(
     db: DbDep,
     request: Request,
     provider: ProviderDep,
+    viewer: ViewerDep,
     handle: Annotated[str | None, Query(max_length=20)] = None,
     event_id: Annotated[str | None, Query(max_length=64)] = None,
     league: Annotated[str | None, Query(max_length=32)] = None,
@@ -270,7 +280,7 @@ def list_picks(
     limit: Limit = 50,
 ) -> PickPageOut:
     service.grade_if_due(request, db, provider)
-    query = service.picks_query(user.id)
+    query = service.picks_query(user.id, others_pending=not viewer.suppressed)
     if handle is not None:
         author = service.find_profile(db, user.id, handle, include_blocked_by_me=False)
         query = query.where(CommunityPick.user_id == author.user_id)
@@ -303,12 +313,13 @@ def get_feed(
     db: DbDep,
     request: Request,
     provider: ProviderDep,
+    viewer: ViewerDep,
     scope: Annotated[FeedScope, Query()] = "following",
     before: Before = None,
     limit: Limit = 50,
 ) -> PickPageOut:
     service.grade_if_due(request, db, provider)
-    query = service.picks_query(user.id)
+    query = service.picks_query(user.id, others_pending=not viewer.suppressed)
     if scope == "following":
         query = query.where(
             CommunityPick.user_id.in_(
@@ -332,12 +343,18 @@ def get_feed(
     ),
 )
 def get_pick(
-    pick_id: str, user: CurrentUserDep, db: DbDep, request: Request, provider: ProviderDep
+    pick_id: str,
+    user: CurrentUserDep,
+    db: DbDep,
+    request: Request,
+    provider: ProviderDep,
+    viewer: ViewerDep,
 ) -> PickOut:
     service.grade_if_due(request, db, provider)
-    return service.pick_outs(
-        db, user.id, [service.find_pick(db, user.id, pick_id)], provider.data_mode
-    )[0]
+    # Suppressed: another member's pending pick is a 404, which carries the header too
+    # (every error answer of a surface does, see ``errors.install_error_handlers``).
+    found = service.find_pick(db, user.id, pick_id, others_pending=not viewer.suppressed)
+    return service.pick_outs(db, user.id, [found], provider.data_mode)[0]
 
 
 @router.delete(
@@ -481,6 +498,7 @@ def create_comment(
                 handle=profile.handle,
                 selection=pick.selection,
             ),
+            now=now,
         )
         if delivered == "delivered":
             notifications.trim(db, pick.user_id)
@@ -601,7 +619,10 @@ def follow_profile(
             entity_id=target.user_id,
         )
         delivered = notifications.notify(
-            db, target.user_id, templates.new_follower(follower_id=user.id, handle=mine.handle)
+            db,
+            target.user_id,
+            templates.new_follower(follower_id=user.id, handle=mine.handle),
+            now=now,
         )
         if delivered == "delivered":
             notifications.trim(db, target.user_id)
