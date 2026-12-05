@@ -373,6 +373,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "profile_settings",
         "data_feeds",
         "suppression_hook",
+        "check_my_bet",
     ]
     community = listed[0]
     assert community == {

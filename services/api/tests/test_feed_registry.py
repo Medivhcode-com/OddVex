@@ -28,6 +28,7 @@ from oddvex_api.providers.feeds import (
     LineupNewsProvider,
     LineupStatus,
     PlayerStatLine,
+    SlipReaderProvider,
     StateBookEntry,
     StateCatalogProvider,
     StateMarketEntry,
@@ -54,6 +55,7 @@ KINDS = {
     "state_catalog": StateCatalogProvider,
     "exchange": ExchangeProvider,
     "venue_status": VenueLegalStatusProvider,
+    "slip_reader": SlipReaderProvider,
 }
 #: The public methods of each interface. A method added here is a change of the contract.
 METHODS = {
@@ -69,6 +71,7 @@ METHODS = {
         "get_fee_schedule",
     },
     "venue_status": {"list_venue_keys", "get_status", "status_matrix"},
+    "slip_reader": {"read_slip"},
 }
 SHARED = {"now", "health"}
 

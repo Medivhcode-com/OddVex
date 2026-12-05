@@ -30,6 +30,7 @@ from oddvex_api.providers.feeds import (
     FeeSchedule,
     HouseRule,
     LineupStatus,
+    SlipReading,
     StateBookEntry,
     StateMarketEntry,
     VenueStateStatus,
@@ -37,6 +38,12 @@ from oddvex_api.providers.feeds import (
     registry,
 )
 from oddvex_api.providers.feeds.common import US_STATE_CODES, FeedRecord
+from oddvex_api.providers.feeds.slip_reader import (
+    MAX_SLIP_IMAGE_BYTES,
+    MAX_SLIP_LINE_CHARS,
+    MAX_SLIP_LINES,
+    SLIP_MEDIA_TYPES,
+)
 
 from .conftest import FROZEN_NOW
 
@@ -79,6 +86,8 @@ class Samples:
     #: Venue status: a venue and a state with a known status.
     venue_key: str = "quillmark"
     venue_state: str = "NJ"
+    #: Slip reader: an image the reader can read (fixture image 1, a PNG).
+    slip_image: int = 1
 
 
 @dataclass(frozen=True)
@@ -545,6 +554,68 @@ def check_venue_unlisted_invalid_and_odd_are_unknown(subject: Subject) -> None:
         assert answer.venue_key is None
 
 
+# ------------------------------------------------------------- slip reader
+def _slip_image(subject: Subject) -> bytes:
+    # The fixture images are synthetic 16 x 16 PNGs; the registry's fixture module is
+    # closed to code outside the package, not to the contract suite.
+    from oddvex_api.providers.feeds.fixture import slip_image
+
+    return slip_image(subject.samples.slip_image)
+
+
+def check_slip_reading_record(subject: Subject) -> None:
+    reading = subject.provider.read_slip(_slip_image(subject), "image/png")
+    if not subject.has_data:
+        assert reading is None
+        return
+    assert reading is not None, "a subject with data reads its sample image"
+    assert_record(subject, reading, SlipReading)
+    assert reading.is_known and reading.media_type == "image/png"
+    assert 1 <= len(reading.lines) <= MAX_SLIP_LINES
+    assert all(len(line) <= MAX_SLIP_LINE_CHARS for line in reading.lines)
+    assert all(line.isprintable() for line in reading.lines)
+
+
+def check_slip_reading_is_text_only(subject: Subject) -> None:
+    """A reading holds lines of text and nothing that would be a number OddVex shows: no
+    price, line, market or match field. The parser decides what the text says."""
+    own = set(SlipReading.model_fields) - set(FeedRecord.model_fields)
+    assert own == {"media_type", "lines"}, own
+    reading = subject.provider.read_slip(_slip_image(subject), "image/png")
+    if reading is not None:
+        assert all(isinstance(line, str) for line in reading.lines)
+
+
+def check_slip_repeat_read_changes_nothing(subject: Subject) -> None:
+    image = _slip_image(subject)
+    first = subject.provider.read_slip(image, "image/png")
+    second = subject.provider.read_slip(image, "image/png")
+    assert (first is None) == (second is None)
+    if first is not None and second is not None:
+        assert facts(first) == facts(second)
+
+
+def check_slip_unreadable_images_give_nothing(subject: Subject) -> None:
+    image = _slip_image(subject)
+    odd: tuple[tuple[Any, Any], ...] = (
+        (b"", "image/png"),
+        (b"not an image", "image/png"),
+        (image + b"\x00", "image/png"),
+        (b"\x89PNG" + b"\x00" * (MAX_SLIP_IMAGE_BYTES + 1), "image/png"),
+        (image, "image/gif"),
+        (image, "text/plain"),
+        (image, None),
+        (image, 7),
+        ("text", "image/png"),
+        (None, "image/png"),
+    )
+    for data, media_type in odd:
+        assert subject.provider.read_slip(data, media_type) is None, (data[:8], media_type)
+    for media_type in SLIP_MEDIA_TYPES:
+        if media_type != "image/png":
+            assert subject.provider.read_slip(image, media_type) is None, media_type
+
+
 CHECKS: dict[str, tuple[Check, ...]] = {
     "lineups": (
         check_identity,
@@ -592,5 +663,12 @@ CHECKS: dict[str, tuple[Check, ...]] = {
         check_venue_matrix_covers_every_pair_in_order,
         check_venue_status_agrees_with_the_matrix,
         check_venue_unlisted_invalid_and_odd_are_unknown,
+    ),
+    "slip_reader": (
+        check_identity,
+        check_slip_reading_record,
+        check_slip_reading_is_text_only,
+        check_slip_repeat_read_changes_nothing,
+        check_slip_unreadable_images_give_nothing,
     ),
 }

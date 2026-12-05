@@ -1,10 +1,10 @@
-"""Data feeds (P0.5): six read-only provider interfaces beside ``SportsDataProvider``.
+"""Data feeds (P0.5): seven read-only provider interfaces beside ``SportsDataProvider``.
 
 Lineups and news, live box scores, sportsbook house rules, state market catalogs (with
-sportsbook licensing by state), exchange contract prices and fees, and venue legal
-status by state. Each interface is a ``Protocol``; each record carries its provenance
-(``provider``, ``provider_id``, ``fetched_at``), its source and its as-of time, and each
-interface says what "unknown" looks like.
+sportsbook licensing by state), exchange contract prices and fees, venue legal status
+by state, and (F01) the text of a bet slip image. Each interface is a ``Protocol``; each
+record carries its provenance (``provider``, ``provider_id``, ``fetched_at``), its source
+and its as-of time, and each interface says what "unknown" looks like.
 
 What code outside this package may use: the records, the interfaces and
 :class:`DataFeeds` from here, and ``access`` (``FeedsDep`` for a route, ``feeds_for``
@@ -47,6 +47,15 @@ from .exchange import (
 )
 from .house_rules import HouseRule, HouseRulesProvider, RuleTopic, RuleTreatment, RuleVerification
 from .lineups import LineupKind, LineupNewsProvider, LineupStatus, LineupValue
+from .slip_reader import (
+    MAX_SLIP_IMAGE_BYTES,
+    MAX_SLIP_LINE_CHARS,
+    MAX_SLIP_LINES,
+    SLIP_MEDIA_TYPES,
+    SlipMediaType,
+    SlipReaderProvider,
+    SlipReading,
+)
 from .state_catalog import (
     BookLicence,
     MarketApproval,
@@ -61,9 +70,13 @@ __all__ = [
     "MAX_CONTRACTS",
     "MAX_PLAYER_STATS",
     "MAX_RULES",
+    "MAX_SLIP_IMAGE_BYTES",
+    "MAX_SLIP_LINES",
+    "MAX_SLIP_LINE_CHARS",
     "MAX_STATE_MARKETS",
     "MAX_STATUS_RECORDS",
     "MAX_VENUES",
+    "SLIP_MEDIA_TYPES",
     "US_STATE_CODES",
     "BookLicence",
     "BoxScore",
@@ -93,6 +106,9 @@ __all__ = [
     "RuleTopic",
     "RuleTreatment",
     "RuleVerification",
+    "SlipMediaType",
+    "SlipReaderProvider",
+    "SlipReading",
     "StateBookEntry",
     "StateCatalogProvider",
     "StateMarketEntry",

@@ -897,6 +897,26 @@ class ArchiveView:
             self._cutoffs = prune_cutoffs(self.session)
         return self._cutoffs
 
+    def listing_status(self) -> CoverageStatus:
+        """Whether :meth:`list_events` is the whole listing of R, the latest ``ok`` odds
+        capture at or before T (F01 matches a slip's teams against it, so a missing game
+        would make another game look unique). ``captured`` only when R covers T
+        (:func:`_covering_run`) and no prune may have reduced R's rows: a prune deletes
+        only rows captured before its ``prune_cutoff``, so R at or after the largest cutoff
+        recorded is whole. An R before it answers ``archive_pruned``."""
+        prune_cutoff, keep_cutoff = self.cutoffs()
+        status, run_at = _covering_run(
+            self.session, self.name, self.as_of, self.settings, keep_cutoff
+        )
+        if (
+            status == "captured"
+            and run_at is not None
+            and prune_cutoff is not None
+            and run_at < prune_cutoff
+        ):
+            return "archive_pruned"
+        return status
+
     def settled(self) -> bool:
         """Whether everything this view has answered still stands: no prune has started
         since the view was made, and every capture it called ``captured`` is still held.

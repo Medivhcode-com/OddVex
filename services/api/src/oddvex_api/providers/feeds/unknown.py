@@ -16,6 +16,7 @@ from .box_scores import BoxScore
 from .exchange import ContractQuote, ExchangeContract, ExchangeVenue, FeeSchedule
 from .house_rules import HouseRule
 from .lineups import LineupStatus
+from .slip_reader import SlipReading
 from .state_catalog import StateBookEntry, StateMarketEntry
 from .venue_status import VenueStateStatus
 
@@ -114,3 +115,8 @@ class UnknownVenueStatus(_Unknown):
     def status_matrix(self) -> list[VenueStateStatus]:
         # No venue is listed, so the matrix of every venue and every state is empty.
         return []
+
+
+class UnknownSlipReader(_Unknown):
+    def read_slip(self, image: bytes, media_type: str) -> SlipReading | None:
+        return None

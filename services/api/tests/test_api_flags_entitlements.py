@@ -39,6 +39,7 @@ DEFAULTS = {
     "profile_settings": False,
     "data_feeds": False,
     "suppression_hook": False,
+    "check_my_bet": False,
 }
 
 
@@ -156,14 +157,26 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "value_screen": {"enabled": True, "limit": None},
             "tracker_analytics": {"enabled": True, "limit": None},
             "odds_history_hours": {"enabled": True, "limit": 48},
+            # F01: the free cap is counted only while gating is on; the preview is unlimited.
+            "check_my_bet.checks_per_day": {"enabled": True, "limit": None},
         },
     }
 
 
+#: Features whose tiers a backlog item decided ("Tier:" line), with the item. Each gives a
+#: free user a daily allowance, never a feature switched off; premium and pro are unlimited.
+GATED = {"check_my_bet.checks_per_day": "F01"}
+
+
 def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
-    """No packaging decision has been made: every user tier gets the same thing, so even
-    with the flag on every feature stays enabled for a free user."""
+    """No packaging decision has been made beyond ``GATED``: every other feature gives each
+    user tier the same thing, so even with the flag on every feature stays enabled for a
+    free user."""
     for feature, spec in catalog.CATALOG.items():
+        if feature in GATED:
+            assert spec.free.enabled and spec.free.limit is not None, feature
+            assert spec.premium == spec.pro and spec.premium.limit is None, feature
+            continue
         assert spec.free == spec.premium == spec.pro and spec.free.enabled, feature
     admin = admin_headers(admin_client)
     user = auth_headers(admin_client)

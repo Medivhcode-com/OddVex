@@ -285,6 +285,7 @@ _BUILDERS = (
     "bets/analytics.py",
     "api/quant_routes.py",
     "sync/service.py",
+    "checkbet/pricing.py",
 )
 _NUMERIC_QUANT = {
     "no_vig",

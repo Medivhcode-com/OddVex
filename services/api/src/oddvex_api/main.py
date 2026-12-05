@@ -23,6 +23,7 @@ from .auth import router as auth_router
 from .auth.security import configure_password_hashing
 from .bets import router as bets_router
 from .cache import InMemoryTTLCache
+from .checkbet import router as checkbet_router
 from .community import admin_router as community_admin_router
 from .community import router as community_router
 from .config import Settings, get_settings
@@ -342,6 +343,7 @@ def create_app(
     app.include_router(archive_router.admin_router, prefix="/v1")
     app.include_router(entitlements_admin_router.router, prefix="/v1")
     app.include_router(profile_router.router, prefix="/v1")
+    app.include_router(checkbet_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

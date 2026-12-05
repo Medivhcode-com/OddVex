@@ -33,6 +33,10 @@ EXEMPT = {
     ("AutoSettleOut", "checked"): "tally",
     ("ValueScreenOut", "min_edge"): "echo",
     ("BetLegOut", "position"): "identifier",
+    ("CheckedLegOut", "position"): "identifier",
+    ("SlipCheckOut", "stake"): "echo",
+    ("BetDraftOut", "stake"): "echo",
+    ("BetDraftLegOut", "line"): "echo",
 }
 _SUBJECT_TYPES = {"string", "boolean", "integer"}
 
@@ -276,7 +280,19 @@ def test_scope_is_a_partition(doc: dict[str, Any]) -> None:
         if not reason:
             problems.append(f"{op_id}: no reason")
     assert problems == []
-    assert len(SCOPE_OPERATIONS) == 21
+    # The count is derived, not written down: every operation that declares the parameter,
+    # and only those, is in scope (21 from P0.2 plus those feature items added).
+    declaring = {
+        op_id
+        for op_id, op in _operations(doc)
+        if any(
+            p.get("in") == "query" and p["name"] == "provenance" for p in op.get("parameters", [])
+        )
+    }
+    assert len(SCOPE_OPERATIONS) == len(declaring) and declaring == SCOPE_OPERATIONS
+    # And a floor: P0.2's 21 and F01's check-my-bet. An operation that dropped the parameter
+    # and left the scope together would pass the equality above but not this.
+    assert len(SCOPE_OPERATIONS) >= 22
     assert bearing >= SCOPE_OPERATIONS
 
 
@@ -323,9 +339,10 @@ def _carrier_models() -> dict[str, Any]:
 
     from oddvex_api.api import quant_routes, schemas
     from oddvex_api.bets import schemas as bet_schemas
+    from oddvex_api.checkbet import schemas as checkbet_schemas
 
     found: dict[str, Any] = {}
-    for module in (schemas, bet_schemas, quant_routes):
+    for module in (schemas, bet_schemas, quant_routes, checkbet_schemas):
         for value in vars(module).values():
             if (
                 isinstance(value, type)

@@ -13,7 +13,9 @@ export type FlagKey =
   | 'email_flows'
   | 'community'
   | 'community_leaderboard'
-  | 'profile_settings';
+  | 'profile_settings'
+  | 'check_my_bet'
+  | 'snapshot_archive';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

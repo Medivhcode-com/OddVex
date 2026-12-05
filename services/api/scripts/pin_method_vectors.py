@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT))
 from tests.provenance_support import (  # noqa: E402
     BASELINE_CASES,
     BASELINE_DIR,
+    ITEM_CASES,
     STATEMENTS_PATH,
     baseline_path,
     build_tracker_accounts,
@@ -131,9 +132,12 @@ def harvest() -> dict[str, list[dict[str, Any]]]:
 
     found: dict[str, dict[str, dict[str, Any]]] = {}
     with tempfile.TemporaryDirectory() as tmp, flagged_clients(_app_factory(tmp)) as clients:
-        results = run_cases(clients, BASELINE_CASES, {"provenance": "true"})
+        # The feature items' own cases too (F01 on): their methods are called by no
+        # baseline case, so they would have no harvested call otherwise.
+        cases = [*BASELINE_CASES, *ITEM_CASES]
+        results = run_cases(clients, cases, {"provenance": "true"})
         doc = clients("frozen").app.openapi()  # type: ignore[attr-defined]
-    for case in BASELINE_CASES:
+    for case in cases:
         status, content = results[case.name]
         assert status in (200, 201), (case.name, status)
         for carrier in carriers_of(doc, case.name, case.operation, json.loads(content)):

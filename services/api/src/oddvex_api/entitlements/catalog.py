@@ -1,13 +1,15 @@
 """The one place that says what each tier includes.
 
-**No pricing or packaging decision has been made.** Every feature below is included in
-every user tier with the same limits, so turning the ``premium_gating`` flag on changes
-nothing until this catalog is edited. Deciding that a feature is premium-only, setting a
-price or activating billing are Founder approval gates (PROJECT_CONSTITUTION.md,
-section 3). There is no purchase route: a plan can only be set by an administrator
-(``PUT /v1/admin/users/{id}/plan``), and Pro, a pass or an organisation's b2b key can
-only be given by an administrator (``POST /v1/admin/grants``, behind the
-``entitlement_keys`` flag).
+**No price has been set.** Every feature below is included in every user tier with the
+same limits except one: ``check_my_bet.checks_per_day`` (F01), where the free tier has a
+daily cap of 5 checks (a placeholder, owner question OQ-50) and premium and pro have none.
+The cap is enforced only while the ``premium_gating`` flag is on, and only by F01's route
+(``entitlements/uses.py`` counts the uses). Turning the flag on is a pricing decision.
+Deciding that a feature is premium-only, setting a price or activating billing are
+Founder approval gates (PROJECT_CONSTITUTION.md, section 3). There is no purchase route:
+a plan can only be set by an administrator (``PUT /v1/admin/users/{id}/plan``), and
+Pro, a pass or an organisation's b2b key can only be given by an administrator
+(``POST /v1/admin/grants``, behind the ``entitlement_keys`` flag).
 
 How to add a feature (every backlog item with a Tier does this)::
 
@@ -81,4 +83,7 @@ CATALOG: dict[str, Feature] = {
     "value_screen": _same_for_everyone(Entitlement(True)),
     "tracker_analytics": _same_for_everyone(Entitlement(True)),
     "odds_history_hours": _same_for_everyone(Entitlement(True, 48)),
+    "check_my_bet.checks_per_day": Feature(
+        free=Entitlement(True, 5), premium=Entitlement(True), pro=Entitlement(True)
+    ),
 }

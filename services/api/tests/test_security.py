@@ -340,6 +340,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # Profile settings (P0.4) are behind ``profile_settings`` (off) in the same way;
         # ``test_profile_api.py`` repeats them with the flag on.
         "/v1/me/profile",
+        # Check My Bet (F01) is behind ``check_my_bet`` (off) in the same way;
+        # ``test_check_my_bet_api.py`` repeats it with the flag on.
+        "/v1/check-my-bet",
     )
     checked = 0
     for path, item in schema["paths"].items():
