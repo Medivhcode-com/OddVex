@@ -34,7 +34,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | P0.4 | Profile settings | 0 | — | [MED-75](https://linear.app/medivh-code-team/issue/MED-75/p04-profile-settings) | Merged | [#31](https://github.com/Medivhcode-com/OddVex/pull/31) |
 | P0.5 | Provider interfaces with synthetic fixtures | 0 | — | [MED-76](https://linear.app/medivh-code-team/issue/MED-76/p05-provider-interfaces-with-synthetic-fixtures) | Merged | [#32](https://github.com/Medivhcode-com/OddVex/pull/32) |
 | P0.6 | Copy guard and suppression hook | 0 | — | [MED-77](https://linear.app/medivh-code-team/issue/MED-77/p06-copy-guard-and-suppression-hook) | Merged | [#33](https://github.com/Medivhcode-com/OddVex/pull/33) |
-| F01 | Check My Bet | 1 | P0.1, P0.2 | [MED-80](https://linear.app/medivh-code-team/issue/MED-80/f01-check-my-bet) | Not started | — |
+| F01 | Check My Bet | 1 | P0.1, P0.2 | [MED-80](https://linear.app/medivh-code-team/issue/MED-80/f01-check-my-bet) | Merged | [#34](https://github.com/Medivhcode-com/OddVex/pull/34) |
 | F02 | Sync & Settlement Inbox | 1 | — | [MED-78](https://linear.app/medivh-code-team/issue/MED-78/f02-sync-and-settlement-inbox) | Not started | — |
 | F03 | Leak Report | 1 | P0.1, F02 | [MED-81](https://linear.app/medivh-code-team/issue/MED-81/f03-leak-report) | Not started | — |
 | F04 | Today | 1 | — | [MED-79](https://linear.app/medivh-code-team/issue/MED-79/f04-today) | Not started | — |

@@ -12,7 +12,7 @@ describe("bridgePath", () => {
   });
 
   it("covers every area the browser uses and nothing else", () => {
-    for (const area of ["quant", "bets", "sync", "assistant", "events", "players", "props", "me", "watchlist", "alerts", "notifications", "value", "flags", "community"]) {
+    for (const area of ["quant", "bets", "sync", "assistant", "events", "players", "props", "me", "watchlist", "alerts", "notifications", "value", "flags", "community", "check-my-bet"]) {
       expect(bridgePath(["v1", area]), area).toBe(`/v1/${area}`);
       expect(bridgePath(["v1", area, "x"]), area).toBe(`/v1/${area}/x`);
     }

@@ -16,7 +16,8 @@ from typing import Any
 
 from pydantic import BaseModel
 
-#: The 21 operations whose numbers carry provenance (``provenance=true``).
+#: The operations whose numbers carry provenance (``provenance=true``): the 21 of P0.2
+#: and those the feature items add (F01: ``check_bet_slip``).
 SCOPE_OPERATIONS: frozenset[str] = frozenset(
     {
         "list_events",
@@ -40,6 +41,7 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
         "quant_ev",
         "quant_parlay",
         "quant_clv",
+        "check_bet_slip",
     }
 )
 

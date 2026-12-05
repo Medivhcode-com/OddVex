@@ -98,6 +98,9 @@ class User(Base):
     entitlement_grants: Mapped[list[EntitlementGrant]] = relationship(
         back_populates="user", cascade="all, delete-orphan", passive_deletes=True
     )
+    entitlement_uses: Mapped[list[EntitlementUse]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", passive_deletes=True
+    )
 
     @property
     def email_verified(self) -> bool:
@@ -737,6 +740,27 @@ class EntitlementGrant(Base):
     revoked_by: Mapped[str | None] = mapped_column(String(32))
 
     user: Mapped[User | None] = relationship(back_populates="entitlement_grants")
+
+
+class EntitlementUse(Base):
+    """How much of a capped allowance an account has used in the current window (F01:
+    Check My Bet's free daily checks). One row per account and capped feature, updated in
+    place by ``entitlements/uses.py``; written only for a caller with a numeric limit, so
+    nothing is written while ``premium_gating`` is off. Deleted with the account."""
+
+    __tablename__ = "entitlement_uses"
+    __table_args__ = (CheckConstraint("used >= 0", name="used_not_negative"),)
+
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    #: A catalog feature key (``entitlements/catalog.py``).
+    feature: Mapped[str] = mapped_column(String(64), primary_key=True)
+    #: The start of the window ``used`` counts in (F01: 00:00 UTC of the request's day).
+    window_start: Mapped[datetime] = mapped_column(UTCDateTime)
+    used: Mapped[int] = mapped_column(Integer)
+
+    user: Mapped[User] = relationship(back_populates="entitlement_uses")
 
 
 # ------------------------------------------------------------ snapshot archive

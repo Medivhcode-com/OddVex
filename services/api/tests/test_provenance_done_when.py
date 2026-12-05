@@ -32,6 +32,8 @@ from .provenance_support import (
     BASELINE_CASES,
     FROZEN_NOW,
     IN_SCOPE_OPERATIONS,
+    ITEM_CASES,
+    ITEM_OPERATIONS,
     LATER_NOW,
     SEED,
     Accounts,
@@ -44,8 +46,10 @@ from .provenance_support import (
     run_case,
 )
 
-#: The cases whose carriers are bound (all of them once the build is complete).
-BOUND_CASES: list[Case] = BASELINE_CASES
+#: The cases whose carriers are bound (all of them once the build is complete), and the
+#: cases of the operations feature items added to the scope.
+BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES]
+_ITEM_NAMES = {case.name for case in ITEM_CASES}
 PROVENANCE = {"provenance": "true"}
 _CLOCKS = {"frozen": FROZEN_NOW, "later": LATER_NOW}
 
@@ -56,6 +60,8 @@ class Recorded:
     cases: dict[str, Case]
     bodies: dict[str, Any]
     carriers: dict[str, list[Carrier]]
+    #: The default answers (without the parameter) of the ``ITEM_CASES``.
+    item_defaults: dict[str, Any]
     accounts: Accounts
     frozen: TestClient
 
@@ -90,7 +96,20 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             assert status in (200, 201), (case.name, status, content[:400])
             bodies[case.name] = json.loads(content)
             carriers[case.name] = carriers_of(doc, case.name, case.operation, bodies[case.name])
-        yield Recorded(doc, {c.name: c for c in BOUND_CASES}, bodies, carriers, accounts, frozen)
+        item_defaults: dict[str, Any] = {}
+        for case in ITEM_CASES:
+            status, content = run_case(case, clients(case.clock), accounts)
+            assert status == 200, (case.name, status, content[:400])
+            item_defaults[case.name] = json.loads(content)
+        yield Recorded(
+            doc,
+            {c.name: c for c in BOUND_CASES},
+            bodies,
+            carriers,
+            item_defaults,
+            accounts,
+            frozen,
+        )
 
 
 def _all(recorded: Recorded) -> Iterator[Carrier]:
@@ -146,7 +165,10 @@ def test_in_scope_routes_return_provenance_for_each_numeric_field(recorded: Reco
         checked_per_case[name] = count
     assert problems == []
     assert all(count > 0 for count in checked_per_case.values()), checked_per_case
-    assert {recorded.cases[n].operation for n in checked_per_case} == set(IN_SCOPE_OPERATIONS)
+    assert {recorded.cases[n].operation for n in checked_per_case} == {
+        *IN_SCOPE_OPERATIONS,
+        *ITEM_OPERATIONS,
+    }
 
 
 # ------------------------------------------------- clause 2: reproduce each number
@@ -402,6 +424,11 @@ def test_body_without_provenance_members_equals_the_default_body(recorded: Recor
     different = []
     for name, case in recorded.cases.items():
         body = _without_provenance(recorded.bodies[name])
+        if name in _ITEM_NAMES:
+            # Added after the baseline was recorded: the same build's default answer.
+            if body != recorded.item_defaults[name]:
+                different.append(name)
+            continue
         if case.tracker:
             body = normalize(body)
         if body != json.loads(baseline_path(case).read_bytes()):
@@ -420,7 +447,9 @@ def test_provenance_times_of_the_tracker_come_from_the_frozen_clock(recorded: Re
     earliest = FROZEN_NOW - timedelta(days=31)
     seen = 0
     for name, case in recorded.cases.items():
-        if not case.tracker:
+        # A slip check is signed in but reads the board, not the tracker: its inputs hold
+        # game start times after the clock.
+        if not case.tracker or name in _ITEM_NAMES:
             continue
         for carrier in recorded.carriers[name]:
             for text in pattern.findall(json.dumps(carrier.provenance)):

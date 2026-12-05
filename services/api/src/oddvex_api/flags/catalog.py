@@ -113,6 +113,12 @@ _SPECS = (
         "notifications; alert rules are still evaluated but deliver nothing. Off: no "
         "effect.",
     ),
+    FlagSpec(
+        "check_my_bet",
+        False,
+        "Check My Bet: paste a bet slip to see each leg's fair price, the best price at "
+        "your sportsbooks and the cost per $100; log it to your tracker. Off by default.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

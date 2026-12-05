@@ -19,6 +19,7 @@ const ICONS: Record<string, string> = {
   community: "M7.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM2.5 16c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5M13 4.3a2.5 2.5 0 0 1 0 4.4M14.5 11.8c1.8.5 3 2.1 3 4.2",
   more: "M4 10h.01M10 10h.01M16 10h.01",
   settings: "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2M10 16v2M2 10h2M16 10h2",
+  check: "M5 3h10v14H5zM8 7h4M8 10h4M8 13.5l1.5 1.5L12.5 12",
 };
 
 function Icon({ name }: { name: string }) {

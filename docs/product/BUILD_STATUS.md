@@ -129,6 +129,7 @@ log records the deploys in D-021. Every deploy so far:
 | 2026-11-21 05:29 | `2b0c7c1` | Database revision 0005 to 0007. Pre-deploy dump `predeploy-20261121T052923Z-4092395-to-2b0c7c1.dump`. Result `ok`. The images of `4092395` are kept on the server for a rollback |
 | 2026-11-21 08:21 | `4026ddc` | No migration was pending; the database stays at revision 0007. Pre-deploy dump `predeploy-20261121T082044Z-2b0c7c1-to-4026ddc.dump`. Result `ok`. The images of `2b0c7c1` and `4092395` are kept on the server for a rollback |
 | 2026-11-28 22:43 | `0820c0d` | P0.1, the snapshot archive, with its flag `snapshot_archive` off. Database revision 0007 to 0008 (five new tables, nothing else touched). Pre-deploy dump `predeploy-20261128T224233Z-4026ddc-to-0820c0d.dump`. Result `ok`. The images of `4026ddc` are kept on the server for a rollback |
+| 2026-12-03 03:04 | `20f03ac` | P0.2 to P0.6 (calculation provenance, entitlements, profile settings, provider interfaces, copy guard and suppression hook), each with its flag off. Database revision 0008 to 0011. Pre-deploy dump `predeploy-20261203T030408Z-0820c0d-to-20f03ac.dump`. Result `ok`. The images of `0820c0d` are kept on the server for a rollback |
 
 Checks after the `2b0c7c1` deploy, at 2026-11-21 05:33 UTC:
 
@@ -156,6 +157,17 @@ Checks after the `0820c0d` deploy, at 2026-11-28 23:08 UTC:
 - The other sites on the server answer 200 or 307.
 - The name `api` does not resolve to an OddVex container on the shared proxy network.
 - The worker logs "Snapshot archive is off; nothing captured." on every turn, and the API log shows no errors.
+
+Checks after the `20f03ac` deploy, at 2026-12-03 03:06 UTC:
+
+- `preview.oddvex.com` answers 401 without the password.
+- `api-preview.oddvex.com/health`, `/v1/meta` and `/v1/flags` answer 200; `/v1/flags` says `snapshot_archive`,
+  `calculation_provenance`, `entitlement_keys`, `profile_settings`, `data_feeds` and `suppression_hook` are false.
+- `/v1/events?provenance=true` answers 404 while `calculation_provenance` is off, and `/v1/events` without the
+  parameter answers 200.
+- An archive route answers `404 feature_disabled` (flag `snapshot_archive`).
+- `/v1/props?market=*` answers an empty list, and the full prop board still loads (396,452 bytes).
+- The other sites on the server answer 200 or 307.
 
 Earlier records, still true:
 

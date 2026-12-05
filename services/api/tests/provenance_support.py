@@ -286,6 +286,46 @@ IN_SCOPE_OPERATIONS = (
     "quant_clv",
 )
 
+#: Operations that feature items added to the scope after P0.2, each behind its own flag,
+#: with the cases that exercise them. They are not in the baseline (it records the answers
+#: from before P0.2); the done-when module compares their bodies without the
+#: ``provenance`` members with the same build's default answer instead.
+ITEM_FLAGS = ("check_my_bet",)
+ITEM_OPERATIONS = ("check_bet_slip",)
+ITEM_CASES: list[Case] = [
+    # F01: three priced legs of three games (a total, a moneyline and a spread), with the
+    # caller's sportsbooks, so the combined price is priced; and a parlay with one leg
+    # that cannot be priced, so the combined price is not.
+    Case(
+        "check_slip_priced",
+        "check_bet_slip",
+        "POST",
+        "/v1/check-my-bet",
+        params={"books": "northline,cardinal"},
+        body={
+            "text": "Brightwater Rovers/Dunhallow Town Over 2.5 -107\n"
+            "Borealis Bay Starlings ML -106 (vs Snowmere Sextants)\n"
+            "Ironvale Anvils -3.5 -105 vs Northgate Gales\n"
+            "Stake $10"
+        },
+        account="main",
+    ),
+    Case(
+        "check_slip_unpriced",
+        "check_bet_slip",
+        "POST",
+        "/v1/check-my-bet",
+        body={
+            # A line not offered (priced by check.leg, which refuses it), a priced leg, and
+            # a leg whose number the grammar does not read (check.unpriced_leg).
+            "text": "Sunhaven Skylarks +2.5 -150 vs Marrow Point Beacons\n"
+            "Stonewick Gantries ML -151 (vs Kettle Harbor Tinkers)\n"
+            "Port Sable Lanterns 5.5 -110 vs Emberton Cinders"
+        },
+        account="main",
+    ),
+]
+
 
 # ------------------------------------------------------------- the accounts
 def _leg(odds: Any, **extra: Any) -> dict[str, Any]:
@@ -632,7 +672,8 @@ def set_flag_on(client: TestClient, key: str = "calculation_provenance") -> None
 def flagged_clients(
     make_app: Callable[..., Any], **settings: Any
 ) -> Iterator[Callable[[str], TestClient]]:
-    """:func:`case_clients` with ``calculation_provenance`` on in every app."""
+    """:func:`case_clients` with ``calculation_provenance`` and the ``ITEM_FLAGS`` on in
+    every app."""
     flagged: set[str] = set()
     with case_clients(make_app, **settings) as factory:
 
@@ -640,6 +681,8 @@ def flagged_clients(
             client = factory(clock)
             if clock not in flagged:
                 set_flag_on(client)
+                for key in ITEM_FLAGS:
+                    set_flag_on(client, key)
                 flagged.add(clock)
             return client
 

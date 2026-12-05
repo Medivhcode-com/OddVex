@@ -84,6 +84,8 @@ def test_export_contains_everything_of_mine_and_nothing_else(client: TestClient,
         "entitlement_grants",
         # Added with profile settings (P0.4); null for a user who has set none.
         "profile_settings",
+        # Added with Check My Bet (F01): counts of capped uses; empty unless one was taken.
+        "entitlement_uses",
     }
     assert body["format_version"] == 1
     assert body["user"] == ada["user"]

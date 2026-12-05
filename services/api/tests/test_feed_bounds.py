@@ -85,6 +85,12 @@ from oddvex_api.providers.feeds.common import (
 )
 from oddvex_api.providers.feeds.guard import _Guard
 from oddvex_api.providers.feeds.house_rules import RuleTopic
+from oddvex_api.providers.feeds.slip_reader import (
+    MAX_SLIP_IMAGE_BYTES,
+    MAX_SLIP_LINE_CHARS,
+    MAX_SLIP_LINES,
+    SlipReading,
+)
 
 from .conftest import FROZEN_NOW
 
@@ -111,6 +117,7 @@ LIMITS: dict[str, tuple[float, float, float]] = {
     "one book status": (0.1, 0.1, 0.1),
     "one quote": (0.1, 0.1, 0.1),
     "one fee schedule": (0.1, 0.1, 0.1),
+    "slip reading (40 lines)": (0.2, 0.1, 0.2),
 }
 
 EVENT = "e" * WIDTH
@@ -311,6 +318,14 @@ def _venue_status(venue: str, state: str, char: str) -> VenueStateStatus:
     )
 
 
+def _slip_reading(char: str) -> SlipReading:
+    return SlipReading(
+        **_provenance("slip", char),
+        media_type="image/webp",
+        lines=[_text(MAX_SLIP_LINE_CHARS, char, n) for n in range(MAX_SLIP_LINES)],
+    )
+
+
 VENUE_KEYS = [_key(f"v{n}") for n in range(MAX_VENUES)]
 
 
@@ -424,6 +439,13 @@ CASES: dict[str, tuple[Case, int]] = {
                 get_fee_schedule=_fee(char),
             ),
             lambda feed: feed.get_fee_schedule(CONTRACT, DAY),
+        ),
+        1,
+    ),
+    "slip reading (40 lines)": (
+        lambda char: (
+            _guarded("slip_reader", char, read_slip=_slip_reading(char)),
+            lambda feed: feed.read_slip(b"x" * MAX_SLIP_IMAGE_BYTES, "image/webp"),
         ),
         1,
     ),

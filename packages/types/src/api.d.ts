@@ -912,6 +912,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/check-my-bet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a bet slip: fair price, best price and cost per $100 of each leg
+         * @description Send a bet slip as text (one leg per line) or as a small image. Each leg is matched to one event, market, outcome and line, or answered `cannot_price` with the reason: any doubt about the match gives `cannot_price`, never a price, and a word the slip grammar does not know is a doubt, not something to skip. A priced leg shows its fair price (the mean no-vig probability of at least 3 open, up-to-date books quoting the same line), the best price overall and at your books, and the cost of the offered price per $100. Legs from the same game answer `cannot_price` (`same_game`), as does every matched leg of a slip in which another leg's game cannot be worked out (`same_game_unknown`), and so does the combined price. With `placed_at`, prices come only from the snapshot archive as of that time. `log_draft` is a `POST /v1/bets` body for logging the bet to your tracker. Behind the `check_my_bet` flag; the free plan's daily checks are counted only while `premium_gating` is on.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, 409 `suppressed`, before the slip is read, parsed or counted. Logging a bet through the tracker stays available. The answer carries `X-OddVex-Suppressed`.
+         */
+        post: operations["check_bet_slip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/community/blocks": {
         parameters: {
             query?: never;
@@ -2081,6 +2103,11 @@ export interface components {
              */
             entitlement_grants?: components["schemas"]["ExportGrantOut"][];
             /**
+             * Entitlement Uses
+             * @description Uses counted against a capped allowance, such as Check My Bet's free daily checks: one row per feature. Added later; older clients ignore it.
+             */
+            entitlement_uses?: components["schemas"]["ExportEntitlementUseOut"][];
+            /**
              * Exported At
              * Format: date-time
              */
@@ -3075,6 +3102,65 @@ export interface components {
              */
             stake: number;
         };
+        /** BetDraftLegOut */
+        BetDraftLegOut: {
+            /** Event Id */
+            event_id?: string | null;
+            /** Event Label */
+            event_label?: string | null;
+            /** League */
+            league?: string | null;
+            /** Line */
+            line?: number | null;
+            /** Market */
+            market: string;
+            /**
+             * Odds
+             * @description The leg's price on the slip, American.
+             */
+            odds: string;
+            /**
+             * Odds Format
+             * @default american
+             * @constant
+             */
+            odds_format: "american";
+            /** Outcome Key */
+            outcome_key?: ("home" | "away" | "draw" | "over" | "under") | null;
+            /** Selection */
+            selection: string;
+        };
+        /**
+         * BetDraftOut
+         * @description A ``POST /v1/bets`` body: send it unchanged, after filling what
+         *     ``log_draft_missing`` lists.
+         */
+        BetDraftOut: {
+            /**
+             * Bet Type
+             * @enum {string}
+             */
+            bet_type: "straight" | "parlay" | "sgp";
+            /** Legs */
+            legs: components["schemas"]["BetDraftLegOut"][];
+            /**
+             * Odds
+             * @description The parlay's total price on the slip.
+             */
+            odds?: string | null;
+            /**
+             * Odds Format
+             * @default american
+             * @constant
+             */
+            odds_format: "american";
+            /** Placed At */
+            placed_at?: string | null;
+            /** Sportsbook */
+            sportsbook?: string | null;
+            /** Stake */
+            stake?: number | null;
+        };
         /** BetLegIn */
         BetLegIn: {
             /**
@@ -3461,6 +3547,13 @@ export interface components {
              */
             status: "open" | "suspended" | "unavailable";
         };
+        /** BookPriceOut */
+        BookPriceOut: {
+            /** Line */
+            line: number | null;
+            price: components["schemas"]["PriceOut"];
+            sportsbook: components["schemas"]["SportsbookRef"];
+        };
         /** BreakdownRowOut */
         BreakdownRowOut: {
             /** Bets */
@@ -3527,6 +3620,60 @@ export interface components {
             /** Steps */
             steps: string[];
         };
+        /**
+         * CheckedLegOut
+         * @description One leg of the slip: priced, or ``cannot_price`` with the reason.
+         */
+        CheckedLegOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The time the leg is priced as of.
+             */
+            as_of: string;
+            best_at_your_books?: components["schemas"]["BookPriceOut"] | null;
+            best_overall?: components["schemas"]["BookPriceOut"] | null;
+            /**
+             * Captured At
+             * @description Archive pricing: when the prices used were captured.
+             */
+            captured_at?: string | null;
+            /**
+             * Cost Per 100
+             * @description What the offered price gives up per $100 staked if the fair probability were true: 100 x (1 - offered decimal x fair probability). Negative when the offered price is above the consensus estimate.
+             */
+            cost_per_100?: number | null;
+            /** Cost Reason */
+            cost_reason?: "no_offered_price" | null;
+            fair?: components["schemas"]["FairOut"] | null;
+            match?: components["schemas"]["LegMatchOut"] | null;
+            /** @description The price on the slip. */
+            offered?: components["schemas"]["PriceOut"] | null;
+            /** Position */
+            position: number;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** Reason */
+            reason?: ("two_prices" | "market_not_supported" | "ambiguous_team" | "unparsed" | "needs_both_teams" | "no_team_found" | "no_market" | "no_selection" | "no_event_found" | "ambiguous_event" | "market_not_offered" | "event_finished" | "same_game" | "same_game_unknown" | "archive_unavailable" | "not_captured" | "archive_gap" | "archive_pruned" | "line_not_offered" | "stale_quotes" | "no_usable_quote" | "inconsistent_market" | "too_few_books" | "out_of_range") | null;
+            /**
+             * Reason Text
+             * @description The reason in a plain sentence.
+             */
+            reason_text?: string | null;
+            /** Stale After Seconds */
+            stale_after_seconds?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "priced" | "cannot_price";
+            /**
+             * Text
+             * @description The leg's line as written (at most 200 characters).
+             */
+            text: string;
+            /** Your Books Reason */
+            your_books_reason?: ("books_unknown" | "none_at_your_books") | null;
+        };
         /** ClvAnalyticsOut */
         ClvAnalyticsOut: {
             /**
@@ -3555,6 +3702,44 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+        };
+        /** CombinedFairOut */
+        CombinedFairOut: {
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Probability
+             * @description The product of the legs' fair probabilities.
+             */
+            probability: number;
+        };
+        /**
+         * CombinedOut
+         * @description A parlay's combined price, given only for legs in different games.
+         */
+        CombinedOut: {
+            /** Cost Per 100 */
+            cost_per_100?: number | null;
+            /** Cost Reason */
+            cost_reason?: ("no_offered_price" | "offered_unclear" | "offered_out_of_range") | null;
+            fair?: components["schemas"]["CombinedFairOut"] | null;
+            /** Legs Counted */
+            legs_counted: number;
+            offered?: components["schemas"]["PriceOut"] | null;
+            /** Offered Source */
+            offered_source?: ("slip_total" | "product_of_legs" | "unclear") | null;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** Reason */
+            reason?: ("leg_cannot_price" | "same_game" | "out_of_range" | "legs_differ") | null;
+            /**
+             * Reason Text
+             * @description Why there is no combined price, in a plain sentence.
+             */
+            reason_text?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "priced" | "cannot_price";
         };
         /** CommentCreate */
         CommentCreate: {
@@ -4082,6 +4267,26 @@ export interface components {
             request_id?: string | null;
         };
         /**
+         * ExportEntitlementUseOut
+         * @description Uses counted against a capped allowance (F01: Check My Bet's free daily checks):
+         *     one row per feature, for the last day the account used it.
+         */
+        ExportEntitlementUseOut: {
+            /** Feature */
+            feature: string;
+            /**
+             * Used
+             * @description Uses counted that day.
+             */
+            used: number;
+            /**
+             * Window Start
+             * Format: date-time
+             * @description The start of the day (UTC) counted.
+             */
+            window_start: string;
+        };
+        /**
          * ExportGrantOut
          * @description Something an administrator gave the account (P0.3). No administrator id.
          */
@@ -4216,6 +4421,20 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** FairOut */
+        FairOut: {
+            /**
+             * Books Used
+             * @description How many books the mean is over.
+             */
+            books_used: number;
+            price: components["schemas"]["PriceOut"];
+            /**
+             * Probability
+             * @description The mean no-vig probability of the outcome over the open, non-stale books quoting the leg's exact line.
+             */
+            probability: number;
         };
         /** FinalScoreOut */
         FinalScoreOut: {
@@ -4644,6 +4863,46 @@ export interface components {
              * @enum {string}
              */
             odds_format: "american" | "decimal" | "fractional";
+        };
+        /**
+         * LegMatchOut
+         * @description The one event, market, outcome and line the leg was matched to.
+         */
+        LegMatchOut: {
+            /** Event Id */
+            event_id: string;
+            /**
+             * Event Label
+             * @example Ironvale Anvils at Harbor City Tides
+             */
+            event_label: string;
+            /** League */
+            league: string;
+            /**
+             * Line
+             * @description Spread: the handicap of the selected side as written on the slip. Total: the points line. Null for a moneyline.
+             */
+            line: number | null;
+            /**
+             * Market
+             * @enum {string}
+             */
+            market: "moneyline" | "spread" | "total";
+            /**
+             * Outcome Key
+             * @enum {string}
+             */
+            outcome_key: "home" | "away" | "draw" | "over" | "under";
+            /**
+             * Selection
+             * @example Harbor City Tides -3.5
+             */
+            selection: string;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
         };
         /** LegPlacementPriceOut */
         LegPlacementPriceOut: {
@@ -6079,6 +6338,107 @@ export interface components {
              * @enum {string}
              */
             plan: "free" | "premium";
+        };
+        /**
+         * SlipCheckIn
+         * @description A bet slip as text (one leg per line), or as a small image read into text by the
+         *     slip reader feed. Exactly one of ``text`` and ``image``.
+         */
+        SlipCheckIn: {
+            image?: components["schemas"]["SlipImageIn"] | null;
+            /**
+             * Placed At
+             * @description When the bet was placed, with an offset. Given, every price comes from the snapshot archive as of that time (flag `snapshot_archive`), never from today's prices. Absent: the current prices.
+             */
+            placed_at?: string | null;
+            /**
+             * Text
+             * @description The slip, one leg per line, for example `Harbor City Tides -3.5 -110`. Lines may also give the stake (`Stake $20`), the sportsbook (`Book: Northline`) and a parlay's total price (`Parlay odds +600`). At most 40 lines of 200 characters; control characters are refused.
+             * @example Harbor City Tides -3.5 -110
+             *     Stake $20
+             *     Book: Northline
+             */
+            text?: string | null;
+        };
+        /** SlipCheckOut */
+        SlipCheckOut: {
+            /**
+             * Books
+             * @description Your sportsbooks' keys, used for the best price.
+             */
+            books: string[];
+            /**
+             * Books Source
+             * @enum {string}
+             */
+            books_source: "query" | "profile" | "bets" | "none";
+            /** Caveat */
+            caveat: string;
+            /** @description Null for a single leg, unless the slip says it is a parlay or states a leg count. */
+            combined?: components["schemas"]["CombinedOut"] | null;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /**
+             * Ignored Lines
+             * @description Lines read as clearly not a leg (a header, a payout line or a line with no letter or digit), as written. Every other line is a leg.
+             */
+            ignored_lines: string[];
+            /** Legs */
+            legs: components["schemas"]["CheckedLegOut"][];
+            log_draft?: components["schemas"]["BetDraftOut"] | null;
+            /** Log Draft Missing */
+            log_draft_missing: ("stake" | "sportsbook" | "leg_prices" | "readable_legs" | "all_legs")[];
+            /** Method */
+            method: string;
+            /**
+             * Priced As Of
+             * Format: date-time
+             */
+            priced_as_of: string;
+            /**
+             * Pricing
+             * @enum {string}
+             */
+            pricing: "current" | "archive";
+            /**
+             * Recognized Text
+             * @description The text read from the image, when one was sent.
+             */
+            recognized_text?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "text" | "image";
+            sportsbook?: components["schemas"]["SlipSportsbookOut"] | null;
+            /** Stake */
+            stake?: number | null;
+        };
+        /** SlipImageIn */
+        SlipImageIn: {
+            /**
+             * Data Base64
+             * @description The image, base64 (standard alphabet, padded). It decodes to at most 45,000 bytes, and its first bytes must match the media type.
+             */
+            data_base64: string;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "image/png" | "image/jpeg" | "image/webp";
+        };
+        /** SlipSportsbookOut */
+        SlipSportsbookOut: {
+            /** @description The provider's sportsbook, when the text names one. */
+            ref?: components["schemas"]["SportsbookRef"] | null;
+            /**
+             * Text
+             * @description The sportsbook as written on the slip.
+             */
+            text: string;
         };
         /** SportsbookOut */
         SportsbookOut: {
@@ -9433,6 +9793,100 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    check_bet_slip: {
+        parameters: {
+            query?: {
+                /** @description Comma-separated sportsbook keys, at most 20, such as `northline,summit`. */
+                books?: string | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlipCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlipCheckOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description No check left today on your plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Quiet Mode is on for this account */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The archive is being pruned (with `placed_at`); try again */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

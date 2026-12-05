@@ -30,7 +30,7 @@ def test_contract(subject: Subject, check: Check) -> None:
 
 def test_every_kind_is_under_contract() -> None:
     kinds = {kind.name for kind in registry.FEED_KINDS}
-    assert len(kinds) == 6
+    assert len(kinds) == 7
     # Each interface has a provider with data and one without under the suite ...
     assert {s.kind for s in SUBJECTS if s.has_data} == kinds
     assert {s.kind for s in SUBJECTS if not s.has_data} == kinds

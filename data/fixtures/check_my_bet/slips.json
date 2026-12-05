@@ -1,0 +1,1278 @@
+{
+ "about": "F01 Check My Bet: 50 synthetic bet slips against the seeded synthetic provider (seed 20260101) under ControlledProvider at 2026-03-14T19:30:00Z. Fictional teams, players and books only. Archive slips run after forced captures at FROZEN_NOW minus 3600, 1800, 1080, 720 and 360 seconds, with a recorded prune whose cutoff is FROZEN_NOW minus 1500 seconds (captures before it are in the reduced region).",
+ "slips": [
+  {
+   "id": "single-01",
+   "category": "single",
+   "text": "Bet slip\nPort Sable Lanterns +5.5 -110 vs Emberton Cinders",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nba_20260316_0",
+       "market": "spread",
+       "outcome_key": "away",
+       "line": 5.5
+      }
+     }
+    ],
+    "ignored_lines": [
+     "Bet slip"
+    ],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-02",
+   "category": "single",
+   "text": "Winterbourne Lodestars ML -116 (vs Frostholm Glaciers)",
+   "books": "northline,cardinal",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260314_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-03",
+   "category": "single",
+   "text": "Sunhaven Skylarks +1.5 −295 vs Marrow Point Beacons",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_mlb_20260315_0",
+       "market": "spread",
+       "outcome_key": "home",
+       "line": 1.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-04",
+   "category": "single",
+   "text": "Castlereach United/Dunhallow Town Under 2.5 -111",
+   "books": "summit",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_soccer_20260315_1",
+       "market": "total",
+       "outcome_key": "under",
+       "line": 2.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-05",
+   "category": "single",
+   "text": "Draw: Castlereach United vs Dunhallow Town +250",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_soccer_20260315_1",
+       "market": "moneyline",
+       "outcome_key": "draw",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-06",
+   "category": "single",
+   "text": "Ironvale Anvils/Port Sable Lanterns Over 229.5 -130",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nba_20260314_3",
+       "market": "total",
+       "outcome_key": "over",
+       "line": 229.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-07",
+   "category": "single",
+   "text": "Marrow Point Beacons ML EVEN (vs Sunhaven Skylarks)",
+   "books": "oldmill",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_mlb_20260315_0",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "single-08",
+   "category": "single",
+   "text": "Brackwater Ferrymen -3.5 -110 vs Granite Falls Boulders",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nfl_20260317_3",
+       "market": "spread",
+       "outcome_key": "home",
+       "line": -3.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "parlay-01",
+   "category": "parlay",
+   "text": "Port Sable Lanterns/Emberton Cinders Over 216.5 -107\nWinterbourne Lodestars ML -116 (vs Frostholm Glaciers)",
+   "books": "northline,cardinal",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nba_20260316_0",
+       "market": "total",
+       "outcome_key": "over",
+       "line": 216.5
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260314_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "priced",
+     "reason": null
+    }
+   }
+  },
+  {
+   "id": "parlay-02",
+   "category": "parlay",
+   "text": "Parlay (2 legs)\nSunhaven Skylarks ML -119 (vs Marrow Point Beacons)\nStonewick Gantries ML -151 (vs Kettle Harbor Tinkers)\nStake $10\nBook: Northline",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_mlb_20260315_0",
+       "market": "moneyline",
+       "outcome_key": "home",
+       "line": null
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260316_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [
+     "Parlay (2 legs)"
+    ],
+    "combined": {
+     "status": "priced",
+     "reason": null
+    }
+   }
+  },
+  {
+   "id": "parlay-03",
+   "category": "parlay",
+   "text": "Brightwater Rovers/Dunhallow Town Over 2.5 -107\nBorealis Bay Starlings ML -106 (vs Snowmere Sextants)\nIronvale Anvils -3.5 -105 vs Northgate Gales\nParlay odds +600",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_soccer_20260317_0",
+       "market": "total",
+       "outcome_key": "over",
+       "line": 2.5
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260316_2",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nba_20260316_1",
+       "market": "spread",
+       "outcome_key": "away",
+       "line": -3.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "priced",
+     "reason": null
+    }
+   }
+  },
+  {
+   "id": "parlay-04",
+   "category": "parlay",
+   "text": "Straight Parlay\nRedwater Clockmakers ML +149 (vs Fairwind Halyards)\nStonewick Gantries/Frostholm Glaciers Under 5.5 -108\nStake: $25.00\nTo win $80.12\nSportsbook: Summit Wager",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_mlb_20260317_0",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260317_2",
+       "market": "total",
+       "outcome_key": "under",
+       "line": 5.5
+      }
+     }
+    ],
+    "ignored_lines": [
+     "Straight Parlay",
+     "To win $80.12"
+    ],
+    "combined": {
+     "status": "priced",
+     "reason": null
+    }
+   }
+  },
+  {
+   "id": "parlay-05",
+   "category": "parlay",
+   "text": "Frostholm Glaciers ML -120 (vs Snowmere Sextants)\nWinterbourne Lodestars ML -116 (vs Frostholm Glaciers)",
+   "odds_overrides": [
+    {
+     "event_id": "evt_nhl_20260318_0",
+     "market": "moneyline",
+     "quotes": [
+      [
+       "northline",
+       "open",
+       60,
+       [
+        [
+         "home",
+         null,
+         -120
+        ],
+        [
+         "away",
+         null,
+         100
+        ]
+       ]
+      ],
+      [
+       "cardinal",
+       "open",
+       60,
+       [
+        [
+         "home",
+         null,
+         -118
+        ],
+        [
+         "away",
+         null,
+         -102
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "too_few_books",
+      "match": {
+       "event_id": "evt_nhl_20260318_0",
+       "market": "moneyline",
+       "outcome_key": "home",
+       "line": null
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260314_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "leg_cannot_price"
+    }
+   }
+  },
+  {
+   "id": "parlay-06",
+   "category": "parlay",
+   "text": "Pinecrest Lamplighters ML -130 (vs Oakhollow Bellringers)\nSunhaven Skylarks ML -119 (vs Marrow Point Beacons)",
+   "odds_overrides": [
+    {
+     "event_id": "evt_mlb_20260317_2",
+     "market": "moneyline",
+     "quotes": [
+      [
+       "northline",
+       "open",
+       3600,
+       [
+        [
+         "home",
+         null,
+         -130
+        ],
+        [
+         "away",
+         null,
+         110
+        ]
+       ]
+      ],
+      [
+       "cardinal",
+       "open",
+       3600,
+       [
+        [
+         "home",
+         null,
+         -130
+        ],
+        [
+         "away",
+         null,
+         110
+        ]
+       ]
+      ],
+      [
+       "summit",
+       "open",
+       3600,
+       [
+        [
+         "home",
+         null,
+         -130
+        ],
+        [
+         "away",
+         null,
+         110
+        ]
+       ]
+      ],
+      [
+       "blueharbor",
+       "open",
+       3600,
+       [
+        [
+         "home",
+         null,
+         -130
+        ],
+        [
+         "away",
+         null,
+         110
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "stale_quotes",
+      "match": {
+       "event_id": "evt_mlb_20260317_2",
+       "market": "moneyline",
+       "outcome_key": "home",
+       "line": null
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_mlb_20260315_0",
+       "market": "moneyline",
+       "outcome_key": "home",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "leg_cannot_price"
+    }
+   }
+  },
+  {
+   "id": "parlay-07",
+   "category": "parlay",
+   "text": "Sunhaven Skylarks +2.5 -150 vs Marrow Point Beacons\nStonewick Gantries ML -151 (vs Kettle Harbor Tinkers)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "line_not_offered",
+      "match": {
+       "event_id": "evt_mlb_20260315_0",
+       "market": "spread",
+       "outcome_key": "home",
+       "line": 2.5
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260316_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "leg_cannot_price"
+    }
+   }
+  },
+  {
+   "id": "same_game-01",
+   "category": "same_game",
+   "text": "Frostholm Glaciers ML -127 (vs Stonewick Gantries)\nGantries/Glaciers Over 5.5 -108",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nhl_20260317_2",
+       "market": "moneyline",
+       "outcome_key": "home",
+       "line": null
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nhl_20260317_2",
+       "market": "total",
+       "outcome_key": "over",
+       "line": 5.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "same_game"
+    }
+   }
+  },
+  {
+   "id": "same_game-02",
+   "category": "same_game",
+   "text": "Port Sable Lanterns +5.5 -110 vs Emberton Cinders\nLanterns/Cinders Under 216.5 -109\nWinterbourne Lodestars ML -116 (vs Frostholm Glaciers)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nba_20260316_0",
+       "market": "spread",
+       "outcome_key": "away",
+       "line": 5.5
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nba_20260316_0",
+       "market": "total",
+       "outcome_key": "under",
+       "line": 216.5
+      }
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260314_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "same_game"
+    }
+   }
+  },
+  {
+   "id": "same_game-03",
+   "category": "same_game",
+   "text": "Ironvale Anvils -3.5 -105 vs Northgate Gales\nIronvale Anvils ML -159 (vs Northgate Gales)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nba_20260316_1",
+       "market": "spread",
+       "outcome_key": "away",
+       "line": -3.5
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nba_20260316_1",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "same_game"
+    }
+   }
+  },
+  {
+   "id": "same_game-04",
+   "category": "same_game",
+   "text": "Stonewick Gantries ML -151 (vs Kettle Harbor Tinkers)\nStonewick Gantries ML -151 (vs Kettle Harbor Tinkers)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nhl_20260316_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nhl_20260316_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "same_game"
+    }
+   }
+  },
+  {
+   "id": "same_game-05",
+   "category": "same_game",
+   "text": "Draw: Brightwater Rovers vs Dunhallow Town +350\nRovers/Town Under 2.5 -110",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_soccer_20260317_0",
+       "market": "moneyline",
+       "outcome_key": "draw",
+       "line": null
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_soccer_20260317_0",
+       "market": "total",
+       "outcome_key": "under",
+       "line": 2.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "same_game"
+    }
+   }
+  },
+  {
+   "id": "same_game-06",
+   "category": "same_game",
+   "text": "Frostholm Glaciers ML -127 (vs Stonewick Gantries)\nYarrowby over 2.5 shots +120",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "same_game",
+      "match": {
+       "event_id": "evt_nhl_20260317_2",
+       "market": "moneyline",
+       "outcome_key": "home",
+       "line": null
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "market_not_supported",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "same_game"
+    }
+   }
+  },
+  {
+   "id": "uncertain-01",
+   "category": "uncertain",
+   "text": "Harbor City Tides Ironvale Anvils Port Sable Lanterns ML -110",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "ambiguous_team",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-02",
+   "category": "uncertain",
+   "text": "Port Sable Lanterns ML +170",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "ambiguous_event",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-03",
+   "category": "uncertain",
+   "text": "Frostholm Glaciers -1.5 +231",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "ambiguous_event",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-04",
+   "category": "uncertain",
+   "text": "Port Sable Lanterns Over 216.5 -107",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "needs_both_teams",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-05",
+   "category": "uncertain",
+   "text": "Frostholm Glaciers Under 5.5 -108",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "needs_both_teams",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-06",
+   "category": "uncertain",
+   "text": "Dunhallow Town draw +350",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "needs_both_teams",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-07",
+   "category": "uncertain",
+   "text": "Port Sabel Lantrens ML +170",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "no_team_found",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-08",
+   "category": "uncertain",
+   "text": "Copper ML -110",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "no_team_found",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-09",
+   "category": "uncertain",
+   "text": "Port Sable Lanterns vs Emberton Cinders ML",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "no_selection",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-10",
+   "category": "uncertain",
+   "text": "Winterbourne Lodestars ML -116 -121 (vs Frostholm Glaciers)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "two_prices",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-11",
+   "category": "uncertain",
+   "text": "Harbor City Tides ML -110 (vs Ironvale Anvils)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "no_event_found",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-12",
+   "category": "uncertain",
+   "text": "Castlereach United -0.5 +135 vs Dunhallow Town",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "market_not_offered",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-13",
+   "category": "uncertain",
+   "text": "Winterbourne Lodestars ML 2.10 (vs Frostholm Glaciers)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "unparsed",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-14",
+   "category": "uncertain",
+   "text": "Sunhaven Skylarks 1.5 -295 vs Marrow Point Beacons",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "unparsed",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-15",
+   "category": "uncertain",
+   "text": "Castlereach United/Dunhallow Town Over 2.75 -110",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "unparsed",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "uncertain-16",
+   "category": "uncertain",
+   "text": "Port Sable Lanterns\n+5.5 -110 vs Emberton Cinders",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "no_market",
+      "match": null
+     },
+     {
+      "status": "cannot_price",
+      "reason": "no_selection",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "leg_cannot_price"
+    }
+   }
+  },
+  {
+   "id": "uncertain-17",
+   "category": "uncertain",
+   "text": "Harbor City Tides ML -110 (vs Emberton Cinders)",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "event_finished",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "unsupported-01",
+   "category": "unsupported",
+   "text": "Emeric Varrow over 24.5 points -115",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "market_not_supported",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "unsupported-02",
+   "category": "unsupported",
+   "text": "Zeph Tanglewood over 2.5 shots +110\nPort Sable Lanterns +5.5 -110 vs Emberton Cinders",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "market_not_supported",
+      "match": null
+     },
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nba_20260316_0",
+       "market": "spread",
+       "outcome_key": "away",
+       "line": 5.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "leg_cannot_price"
+    }
+   }
+  },
+  {
+   "id": "unsupported-03",
+   "category": "unsupported",
+   "text": "Port Sable Lanterns 1H +2.5 -110 vs Emberton Cinders",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "market_not_supported",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "unsupported-04",
+   "category": "unsupported",
+   "text": "Emberton Cinders team total over 110.5 -110",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "market_not_supported",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "unsupported-05",
+   "category": "unsupported",
+   "text": "Frostholm Glaciers to win the championship +900",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "market_not_supported",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "archive-01",
+   "category": "archive",
+   "text": "Winterbourne Lodestars ML -116 (vs Frostholm Glaciers)\nBrackwater Ferrymen -3.5 -110 vs Granite Falls Boulders",
+   "placed_at": "2026-03-14T19:13:20Z",
+   "books": "northline,cardinal",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260314_3",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     },
+     {
+      "status": "cannot_price",
+      "reason": "not_captured",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": {
+     "status": "cannot_price",
+     "reason": "leg_cannot_price"
+    }
+   }
+  },
+  {
+   "id": "archive-02",
+   "category": "archive",
+   "text": "Castlereach United/Dunhallow Town Under 2.5 -111",
+   "placed_at": "2026-03-14T18:46:40Z",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "archive_gap",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "archive-03",
+   "category": "archive",
+   "text": "Sunhaven Skylarks +1.5 -295 vs Marrow Point Beacons",
+   "placed_at": "2026-03-14T18:23:20Z",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "not_captured",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "archive-04",
+   "category": "archive",
+   "text": "Sunhaven Skylarks +2.5 -150 vs Marrow Point Beacons",
+   "placed_at": "2026-03-14T19:13:20Z",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "line_not_offered",
+      "match": {
+       "event_id": "evt_mlb_20260315_0",
+       "market": "spread",
+       "outcome_key": "home",
+       "line": 2.5
+      }
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "archive-05",
+   "category": "archive",
+   "text": "Castlereach United/Dunhallow Town Under 2.5 -111",
+   "placed_at": "2026-03-14T19:01:40Z",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "archive_pruned",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "archive-06",
+   "category": "archive",
+   "text": "Port Sable Lanterns ML -200",
+   "placed_at": "2026-03-14T19:00:50Z",
+   "expect": {
+    "legs": [
+     {
+      "status": "cannot_price",
+      "reason": "archive_pruned",
+      "match": null
+     }
+    ],
+    "ignored_lines": [],
+    "combined": null
+   }
+  },
+  {
+   "id": "noise-01",
+   "category": "noise",
+   "text": "  BET SLIP  \n   starlings   ml   -106   (vs   sextants)  \nCash out $9.50\nPotential payout: $19.40\nkestrel bets",
+   "expect": {
+    "legs": [
+     {
+      "status": "priced",
+      "reason": null,
+      "match": {
+       "event_id": "evt_nhl_20260316_2",
+       "market": "moneyline",
+       "outcome_key": "away",
+       "line": null
+      }
+     }
+    ],
+    "ignored_lines": [
+     "BET SLIP",
+     "Cash out $9.50",
+     "Potential payout: $19.40"
+    ],
+    "combined": null
+   }
+  }
+ ]
+}

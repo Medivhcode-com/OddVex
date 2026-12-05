@@ -59,6 +59,12 @@ from .common import (
 from .exchange import ContractQuote, ExchangeContract, ExchangeProvider, ExchangeVenue, FeeSchedule
 from .house_rules import HouseRule, HouseRulesProvider
 from .lineups import LineupNewsProvider, LineupStatus
+from .slip_reader import (
+    MAX_SLIP_IMAGE_BYTES,
+    SLIP_MEDIA_TYPES,
+    SlipReaderProvider,
+    SlipReading,
+)
 from .state_catalog import StateBookEntry, StateCatalogProvider, StateMarketEntry
 from .venue_status import VenueLegalStatusProvider, VenueStateStatus
 
@@ -431,3 +437,22 @@ class GuardedVenueStatus(_Guard[VenueLegalStatusProvider]):
             "the matrix is not every venue and every state, in venue then state order",
         )
         return rows
+
+
+class GuardedSlipReader(_Guard[SlipReaderProvider]):
+    def read_slip(self, image: bytes, media_type: str) -> SlipReading | None:
+        if (
+            not isinstance(image, bytes)
+            or not 1 <= len(image) <= MAX_SLIP_IMAGE_BYTES
+            or media_type not in SLIP_MEDIA_TYPES
+        ):
+            return None
+        method = "read_slip"
+        found = self._ask(method, self._inner.read_slip, image, media_type)
+        if found is None:
+            return None
+        # Validating the record again holds it to the model's caps: at most
+        # MAX_SLIP_LINES lines of MAX_SLIP_LINE_CHARS characters, no control characters.
+        reading = self._record(method, found, SlipReading)
+        self._expect(method, reading.media_type == media_type, "a reading of another media type")
+        return reading
