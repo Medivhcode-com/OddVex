@@ -7,9 +7,9 @@ audit entries, and its community picks, comments and reports. So the size of the
 decides how long the response is, not how much memory it takes. Everything else is built
 in one go before the first byte is sent, so an error there is still an ordinary error
 response: the parts with a cap of their own (watchlist items, alert rules, notifications,
-entitlement grants, one sync connection per provider) and three lists of short texts that
-can only be as long as the community is large (handles followed, handles blocked, ids of
-liked picks).
+entitlement grants, entitlement uses, one sync connection per provider) and three lists
+of short texts that can only be as long as the community is large (handles followed,
+handles blocked, ids of liked picks).
 
 The text is what the response model serialises to: same keys, same order, same number
 and date formats. Clients keep parsing it as one JSON document.
@@ -51,6 +51,7 @@ from ..db import (
     CommunityProfile,
     CommunityReport,
     EntitlementGrant,
+    EntitlementUse,
     Notification,
     SyncConnection,
     SyncImportRun,
@@ -64,7 +65,12 @@ from ..profile import service as profile_service
 from ..ratelimit import UserStreamResponse
 from ..sync import service as sync_service
 from ..watchlist import service as watchlist_service
-from .schemas import AccountExportOut, ExportAuditEntryOut, ExportGrantOut
+from .schemas import (
+    AccountExportOut,
+    ExportAuditEntryOut,
+    ExportEntitlementUseOut,
+    ExportGrantOut,
+)
 
 #: Bets read and written per batch. A bet can carry 20 legs and 2,000 characters of
 #: notes, about 20 KB of JSON, so a batch is about a megabyte of text.
@@ -182,6 +188,17 @@ def _head(app: FastAPI, session: Session, user: User) -> tuple[dict[str, Any], s
         community=community,
         entitlement_grants=grants,
         profile_settings=profile_service.export_out(session, user.id),
+        # One row per capped feature at most (the catalog has one today).
+        entitlement_uses=[
+            ExportEntitlementUseOut(
+                feature=row.feature, window_start=row.window_start, used=row.used
+            )
+            for row in session.scalars(
+                select(EntitlementUse)
+                .where(EntitlementUse.user_id == user.id)
+                .order_by(EntitlementUse.feature)
+            )
+        ],
     )
     return document.model_dump(mode="json"), handle, board.provider.data_mode
 

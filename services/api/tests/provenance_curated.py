@@ -1173,3 +1173,349 @@ CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
         ),
     ],
 }
+
+
+# ------------------------------------------------------------------ F01 Check My Bet
+def _sp(book: str, home: int, away: int, line: float = -3.5, at: str | None = FRESH) -> list[Any]:
+    return [book, "open", at, [["home", line, home], ["away", -line, away]]]
+
+
+#: The design note's worked example: four books quote home -3.5. Each book's home no-vig
+#: probability is 0.495670, 0.5, 0.489166 and 0.504330; the mean is 0.497291, the price
+#: 1 / 0.497291 = 2.0109 (+101), and the cost of -110 is 100 x (1 - 1.909091 x 0.497291)
+#: = 5.06. Kestrel's -105 is the best price; northline's -108 the best at your books.
+CHECK_SPREAD = [
+    _sp("northline", -108, -112),
+    _sp("cardinal", -110, -110),
+    _sp("kestrel", -105, -115),
+    _sp("summit", -112, -108),
+]
+#: Three books at -110/-110: every no-vig probability is 0.5.
+CHECK_EVEN = [ml("a", -110, -110), ml("b", -110, -110), ml("c", -110, -110)]
+
+
+def _check(quotes: list[Any], **kw: Any) -> dict[str, Any]:
+    args: dict[str, Any] = {
+        "quotes": quotes,
+        "clock": UP,
+        "books": [],
+        "market": "moneyline",
+        "outcome_key": "home",
+        "line": None,
+        "offered": -110,
+    }
+    args.update(kw)
+    return args
+
+
+def _slip_leg(event_id: str, quotes: list[Any], offered: int | None, **kw: Any) -> dict[str, Any]:
+    return {"event_id": event_id, "games": [event_id], **_check(quotes, offered=offered, **kw)}
+
+
+CURATED["check.leg"] = [
+    (
+        _check(
+            CHECK_SPREAD,
+            books=["northline", "cardinal"],
+            market="spread",
+            line=-3.5,
+        ),
+        {
+            "status": "priced",
+            "fair_probability": 0.497291,
+            "fair_price": {
+                "american": 101,
+                "decimal": 2.0109,
+                "fractional": "93/92",
+                "implied_probability": 0.497291,
+            },
+            "books_used": 4,
+            "best_book_key": "kestrel",
+            "your_best_book_key": "northline",
+            "cost_per_100": 5.06,
+            "stale_after_seconds": 900,
+        },
+    ),
+    # Only two books quote the line.
+    (
+        _check(CHECK_SPREAD[:2], market="spread", line=-3.5),
+        {"status": "cannot_price", "reason": "too_few_books", "fair_probability": None},
+    ),
+    # Every quote on the line is 901 s old.
+    (
+        _check([_sp(b, -110, -110, at=OLD) for b in ("a", "b", "c")], market="spread", line=-3.5),
+        {"status": "cannot_price", "reason": "stale_quotes"},
+    ),
+    # The books quote -3.5; the slip says -4.5.
+    (
+        _check(CHECK_SPREAD, market="spread", line=-4.5),
+        {"status": "cannot_price", "reason": "line_not_offered"},
+    ),
+    (
+        _check([]),
+        {"status": "cannot_price", "reason": "no_usable_quote"},
+    ),
+    # No books known, no offered price: priced, but neither best at your books nor a cost.
+    (
+        _check(CHECK_EVEN, offered=None),
+        {
+            "status": "priced",
+            "fair_probability": 0.5,
+            "your_books_reason": "books_unknown",
+            "cost_per_100": None,
+            "cost_reason": "no_offered_price",
+        },
+    ),
+    # +110 against a fair 0.5: 100 x (1 - 2.1 x 0.5) = -5.00, better than the consensus.
+    (
+        _check(CHECK_EVEN, offered=110, books=["z"]),
+        {"cost_per_100": -5.0, "your_books_reason": "none_at_your_books"},
+    ),
+    # Two books quote two outcomes, one three: not one market.
+    (
+        _check(
+            [
+                *CHECK_EVEN[:2],
+                [
+                    "c",
+                    "open",
+                    FRESH,
+                    [["home", None, 150], ["draw", None, 240], ["away", None, 190]],
+                ],
+            ]
+        ),
+        {"status": "cannot_price", "reason": "inconsistent_market"},
+    ),
+    # A three-way market, the draw: implied 0.4, 0.294118 and 0.344828 at each book, so the
+    # draw's no-vig probability is 0.294118 / 1.038945 = 0.283093.
+    (
+        _check(
+            [
+                [b, "open", FRESH, [["home", None, 150], ["draw", None, 240], ["away", None, 190]]]
+                for b in ("a", "b", "c")
+            ],
+            outcome_key="draw",
+            offered=240,
+        ),
+        {"status": "priced", "fair_probability": 0.283093, "books_used": 3},
+    ),
+]
+
+CURATED["check.unpriced_leg"] = [
+    (
+        {"offered": -110, "outcome_key": "home", "line": -3.5},
+        {
+            "status": "cannot_price",
+            "reason": None,
+            "offered": {
+                "american": -110,
+                "decimal": 1.9091,
+                "fractional": "10/11",
+                "implied_probability": 0.52381,
+            },
+            "fair_probability": None,
+        },
+    ),
+    ({"offered": None, "outcome_key": None, "line": None}, {"offered": None, "line": None}),
+    ({"offered": 100, "outcome_key": "over", "line": 221.5}, {"line": 221.5}),
+    ({"offered": 135, "outcome_key": None, "line": None}, {"cost_per_100": None}),
+    ({"offered": -250, "outcome_key": "draw", "line": None}, {"outcome_key": "draw"}),
+]
+
+_NOW_CLOCK = {"now": NOW}
+CURATED["check.slip"] = [
+    # One leg: nothing to combine.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {
+            "status": None,
+            "fair_probability": None,
+            "legs_counted": None,
+            "min_books_used": None,
+            "as_of": None,
+        },
+    ),
+    # 0.5 x 0.5 = 0.25 (+300); offered 1.909091 x 1.909091 = 3.644628, cost
+    # 100 x (1 - 3.644628 x 0.25) = 8.88. Each leg is the mean of 3 books, as of the clock.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e2", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {
+            "status": "priced",
+            "fair_probability": 0.25,
+            "legs_counted": 2,
+            "min_books_used": 3,
+            "as_of": NOW,
+            "cost_per_100": 8.88,
+            "offered_source": "product_of_legs",
+        },
+    ),
+    # A leg of 4 books (the worked example) and a leg of 3: the sample size is the fewer.
+    (
+        {
+            "legs": [
+                _slip_leg("e1", CHECK_SPREAD, -110, market="spread", line=-3.5),
+                _slip_leg("e2", CHECK_EVEN, -110),
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"status": "priced", "legs_counted": 2, "min_books_used": 3, "as_of": NOW},
+    ),
+    # Priced from the archive: the legs' quotes were captured at 19:12 and 19:06, so the
+    # combined price is as of 19:06, the older capture, not the clock (19:30).
+    (
+        {
+            "legs": [
+                {
+                    **_slip_leg("e1", CHECK_SPREAD, -110, market="spread", line=-3.5),
+                    "captured_at": "2026-03-14T19:12:00Z",
+                },
+                {**_slip_leg("e2", CHECK_EVEN, -110), "captured_at": "2026-03-14T19:06:00Z"},
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"status": "priced", "min_books_used": 3, "as_of": "2026-03-14T19:06:00Z"},
+    ),
+    # A leg with a capture time beside one without: the capture time is the older.
+    (
+        {
+            "legs": [
+                {**_slip_leg("e1", CHECK_EVEN, -110), "captured_at": "2026-03-14T19:12:00Z"},
+                _slip_leg("e2", CHECK_EVEN, -110),
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"as_of": "2026-03-14T19:12:00Z"},
+    ),
+    # The slip's own total +260: 100 x (1 - 3.6 x 0.25) = 10.00.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e2", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": 260,
+            "offered_rule": "slip_total",
+        },
+        {"cost_per_100": 10.0, "offered_source": "slip_total"},
+    ),
+    # Two legs in one game.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e1", CHECK_EVEN, 120)],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"status": "cannot_price", "reason": "same_game", "fair_probability": None},
+    ),
+    # A prop of a player whose only possible game is e1, beside a leg in e1.
+    (
+        {
+            "legs": [
+                _slip_leg("e1", CHECK_EVEN, -110),
+                {"event_id": None, "games": ["e1"], "offered": 100},
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"status": "cannot_price", "reason": "same_game"},
+    ),
+    # A leg that could not be priced.
+    (
+        {
+            "legs": [
+                _slip_leg("e1", CHECK_EVEN, -110),
+                {"event_id": None, "games": [], "offered": 100},
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {
+            "status": "cannot_price",
+            "reason": "leg_cannot_price",
+            "min_books_used": None,
+            "as_of": None,
+        },
+    ),
+    # Two different totals on the slip.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e2", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "unclear",
+        },
+        {"status": "priced", "offered": None, "cost_reason": "offered_unclear"},
+    ),
+    # A header states 3 legs and 2 were read: no combined number at all.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e2", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": 600,
+            "offered_rule": "slip_total",
+            "stated_legs": 3,
+            "parlay_stated": True,
+        },
+        {
+            "status": "cannot_price",
+            "reason": "legs_differ",
+            "legs_counted": 2,
+            "fair_probability": None,
+            "offered": None,
+            "cost_per_100": None,
+        },
+    ),
+    # A parlay total with one leg read.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": 170,
+            "offered_rule": "slip_total",
+            "stated_legs": None,
+            "parlay_stated": True,
+        },
+        {"status": "cannot_price", "reason": "legs_differ", "legs_counted": 1},
+    ),
+    # The stated count matches the legs read: priced as usual.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e2", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+            "stated_legs": 2,
+            "parlay_stated": True,
+        },
+        {"status": "priced", "fair_probability": 0.25, "cost_per_100": 8.88},
+    ),
+    # A single leg on a slip that says it is a single: nothing to combine.
+    (
+        {
+            "legs": [_slip_leg("e1", CHECK_EVEN, -110)],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+            "stated_legs": 1,
+            "parlay_stated": False,
+        },
+        {"status": None, "legs_counted": None},
+    ),
+]

@@ -41,6 +41,15 @@ class ExportGrantOut(BaseModel):
     revoked_at: datetime | None = None
 
 
+class ExportEntitlementUseOut(BaseModel):
+    """Uses counted against a capped allowance (F01: Check My Bet's free daily checks):
+    one row per feature, for the last day the account used it."""
+
+    feature: str
+    window_start: datetime = Field(description="The start of the day (UTC) counted.")
+    used: int = Field(description="Uses counted that day.")
+
+
 class AccountExportOut(BaseModel):
     """Everything OddVex stores about one account. Never contains the password hash."""
 
@@ -82,5 +91,12 @@ class AccountExportOut(BaseModel):
             "Your profile settings as stored: state, sportsbooks held, odds format, unit "
             "size, display mode, and the Quiet Mode and Plan Mode state. Null when you "
             "have set none. Added later; optional for older clients."
+        ),
+    )
+    entitlement_uses: list[ExportEntitlementUseOut] = Field(
+        default_factory=list,
+        description=(
+            "Uses counted against a capped allowance, such as Check My Bet's free daily "
+            "checks: one row per feature. Added later; older clients ignore it."
         ),
     )

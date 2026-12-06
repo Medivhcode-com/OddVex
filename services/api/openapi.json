@@ -46,6 +46,14 @@
             "title": "Entitlement Grants",
             "type": "array"
           },
+          "entitlement_uses": {
+            "description": "Uses counted against a capped allowance, such as Check My Bet's free daily checks: one row per feature. Added later; older clients ignore it.",
+            "items": {
+              "$ref": "#/components/schemas/ExportEntitlementUseOut"
+            },
+            "title": "Entitlement Uses",
+            "type": "array"
+          },
           "exported_at": {
             "format": "date-time",
             "title": "Exported At",
@@ -2677,6 +2685,185 @@
         "title": "BetCreate",
         "type": "object"
       },
+      "BetDraftLegOut": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "event_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Label"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "echo",
+              "reason": "The line as written on the slip, returned unchanged to be logged."
+            }
+          },
+          "market": {
+            "title": "Market",
+            "type": "string"
+          },
+          "odds": {
+            "description": "The leg's price on the slip, American.",
+            "title": "Odds",
+            "type": "string"
+          },
+          "odds_format": {
+            "const": "american",
+            "default": "american",
+            "title": "Odds Format",
+            "type": "string"
+          },
+          "outcome_key": {
+            "anyOf": [
+              {
+                "enum": [
+                  "home",
+                  "away",
+                  "draw",
+                  "over",
+                  "under"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome Key"
+          },
+          "selection": {
+            "title": "Selection",
+            "type": "string"
+          }
+        },
+        "required": [
+          "selection",
+          "market",
+          "odds"
+        ],
+        "title": "BetDraftLegOut",
+        "type": "object"
+      },
+      "BetDraftOut": {
+        "description": "A ``POST /v1/bets`` body: send it unchanged, after filling what\n``log_draft_missing`` lists.",
+        "properties": {
+          "bet_type": {
+            "enum": [
+              "straight",
+              "parlay",
+              "sgp"
+            ],
+            "title": "Bet Type",
+            "type": "string"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/BetDraftLegOut"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "odds": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The parlay's total price on the slip.",
+            "title": "Odds"
+          },
+          "odds_format": {
+            "const": "american",
+            "default": "american",
+            "title": "Odds Format",
+            "type": "string"
+          },
+          "placed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Placed At"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sportsbook"
+          },
+          "stake": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stake",
+            "x-oddvex-number": {
+              "kind": "echo",
+              "reason": "The stake as written on the slip, returned unchanged so it can be logged."
+            }
+          }
+        },
+        "required": [
+          "bet_type",
+          "legs"
+        ],
+        "title": "BetDraftOut",
+        "type": "object"
+      },
       "BetLegIn": {
         "properties": {
           "closing_odds": {
@@ -3913,6 +4100,51 @@
           "is_stale"
         ]
       },
+      "BookPriceOut": {
+        "properties": {
+          "line": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "sportsbook": {
+            "$ref": "#/components/schemas/SportsbookRef"
+          }
+        },
+        "required": [
+          "sportsbook",
+          "line",
+          "price"
+        ],
+        "title": "BookPriceOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key"
+        ]
+      },
       "BreakdownRowOut": {
         "properties": {
           "bets": {
@@ -4167,6 +4399,242 @@
         "x-oddvex-subject": [],
         "x-oddvex-subject-reason": "One price per answer."
       },
+      "CheckedLegOut": {
+        "description": "One leg of the slip: priced, or ``cannot_price`` with the reason.",
+        "properties": {
+          "as_of": {
+            "description": "The time the leg is priced as of.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "best_at_your_books": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "best_overall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BookPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Archive pricing: when the prices used were captured.",
+            "title": "Captured At"
+          },
+          "cost_per_100": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the offered price gives up per $100 staked if the fair probability were true: 100 x (1 - offered decimal x fair probability). Negative when the offered price is above the consensus estimate.",
+            "title": "Cost Per 100",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "cost_reason": {
+            "anyOf": [
+              {
+                "const": "no_offered_price",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Reason"
+          },
+          "fair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FairOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LegMatchOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "offered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The price on the slip.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The leg's place on the slip: a label."
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "two_prices",
+                  "market_not_supported",
+                  "ambiguous_team",
+                  "unparsed",
+                  "needs_both_teams",
+                  "no_team_found",
+                  "no_market",
+                  "no_selection",
+                  "no_event_found",
+                  "ambiguous_event",
+                  "market_not_offered",
+                  "event_finished",
+                  "same_game",
+                  "same_game_unknown",
+                  "archive_unavailable",
+                  "not_captured",
+                  "archive_gap",
+                  "archive_pruned",
+                  "line_not_offered",
+                  "stale_quotes",
+                  "no_usable_quote",
+                  "inconsistent_market",
+                  "too_few_books",
+                  "out_of_range"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The reason in a plain sentence.",
+            "title": "Reason Text"
+          },
+          "stale_after_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale After Seconds",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "priced",
+              "cannot_price"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "description": "The leg's line as written (at most 200 characters).",
+            "title": "Text",
+            "type": "string"
+          },
+          "your_books_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "books_unknown",
+                  "none_at_your_books"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Your Books Reason"
+          }
+        },
+        "required": [
+          "position",
+          "text",
+          "status",
+          "as_of"
+        ],
+        "title": "CheckedLegOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "A leg's numbers refer to its match and sportsbooks, which declare them."
+      },
       "ClvAnalyticsOut": {
         "properties": {
           "average": {
@@ -4264,6 +4732,208 @@
         "x-oddvex-subject": [
           "key"
         ]
+      },
+      "CombinedFairOut": {
+        "properties": {
+          "as_of": {
+            "description": "The time the combined price is as of: the oldest of its legs' times, each leg's `captured_at` under archive pricing, else its `as_of`.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "min_books_used": {
+            "description": "The sample size: the fewest sportsbooks behind any leg's fair price (each leg's `fair.books_used`).",
+            "title": "Min Books Used",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "probability": {
+            "description": "The product of the legs' fair probabilities.",
+            "title": "Probability",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          }
+        },
+        "required": [
+          "probability",
+          "price",
+          "min_books_used",
+          "as_of"
+        ],
+        "title": "CombinedFairOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "The parlay's fair price: its subject is the slip."
+      },
+      "CombinedOut": {
+        "description": "A parlay's combined price, given only for legs in different games.",
+        "properties": {
+          "cost_per_100": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per 100",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "cost_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_offered_price",
+                  "offered_unclear",
+                  "offered_out_of_range"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Reason"
+          },
+          "fair": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombinedFairOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "legs_counted": {
+            "title": "Legs Counted",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "offered": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "offered_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "slip_total",
+                  "product_of_legs",
+                  "unclear"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offered Source"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "leg_cannot_price",
+                  "same_game",
+                  "out_of_range",
+                  "legs_differ"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is no combined price, in a plain sentence.",
+            "title": "Reason Text"
+          },
+          "status": {
+            "enum": [
+              "priced",
+              "cannot_price"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "legs_counted"
+        ],
+        "title": "CombinedOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "The combined price refers to the whole slip."
       },
       "CommentCreate": {
         "additionalProperties": false,
@@ -5630,6 +6300,33 @@
         "title": "ExportAuditEntryOut",
         "type": "object"
       },
+      "ExportEntitlementUseOut": {
+        "description": "Uses counted against a capped allowance (F01: Check My Bet's free daily checks):\none row per feature, for the last day the account used it.",
+        "properties": {
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "used": {
+            "description": "Uses counted that day.",
+            "title": "Used",
+            "type": "integer"
+          },
+          "window_start": {
+            "description": "The start of the day (UTC) counted.",
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "window_start",
+          "used"
+        ],
+        "title": "ExportEntitlementUseOut",
+        "type": "object"
+      },
       "ExportGrantOut": {
         "description": "Something an administrator gave the account (P0.3). No administrator id.",
         "properties": {
@@ -6018,6 +6715,53 @@
         "type": "object",
         "x-oddvex-subject": [],
         "x-oddvex-subject-reason": "One bet."
+      },
+      "FairOut": {
+        "properties": {
+          "books_used": {
+            "description": "How many books the mean is over.",
+            "title": "Books Used",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "probability": {
+            "description": "The mean no-vig probability of the outcome over the open, non-stale books quoting the leg's exact line.",
+            "title": "Probability",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          }
+        },
+        "required": [
+          "probability",
+          "books_used",
+          "price"
+        ],
+        "title": "FairOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "The leg's fair price: its subject is the leg's match."
       },
       "FinalScoreOut": {
         "properties": {
@@ -7134,6 +7878,92 @@
         ],
         "title": "LegClosingOddsIn",
         "type": "object"
+      },
+      "LegMatchOut": {
+        "description": "The one event, market, outcome and line the leg was matched to.",
+        "properties": {
+          "event_id": {
+            "title": "Event Id",
+            "type": "string"
+          },
+          "event_label": {
+            "examples": [
+              "Ironvale Anvils at Harbor City Tides"
+            ],
+            "title": "Event Label",
+            "type": "string"
+          },
+          "league": {
+            "title": "League",
+            "type": "string"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Spread: the handicap of the selected side as written on the slip. Total: the points line. Null for a moneyline.",
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.leg",
+                "check.unpriced_leg"
+              ]
+            }
+          },
+          "market": {
+            "enum": [
+              "moneyline",
+              "spread",
+              "total"
+            ],
+            "title": "Market",
+            "type": "string"
+          },
+          "outcome_key": {
+            "enum": [
+              "home",
+              "away",
+              "draw",
+              "over",
+              "under"
+            ],
+            "title": "Outcome Key",
+            "type": "string"
+          },
+          "selection": {
+            "examples": [
+              "Harbor City Tides -3.5"
+            ],
+            "title": "Selection",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "date-time",
+            "title": "Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "league",
+          "event_label",
+          "start_time",
+          "market",
+          "outcome_key",
+          "line",
+          "selection"
+        ],
+        "title": "LegMatchOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "outcome_key"
+        ]
       },
       "LegPlacementPriceOut": {
         "properties": {
@@ -10887,6 +11717,267 @@
           "plan"
         ],
         "title": "SetUserPlanRequest",
+        "type": "object"
+      },
+      "SlipCheckIn": {
+        "additionalProperties": false,
+        "description": "A bet slip as text (one leg per line), or as a small image read into text by the\nslip reader feed. Exactly one of ``text`` and ``image``.",
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlipImageIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "placed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the bet was placed, with an offset. Given, every price comes from the snapshot archive as of that time (flag `snapshot_archive`), never from today's prices. Absent: the current prices.",
+            "title": "Placed At"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The slip, one leg per line, for example `Harbor City Tides -3.5 -110`. Lines may also give the stake (`Stake $20`), the sportsbook (`Book: Northline`) and a parlay's total price (`Parlay odds +600`). At most 40 lines of 200 characters; control characters are refused.",
+            "examples": [
+              "Harbor City Tides -3.5 -110\nStake $20\nBook: Northline"
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "SlipCheckIn",
+        "type": "object"
+      },
+      "SlipCheckOut": {
+        "properties": {
+          "books": {
+            "description": "Your sportsbooks' keys, used for the best price.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "books_source": {
+            "enum": [
+              "query",
+              "profile",
+              "bets",
+              "none"
+            ],
+            "title": "Books Source",
+            "type": "string"
+          },
+          "caveat": {
+            "title": "Caveat",
+            "type": "string"
+          },
+          "combined": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CombinedOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a single leg, unless the slip says it is a parlay or states a leg count."
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "ignored_lines": {
+            "description": "Lines read as clearly not a leg (a header, a payout line, a line with no letter or digit, or an odds line without a parlay word beside a single leg that has no price of its own, whose price is then used for nothing), as written, in slip order. Every other line is a leg, a stake, a sportsbook or a total.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Ignored Lines",
+            "type": "array"
+          },
+          "legs": {
+            "items": {
+              "$ref": "#/components/schemas/CheckedLegOut"
+            },
+            "title": "Legs",
+            "type": "array"
+          },
+          "log_draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BetDraftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "log_draft_missing": {
+            "items": {
+              "enum": [
+                "stake",
+                "sportsbook",
+                "leg_prices",
+                "readable_legs",
+                "all_legs"
+              ],
+              "type": "string"
+            },
+            "title": "Log Draft Missing",
+            "type": "array"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "priced_as_of": {
+            "format": "date-time",
+            "title": "Priced As Of",
+            "type": "string"
+          },
+          "pricing": {
+            "enum": [
+              "current",
+              "archive"
+            ],
+            "title": "Pricing",
+            "type": "string"
+          },
+          "recognized_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The text read from the image, when one was sent.",
+            "title": "Recognized Text"
+          },
+          "source": {
+            "enum": [
+              "text",
+              "image"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SlipSportsbookOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stake": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stake",
+            "x-oddvex-number": {
+              "kind": "echo",
+              "reason": "The stake as written on the slip, returned unchanged so it can be logged."
+            }
+          }
+        },
+        "required": [
+          "data_mode",
+          "source",
+          "pricing",
+          "priced_as_of",
+          "books",
+          "books_source",
+          "legs",
+          "ignored_lines",
+          "log_draft_missing",
+          "method",
+          "caveat"
+        ],
+        "title": "SlipCheckOut",
+        "type": "object"
+      },
+      "SlipImageIn": {
+        "additionalProperties": false,
+        "properties": {
+          "data_base64": {
+            "description": "The image, base64 (standard alphabet, padded). It decodes to at most 45,000 bytes, and its first bytes must match the media type.",
+            "maxLength": 60000,
+            "minLength": 1,
+            "title": "Data Base64",
+            "type": "string"
+          },
+          "media_type": {
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "media_type",
+          "data_base64"
+        ],
+        "title": "SlipImageIn",
+        "type": "object"
+      },
+      "SlipSportsbookOut": {
+        "properties": {
+          "ref": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SportsbookRef"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The provider's sportsbook, when the text names one."
+          },
+          "text": {
+            "description": "The sportsbook as written on the slip.",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "SlipSportsbookOut",
         "type": "object"
       },
       "SportsbookOut": {
@@ -16272,6 +17363,159 @@
         "tags": [
           "bets"
         ]
+      }
+    },
+    "/v1/check-my-bet": {
+      "post": {
+        "description": "Send a bet slip as text (one leg per line) or as a small image. Each leg is matched to one event, market, outcome and line, or answered `cannot_price` with the reason: any doubt about the match gives `cannot_price`, never a price, and a word the slip grammar does not know is a doubt, not something to skip. A priced leg shows its fair price (the mean no-vig probability of at least 3 open, up-to-date books quoting the same line), the best price overall and at your books, and the cost of the offered price per $100. Legs from the same game answer `cannot_price` (`same_game`), as does every matched leg of a slip in which another leg's game cannot be worked out (`same_game_unknown`), and so does the combined price. With `placed_at`, prices come only from the snapshot archive as of that time. `log_draft` is a `POST /v1/bets` body for logging the bet to your tracker. Behind the `check_my_bet` flag; the free plan's daily checks are counted only while `premium_gating` is on.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, 409 `suppressed`, before the slip is read, parsed or counted. Logging a bet through the tracker stays available. The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "check_bet_slip",
+        "parameters": [
+          {
+            "description": "Comma-separated sportsbook keys, at most 20, such as `northline,summit`.",
+            "in": "query",
+            "name": "books",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated sportsbook keys, at most 20, such as `northline,summit`.",
+              "title": "Books"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlipCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlipCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "No check left today on your plan"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Quiet Mode is on for this account"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The archive is being pruned (with `placed_at`); try again"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check a bet slip: fair price, best price and cost per $100 of each leg",
+        "tags": [
+          "check-my-bet"
+        ],
+        "x-oddvex-surface": "check_my_bet"
       }
     },
     "/v1/community/blocks": {

@@ -93,6 +93,7 @@ export const APP_NAV: readonly AppNavItem[] = [
   { href: "/app/tools", label: "Calculators", icon: "tools" },
   { href: "/app/parlay", label: "Parlay", icon: "parlay" },
   { href: "/app/assistant", label: "OddVex AI", icon: "ai" },
+  { href: "/app/check", label: "Check my bet", icon: "check", flag: "check_my_bet" },
 ];
 
 /**
@@ -108,6 +109,7 @@ export const FLAGGED_PATHS: readonly FlaggedPath[] = [
   { path: "/app/community", flag: "community", prefix: true },
   { path: "/app/community/leaderboard", flag: "community_leaderboard", prefix: true },
   { path: "/app/admin/community", flag: "community", prefix: true },
+  { path: "/app/check", flag: "check_my_bet" },
 ];
 
 /** The flags a path needs, without duplicates. Empty for a page that is always there. */

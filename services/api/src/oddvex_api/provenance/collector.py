@@ -156,7 +156,7 @@ class NoProvenance:
     now: datetime | None = None
     operation: str | None = None
 
-    def carrier(self) -> Calc:
+    def carrier(self, as_of: datetime | None = None) -> Calc:
         return _PLAIN
 
     def check_total(self, result: Any) -> None:
@@ -179,8 +179,11 @@ class Collector:
         self.operation = operation
         self.used = 0
 
-    def carrier(self) -> Carrier:
-        return Carrier(self)
+    def carrier(self, as_of: datetime | None = None) -> Carrier:
+        """A carrier for one response object. ``as_of`` is the instant its numbers are as
+        of, when that is not the request's clock (F01: a slip priced from the snapshot
+        archive at its placement time); every clock its calls record must equal it."""
+        return Carrier(self, as_of)
 
     def charge(self, size: int) -> None:
         self.used += size
@@ -220,8 +223,10 @@ def _members(value: Any) -> list[int]:
 class Carrier:
     """The calls behind one response object."""
 
-    def __init__(self, collector: Collector) -> None:
+    def __init__(self, collector: Collector, as_of: datetime | None = None) -> None:
         self.collector = collector
+        #: The instant the numbers are as of: the request's clock unless given.
+        self.as_of = as_of if as_of is not None else collector.now
         self.inputs: dict[str, Any] = {}
         self.calls: list[ProvenanceCallOut] = []
         self.outputs: list[Out] = []
@@ -359,10 +364,10 @@ class Carrier:
         if named != set(self.inputs):
             raise ProvenanceIncomplete("inputs", "an input no call uses")
         clock = self.inputs.get("clock")
-        if clock is not None and clock.get("now") != iso(self.collector.now):
+        if clock is not None and clock.get("now") != iso(self.as_of):
             raise ProvenanceIncomplete("clock", "as_of differs from the clock of the calls")
         return ProvenanceOut(
-            as_of=self.collector.now, inputs=self.inputs, calls=self.calls, fields=self.fields
+            as_of=self.as_of, inputs=self.inputs, calls=self.calls, fields=self.fields
         )
 
 

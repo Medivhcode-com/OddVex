@@ -178,6 +178,14 @@ PROBES: tuple[Probe, ...] = (
         {"event_id": "{event}", "market": "moneyline", "outcome_key": "away"},
         kind="refused",
     ),
+    Probe(
+        "slip_check",
+        "check_bet_slip",
+        "POST",
+        "/v1/check-my-bet",
+        {"text": "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"},
+        kind="refused",
+    ),
 )
 
 
@@ -240,6 +248,7 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
     with TestClient(app) as client:
         enable(client)
         enable_hook(app)
+        set_flag(app, "check_my_bet", True)
         ada = member(client, "ada")
         grace = member(client, "grace")
         ada_id = str(client.get("/v1/me", headers=ada).json()["id"])

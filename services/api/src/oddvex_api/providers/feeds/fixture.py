@@ -1,4 +1,4 @@
-"""The synthetic fixture provider of each of the six feeds. Private to the package.
+"""The synthetic fixture provider of each of the seven feeds. Private to the package.
 
 Everything here is invented: the regulators, the exchange venues, the house rules, the
 statuses and the reports. The sportsbooks, teams, players and events are those of the
@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import hashlib
 import math
+import struct
+import zlib
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -39,6 +41,7 @@ from .exchange import (
 )
 from .house_rules import HouseRule, RuleTopic, RuleTreatment, RuleVerification
 from .lineups import LineupKind, LineupStatus, LineupValue
+from .slip_reader import SlipReading
 from .state_catalog import BookLicence, MarketApproval, StateBookEntry, StateMarketEntry
 from .venue_status import VenueStateStatus, VenueStatus
 
@@ -774,3 +777,71 @@ class FixtureVenueStatus(_Fixture):
 
     def status_matrix(self) -> list[VenueStateStatus]:
         return [self.get_status(key, state) for key in VENUES for state in US_STATE_CODES]
+
+
+# -------------------------------------------------------------- slip reader
+SOURCE_SLIP_READER = "fixture slip reader (synthetic)"
+#: The three fixture images and the slip each holds: the text of fixture slips
+#: ``single-01``, ``parlay-02`` and ``same_game-01`` (``data/fixtures/check_my_bet``; a
+#: test checks they are equal).
+SLIP_IMAGE_TEXTS: dict[int, tuple[str, ...]] = {
+    1: ("Bet slip", "Port Sable Lanterns +5.5 -110 vs Emberton Cinders"),
+    2: (
+        "Parlay (2 legs)",
+        "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)",
+        "Stonewick Gantries ML -151 (vs Kettle Harbor Tinkers)",
+        "Stake $10",
+        "Book: Northline",
+    ),
+    3: (
+        "Frostholm Glaciers ML -127 (vs Stonewick Gantries)",
+        "Gantries/Glaciers Over 5.5 -108",
+    ),
+}
+
+
+def _png_chunk(kind: bytes, data: bytes) -> bytes:
+    return (
+        struct.pack(">I", len(data))
+        + kind
+        + data
+        + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+    )
+
+
+def slip_image(n: int) -> bytes:
+    """A 16 x 16 grayscale PNG whose pixels hold ``n``: a synthetic stand-in for a
+    screenshot (images 1 to 3 are the fixture slips)."""
+    header = struct.pack(">IIBBBBB", 16, 16, 8, 0, 0, 0, 0)
+    rows = b"".join(b"\x00" + bytes((n + y * 16 + x) % 256 for x in range(16)) for y in range(16))
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + _png_chunk(b"IHDR", header)
+        + _png_chunk(b"IDAT", zlib.compress(rows))
+        + _png_chunk(b"IEND", b"")
+    )
+
+
+class FixtureSlipReader(_Fixture):
+    """Reads exactly the three fixture images; every other image is unknown."""
+
+    def __init__(self, sports: SyntheticProvider) -> None:
+        super().__init__(sports)
+        self._known = {
+            hashlib.sha256(slip_image(n)).hexdigest(): lines
+            for n, lines in SLIP_IMAGE_TEXTS.items()
+        }
+
+    def read_slip(self, image: bytes, media_type: str) -> SlipReading | None:
+        digest = hashlib.sha256(image).hexdigest()
+        lines = self._known.get(digest)
+        if lines is None or media_type != "image/png":
+            return None
+        now = self.now()
+        return SlipReading(
+            **self._prov(digest, now),
+            media_type="image/png",
+            lines=list(lines),
+            source=SOURCE_SLIP_READER,
+            as_of=now,
+        )

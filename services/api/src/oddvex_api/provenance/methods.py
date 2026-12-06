@@ -11,7 +11,7 @@ import random
 from typing import Any
 
 from ..quant import calculators as calc
-from ..quant import market, props
+from ..quant import checkbet, market, props
 from ..quant import tracker_bets as t
 from . import samplers as s
 from .registry import Method, register
@@ -460,5 +460,107 @@ _C = (
     ),
 )
 
-for _method in (*_M, *_P, *_T, *_C):
+
+def _check_books(rng: random.Random) -> list[str]:
+    return [b for b in ("northline", "cardinal", "summit", "kestrel") if s.chance(rng, 0.4)]
+
+
+def _check_offered(rng: random.Random) -> int | None:
+    return None if s.chance(rng, 0.15) else s.american(rng)
+
+
+def _check_leg_sample(rng: random.Random) -> dict[str, Any]:
+    chosen = _market(rng)
+    keys = ("home", "away", "draw") if chosen == "moneyline" and s.chance(rng, 0.2) else None
+    quotes = s.quotes(rng, chosen, keys)
+    names = keys or (("over", "under") if chosen == "total" else ("home", "away"))
+    outcome = str(s.pick(rng, names))
+    line: float | None = None
+    if chosen == "spread":
+        line = float(s.pick(rng, (-4.5, -3.5, -3.0, 3.5, 4.5)))
+    elif chosen == "total":
+        line = float(s.pick(rng, (210.5, 211.5)))
+    return {
+        "quotes": quotes,
+        "clock": s.clock(rng),
+        "books": _check_books(rng),
+        "market": chosen,
+        "outcome_key": outcome,
+        "line": line,
+        "offered": _check_offered(rng),
+    }
+
+
+def _check_slip_sample(rng: random.Random) -> dict[str, Any]:
+    clock = s.clock(rng)
+    legs: list[dict[str, Any]] = []
+    for _ in range(s.whole(rng, 1, 4)):
+        event = f"e{s.whole(rng, 1, 5)}"
+        if s.chance(rng, 0.8):
+            leg = _check_leg_sample(rng)
+            leg["clock"] = clock
+            if s.chance(rng, 0.3):  # priced from the archive: when its quotes were captured
+                leg["captured_at"] = s.time_before(rng, 1800)
+            legs.append({"event_id": event, "games": [event], **leg})
+        else:
+            games = [f"e{s.whole(rng, 1, 5)}" for _ in range(s.whole(rng, 0, 2))]
+            legs.append({"event_id": None, "games": games, "offered": _check_offered(rng)})
+    rule = str(s.pick(rng, ("product_of_legs", "product_of_legs", "slip_total", "unclear")))
+    stated = s.whole(rng, 1, 4) if s.chance(rng, 0.2) else None
+    return {
+        "legs": legs,
+        "clock": {"now": clock["now"]},
+        "offered_total": s.american(rng) if rule == "slip_total" else None,
+        "offered_rule": rule,
+        "stated_legs": stated,
+        "parlay_stated": rule == "slip_total" or s.chance(rng, 0.2),
+    }
+
+
+_F01 = (
+    Method(
+        "check.leg",
+        1,
+        checkbet.check_leg,
+        ("quotes", "clock", "books"),
+        checkbet.LEG_OUTPUTS,
+        "One bet slip leg against the open, non-stale books quoting its exact line: the mean "
+        "multiplicative no-vig probability of the outcome over at least 3 books (6 places) "
+        "and its price, the best price overall and at the user's books (the first book in "
+        "provider order wins a tie), and 100 x (1 - offered decimal x that probability), "
+        "to the cent.",
+        _check_leg_sample,
+    ),
+    Method(
+        "check.unpriced_leg",
+        1,
+        checkbet.check_unpriced_leg,
+        (),
+        checkbet.LEG_OUTPUTS,
+        "A bet slip leg that is not priced: its offered price in four notations and its "
+        "selection as read; every other output is null.",
+        lambda rng: {
+            "offered": _check_offered(rng),
+            "outcome_key": s.pick(rng, ("home", "away", "over", None)),
+            "line": s.pick(rng, (None, -3.5, 221.5)),
+        },
+    ),
+    Method(
+        "check.slip",
+        1,
+        checkbet.check_slip,
+        ("legs", "clock"),
+        checkbet.SLIP_OUTPUTS,
+        "A parlay of legs in different games: the product of the legs' fair probabilities "
+        "(6 places) and its price, the fewest books behind any leg's fair probability, the "
+        "oldest of the legs' times (a leg's archive capture time, else the instant it is "
+        "priced at), the offered price (the slip's total, or the product of the legs' "
+        "prices) and 100 x (1 - offered decimal x that probability), to the cent; "
+        "not priced when two legs may share a game or a leg is not priced, or when the legs "
+        "read are not the slip it states (another leg count, or a parlay with one leg).",
+        _check_slip_sample,
+    ),
+)
+
+for _method in (*_M, *_P, *_T, *_C, *_F01):
     register(_method)

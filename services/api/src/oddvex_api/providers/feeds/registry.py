@@ -1,4 +1,4 @@
-"""The six feed kinds and the one builder of a :class:`DataFeeds`. Private to the package.
+"""The seven feed kinds and the one builder of a :class:`DataFeeds`. Private to the package.
 
 Nothing outside ``providers/feeds/`` imports this module (a test fails if anything does).
 ``access.feeds_for`` calls :func:`_build_feeds` only once the ``data_feeds`` flag is on,
@@ -21,6 +21,7 @@ from .bundle import DataFeeds
 from .exchange import ExchangeProvider
 from .house_rules import HouseRulesProvider
 from .lineups import LineupNewsProvider
+from .slip_reader import SlipReaderProvider
 from .state_catalog import StateCatalogProvider
 from .venue_status import VenueLegalStatusProvider
 
@@ -85,6 +86,13 @@ FEED_KINDS: tuple[FeedKind, ...] = (
         unknown.UnknownVenueStatus,
         guard.GuardedVenueStatus,
     ),
+    FeedKind(
+        "slip_reader",
+        SlipReaderProvider,
+        fixture.FixtureSlipReader,
+        unknown.UnknownSlipReader,
+        guard.GuardedSlipReader,
+    ),
 )
 
 
@@ -102,7 +110,7 @@ def _build_feeds(settings: Settings, sports: SportsDataProvider) -> DataFeeds:
     The synthetic fixtures need the synthetic schedule: they answer about its fictional
     events, teams, players and books. The replay preview holds a real past season with
     real names and no in-play data, and no licensed source is connected for any of the
-    six feeds (OQ-02, OQ-40), so it gets the feeds that know nothing.
+    seven feeds (OQ-02, OQ-40, OQ-51), so it gets the feeds that know nothing.
     """
     if settings.data_provider != "synthetic" or not isinstance(sports, SyntheticProvider):
         return _unknown_feeds(sports)

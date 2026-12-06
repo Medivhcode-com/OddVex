@@ -89,6 +89,7 @@ TABLES = {
     "organization_keys",
     "entitlement_grants",
     "profile_settings",
+    "entitlement_uses",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -2289,6 +2290,7 @@ EXPECTED_OPERATIONS = {
     ("GET", "/v1/me/profile"): "get_profile_settings",
     ("PATCH", "/v1/me/profile"): "update_profile_settings",
     ("GET", "/v1/me/profile/options"): "get_profile_options",
+    ("POST", "/v1/check-my-bet"): "check_bet_slip",
 }
 
 

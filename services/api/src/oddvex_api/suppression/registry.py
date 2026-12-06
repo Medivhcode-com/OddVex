@@ -84,6 +84,11 @@ SURFACES: dict[str, Surface] = {
         "Market questions (odds, line movement, player trends) get a fixed paused reply "
         "with no data; every other reply as usual.",
     ),
+    "check_bet_slip": Surface(
+        "check_my_bet",
+        "409 `suppressed`, before the slip is read, parsed or counted. Logging a bet "
+        "through the tracker stays available.",
+    ),
 }
 
 _OWN_RECORDS = (

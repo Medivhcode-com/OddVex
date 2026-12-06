@@ -114,6 +114,9 @@ class Settings(BaseSettings):
     rate_limit_provenance_per_minute: int = Field(default=60, ge=1)
     provenance_builds_at_once: int = Field(default=4, ge=1)
     provenance_build_wait_seconds: float = Field(default=10.0, ge=0)
+    #: Check My Bet (F01): slip checks per minute from one address (off with
+    #: ``rate_limit_enabled``). It bounds the work a capped caller can have thrown away.
+    rate_limit_check_my_bet_per_minute: int = Field(default=20, ge=1)
 
     #: Minimum seconds between two lazy alert evaluations for one user (triggered by the
     #: notification read routes). 0 evaluates on every request.

@@ -24,6 +24,21 @@
   "seeded_sha256": "e0519bf3bf2e498366665302af57983f2b0376598fb8dfcd6267be6d884a2d22",
   "vectors_sha256": "d573a64c307d42a3f7a79caadc7183bc24d703584d71269df72040f97beccfd7"
  },
+ "check.leg@1": {
+  "retired": false,
+  "seeded_sha256": "d2016253ce0dfa5d9137be73a7c7f6bf4db44ca8875462048156b58e0c44e5d5",
+  "vectors_sha256": "3302e97d193f4831559e4aaa8ea2250ab2961f31081643923084fd450ceb4d82"
+ },
+ "check.slip@1": {
+  "retired": false,
+  "seeded_sha256": "73c5b7d65775a5b94fe8bcc55524121d21a6c4e5a1c718f7173cd2781f8e62a3",
+  "vectors_sha256": "c26a00c21f4a2a80a8c1f8156e4ab040c8ce420f07e36e0ba4d1949bba68fa6f"
+ },
+ "check.unpriced_leg@1": {
+  "retired": false,
+  "seeded_sha256": "6b1a7e3b3aabaf7b955a90a73cd1be1aabcad7813479842bc8758b03543293f3",
+  "vectors_sha256": "db769dfff0772a648c8a4ea7d7de2a0b3e407ecfa3b0ef24f1b06ae102c58789"
+ },
  "event.score@1": {
   "retired": false,
   "seeded_sha256": "6c375da4425b0c4d1d3ed82b3120eb70f9bcb79f8ffedaf2f685c805b5ba25e8",

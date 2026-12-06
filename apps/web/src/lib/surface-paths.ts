@@ -17,6 +17,7 @@ const SURFACE_PATHS: readonly RegExp[] = [
   /^\/v1\/alerts(\/(?!evaluate$)[^/]+)?$/,
   /^\/v1\/community\/(feed|picks(\/[^/]+)?)$/,
   /^\/v1\/assistant\/query$/,
+  /^\/v1\/check-my-bet$/,
 ];
 
 /** Whether `path` (with or without a query string) is an opportunity surface of the API. */

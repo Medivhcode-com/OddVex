@@ -79,6 +79,7 @@ function SignedIn({ userId }: { userId: string }) {
   const now = useNow();
   const { revision, changed } = useSession();
   const analyticsOn = useFlag('tracker_analytics');
+  const checkOn = useFlag('check_my_bet');
   const summary = useResource(`bet-summary:${userId}`, getBetSummary, revision.bets);
   const openBets = useResource(`bets-open:${userId}`, (signal) => getBets({ status: 'pending', limit: OPEN_LIMIT }, signal), revision.bets);
   const settledBets = useSettledBets(userId, revision.bets);
@@ -162,6 +163,7 @@ function SignedIn({ userId }: { userId: string }) {
             <View style={styles.block}>
               <PanelHeading title="Log a bet" description="OddVex records the bet. It does not place it." />
               <Button label="Log a bet" onPress={() => router.push('/log-bet')} />
+              {checkOn ? <Button label="Check a bet slip" variant="secondary" onPress={() => router.push('/check')} /> : null}
             </View>
           </Panel>
 

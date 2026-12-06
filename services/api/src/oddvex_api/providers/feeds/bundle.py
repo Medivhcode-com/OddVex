@@ -1,4 +1,4 @@
-"""The six feeds as one value. Only ``access.py`` hands one out."""
+"""The seven feeds as one value. Only ``access.py`` hands one out."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from .box_scores import BoxScoreProvider
 from .exchange import ExchangeProvider
 from .house_rules import HouseRulesProvider
 from .lineups import LineupNewsProvider
+from .slip_reader import SlipReaderProvider
 from .state_catalog import StateCatalogProvider
 from .venue_status import VenueLegalStatusProvider
 
@@ -23,3 +24,4 @@ class DataFeeds:
     state_catalog: StateCatalogProvider
     exchange: ExchangeProvider
     venue_status: VenueLegalStatusProvider
+    slip_reader: SlipReaderProvider
