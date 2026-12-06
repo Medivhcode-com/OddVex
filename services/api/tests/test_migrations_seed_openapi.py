@@ -90,6 +90,8 @@ TABLES = {
     "entitlement_grants",
     "profile_settings",
     "entitlement_uses",
+    "sync_source_records",
+    "sync_inbox_resolutions",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -2291,6 +2293,11 @@ EXPECTED_OPERATIONS = {
     ("PATCH", "/v1/me/profile"): "update_profile_settings",
     ("GET", "/v1/me/profile/options"): "get_profile_options",
     ("POST", "/v1/check-my-bet"): "check_bet_slip",
+    ("GET", "/v1/sync/inbox"): "get_sync_inbox",
+    ("POST", "/v1/sync/inbox/exceptions/{exception_id}/correct"): "correct_inbox_exception",
+    ("POST", "/v1/sync/inbox/exceptions/{exception_id}/dismiss"): "dismiss_inbox_exception",
+    ("GET", "/v1/sync/inbox/resolutions"): "list_inbox_resolutions",
+    ("POST", "/v1/sync/inbox/resolutions/{resolution_id}/revert"): "revert_inbox_resolution",
 }
 
 

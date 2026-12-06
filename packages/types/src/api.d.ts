@@ -1968,6 +1968,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sync/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which dates your sync accounts imported, and what needs a look
+         * @description Lists each sync account with the dates its imports brought in completely, and every open exception: dates not imported between two imported ranges (`gap`), a hand-entered bet that looks like an imported one (`duplicate`), and an imported bet the source graded differently from your OddVex record (`grading`). Each exception shows what the source and OddVex each recorded, as stored; nothing is calculated. Exceptions are worked out on every read and keep their id while nothing about them changes. `counts` ignores `kind`; `total` is what paging uses. `summary` says how many imported bets were compared for grading and why the others were not; show it when nothing is listed. One read per user at a time (429 with `Retry-After` while another runs).
+         */
+        get: operations["get_sync_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sync/inbox/exceptions/{exception_id}/correct": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct your OddVex record as the source recorded it
+         * @description The POST is the confirmation. A grading disagreement: your bet takes the source's result (and its amount, when it sent one), with the payout and profit worked out by the tracker's registered methods. A likely duplicate: the bet you entered by hand is removed and the imported one stays. Only your OddVex record changes; nothing is sent to a sportsbook. Audited, and undone by `POST /v1/sync/inbox/resolutions/{id}/revert`. Counts towards the per-user write limit.
+         */
+        post: operations["correct_inbox_exception"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sync/inbox/exceptions/{exception_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep your record as it is and hide this item
+         * @description Nothing about your bets changes. A dismissed grading disagreement comes back if either side changes. Audited and can be undone. Counts towards the per-user write limit.
+         */
+        post: operations["dismiss_inbox_exception"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sync/inbox/resolutions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your inbox history, newest first */
+        get: operations["list_inbox_resolutions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/sync/inbox/resolutions/{resolution_id}/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Undo a correction or a dismissal
+         * @description Puts back exactly what the correction changed, or shows a dismissed item again. Refused with 409 `record_changed` when the bet has changed since the correction (edit it by hand instead), `already_reverted`, or `bet_limit_reached` when a removed bet cannot come back because the account is full. Counts towards the per-user write limit.
+         */
+        post: operations["revert_inbox_resolution"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sync/providers": {
         parameters: {
             query?: never;
@@ -2130,8 +2227,18 @@ export interface components {
             stake_reminder?: components["schemas"]["StakeReminderOut"] | null;
             /** Sync Connections */
             sync_connections: components["schemas"]["SyncConnectionOut"][];
+            /**
+             * Sync Inbox Resolutions
+             * @description Sync inbox (F02): every correction and dismissal you confirmed, oldest first, with what undoing it needs. Null when there is none. Added later; optional for older clients.
+             */
+            sync_inbox_resolutions?: components["schemas"]["ExportInboxResolutionOut"][] | null;
             /** Sync Runs */
             sync_runs: components["schemas"]["SyncRunOut"][];
+            /**
+             * Sync Source Records
+             * @description Sync inbox (F02): what the sync source last sent for each imported bet. Null when there is none. Added later; optional for older clients.
+             */
+            sync_source_records?: components["schemas"]["ExportSourceRecordOut"][] | null;
             user: components["schemas"]["UserOut"];
             /** Watchlist */
             watchlist: components["schemas"]["WatchlistItemOut"][];
@@ -3980,6 +4087,21 @@ export interface components {
             /** Length */
             length: number;
         };
+        /** DateRangeOut */
+        DateRangeOut: {
+            /**
+             * From Date
+             * Format: date
+             * @description First date, inclusive (UTC).
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             * @description Last date, inclusive (UTC).
+             */
+            to_date: string;
+        };
         /** DeleteUserRequest */
         DeleteUserRequest: {
             /**
@@ -4329,6 +4451,92 @@ export interface components {
              * Format: date-time
              */
             starts_at: string;
+        };
+        /**
+         * ExportInboxResolutionOut
+         * @description Account export: one inbox correction or dismissal, with what undoing it needs
+         *     (``restore``: for a removed duplicate, the whole bet).
+         */
+        ExportInboxResolutionOut: {
+            /** Action */
+            action: string;
+            /** Bet Id */
+            bet_id?: string | null;
+            /** Change */
+            change?: {
+                [key: string]: unknown;
+            } | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Exception Id */
+            exception_id: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Other Bet Id */
+            other_bet_id?: string | null;
+            /** Restore */
+            restore?: {
+                [key: string]: unknown;
+            } | null;
+            /** Reverted At */
+            reverted_at?: string | null;
+            /** Shown */
+            shown: {
+                [key: string]: unknown;
+            };
+        };
+        /**
+         * ExportSourceRecordOut
+         * @description Account export: what the sync source last sent for one imported bet, as stored.
+         */
+        ExportSourceRecordOut: {
+            /** Bet Id */
+            bet_id: string;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** External Bet Id */
+            external_bet_id: string;
+            /** First Selection */
+            first_selection: string;
+            /** Leg Results */
+            leg_results: (string | null)[];
+            /**
+             * Payout
+             * @description As stored, or null.
+             */
+            payout?: string | null;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Result */
+            result?: string | null;
+            /** Run Id */
+            run_id?: string | null;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            /** Settled At */
+            settled_at?: string | null;
+            /** Sportsbook */
+            sportsbook: string;
+            /**
+             * Stake
+             * @description As stored, in dollars with two places.
+             */
+            stake: string;
+            /** Status */
+            status: string;
         };
         /** ExportUserRequest */
         ExportUserRequest: {
@@ -4783,6 +4991,292 @@ export interface components {
              * @default true
              */
             sync_finished: boolean;
+        };
+        /** InboxAccountOut */
+        InboxAccountOut: {
+            /** Bet Count */
+            bet_count: number;
+            /**
+             * Compared Bets
+             * @description How many of this account's imported bets the source has settled, by its stored copy of what the source sent: only those have their grading compared. A bet the source still shows as open, or with no stored copy (imported while the inbox was off), is not compared.
+             */
+            compared_bets: number;
+            /**
+             * Comparison Note
+             * @description Plain sentences about this account's imported bets: how many were compared with what the source sent, and why the others were not. Show it as it is.
+             */
+            comparison_note: string;
+            /** Connection Id */
+            connection_id: string;
+            /**
+             * Coverage
+             * @description The dates imported completely, newest first (at most 50).
+             */
+            coverage: components["schemas"]["DateRangeOut"][];
+            /**
+             * Coverage Note
+             * @description One plain sentence about the dates imported.
+             */
+            coverage_note: string;
+            /**
+             * Coverage State
+             * @description checked: every import recorded the dates it brought in completely. partial: at least one did not, so no gap up to `unchecked_until` can be shown. none: no import recorded its dates, so gaps cannot be checked.
+             * @enum {string}
+             */
+            coverage_state: "checked" | "partial" | "none";
+            /**
+             * Coverage Total
+             * @description How many date ranges there are in all.
+             */
+            coverage_total: number;
+            /** Imports Failed */
+            imports_failed: number;
+            /** Imports Succeeded */
+            imports_succeeded: number;
+            /** Is Mock */
+            is_mock: boolean;
+            /** Label */
+            label: string;
+            last_run?: components["schemas"]["SyncRunOut"] | null;
+            /** Last Synced At */
+            last_synced_at?: string | null;
+            /** Provider Name */
+            provider_name: string;
+            /**
+             * Source Open Bets
+             * @description How many of this account's imported bets the source still showed as open at the last import, so are not compared yet.
+             */
+            source_open_bets: number;
+            /**
+             * Unchecked Until
+             * @description partial: gaps up to this date cannot be checked.
+             */
+            unchecked_until?: string | null;
+        };
+        /**
+         * InboxBetOut
+         * @description One bet as one side recorded it: stored values only, nothing calculated.
+         */
+        InboxBetOut: {
+            /**
+             * Bet Id
+             * @description The OddVex bet. Null on the source side.
+             */
+            bet_id: string | null;
+            /** External Bet Id */
+            external_bet_id?: string | null;
+            /** First Selection */
+            first_selection: string;
+            /** Leg Count */
+            leg_count: number;
+            /**
+             * Origin
+             * @description manual: entered by hand in OddVex. sync: imported into OddVex. source: what the sync source last sent for this bet.
+             * @enum {string}
+             */
+            origin: "manual" | "sync" | "source";
+            /** Payout */
+            payout?: number | null;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /**
+             * Profit
+             * @description OddVex side only, as stored.
+             */
+            profit?: number | null;
+            /** Result */
+            result?: string | null;
+            /** Settled At */
+            settled_at?: string | null;
+            /**
+             * Settled By
+             * @description OddVex side only: user, auto, or null for an import.
+             */
+            settled_by?: string | null;
+            /** Sportsbook */
+            sportsbook: string;
+            /** Stake */
+            stake: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "settled";
+        };
+        /** InboxChangeOut */
+        InboxChangeOut: {
+            /** @description Null when the bet was removed. */
+            after: components["schemas"]["InboxBetOut"] | null;
+            before: components["schemas"]["InboxBetOut"];
+        };
+        /** InboxCountsOut */
+        InboxCountsOut: {
+            /** Duplicate */
+            duplicate: number;
+            /** Gap */
+            gap: number;
+            /** Grading */
+            grading: number;
+        };
+        /** InboxExceptionOut */
+        InboxExceptionOut: {
+            /** Actions */
+            actions: ("correct" | "dismiss")[];
+            /**
+             * Connection Id
+             * @description The sync account; null once it has been disconnected.
+             */
+            connection_id?: string | null;
+            /** Connection Label */
+            connection_label: string;
+            /**
+             * Correction Text
+             * @description What a correction does, or null when only dismiss is offered.
+             */
+            correction_text?: string | null;
+            /** @description Gap: the dates not imported. */
+            dates?: components["schemas"]["DateRangeOut"] | null;
+            /** Dismiss Text */
+            dismiss_text: string;
+            /**
+             * Id
+             * @description Deterministic: the same exception keeps the same id.
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "gap" | "duplicate" | "grading";
+            oddvex: components["schemas"]["InboxSideOut"];
+            source: components["schemas"]["InboxSideOut"];
+            /** Title */
+            title: string;
+        };
+        /** InboxOut */
+        InboxOut: {
+            /** Accounts */
+            accounts: components["schemas"]["InboxAccountOut"][];
+            /**
+             * Awaiting Bets
+             * @description Imported bets of a connected account with no stored copy of what the source sent (imported while the inbox was off): compared if an import from their account brings them in again.
+             */
+            awaiting_bets: number;
+            /**
+             * Compared Bets
+             * @description Of those, how many the source has settled, by the stored copy of what it sent: only those have their grading compared.
+             */
+            compared_bets: number;
+            /** @description Open exceptions by kind, whatever `kind` asks. */
+            counts: components["schemas"]["InboxCountsOut"];
+            /** Exceptions */
+            exceptions: components["schemas"]["InboxExceptionOut"][];
+            /**
+             * Imported Bets
+             * @description Your imported bets, from every account.
+             */
+            imported_bets: number;
+            /**
+             * Kept Bets
+             * @description Imported bets kept when their account was disconnected, and not compared: no import can bring what the source sent for them.
+             */
+            kept_bets: number;
+            /**
+             * Kept Compared Bets
+             * @description Of `compared_bets`, those kept when their account was disconnected: compared with the last copy the source sent, which no import can update.
+             */
+            kept_compared_bets: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /**
+             * Source Open Bets
+             * @description Imported bets the source still showed as open at the last import from their account: not compared yet; an import that brings the source's result compares them.
+             */
+            source_open_bets: number;
+            /**
+             * Summary
+             * @description Plain sentences about how many imported bets were compared for grading and why the others were not. Show it when `exceptions` is empty: it never says more than was compared, and promises a later comparison only where an import can bring one.
+             */
+            summary: string;
+            /**
+             * Total
+             * @description Open exceptions matching `kind`.
+             */
+            total: number;
+        };
+        /** InboxResolutionOut */
+        InboxResolutionOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "correct" | "dismiss";
+            /** Bet Id */
+            bet_id?: string | null;
+            /** Can Revert */
+            can_revert: boolean;
+            /** @description For a correction: your record before and after. */
+            change?: components["schemas"]["InboxChangeOut"] | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Exception Id */
+            exception_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "gap" | "duplicate" | "grading";
+            /** Other Bet Id */
+            other_bet_id?: string | null;
+            /** Reverted At */
+            reverted_at?: string | null;
+            /** @description The exception as you saw it when you acted. */
+            shown: components["schemas"]["InboxShownOut"];
+        };
+        /** InboxResolutionPageOut */
+        InboxResolutionPageOut: {
+            /** Items */
+            items: components["schemas"]["InboxResolutionOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** InboxShownOut */
+        InboxShownOut: {
+            oddvex: components["schemas"]["InboxSideOut"];
+            source: components["schemas"]["InboxSideOut"];
+            /** Title */
+            title: string;
+        };
+        /** InboxSideOut */
+        InboxSideOut: {
+            /**
+             * As Of
+             * @description Source side: when the source last sent this bet (the comparison is against the source as of this time).
+             */
+            as_of?: string | null;
+            /** Bets */
+            bets: components["schemas"]["InboxBetOut"][];
+            /**
+             * Summary
+             * @description One plain sentence about what this side recorded.
+             */
+            summary: string;
         };
         /** LeaderboardOut */
         LeaderboardOut: {
@@ -6643,6 +7137,16 @@ export interface components {
             attempts: number;
             /** Connection Id */
             connection_id: string;
+            /**
+             * Covered From
+             * @description Sync inbox (F02): the first UTC date for which this import brought in every bet the account had. Recorded only while the inbox is on, for a run that left no bet out and whose provider said; null otherwise.
+             */
+            covered_from?: string | null;
+            /**
+             * Covered To
+             * @description Sync inbox (F02): the last such date, inclusive.
+             */
+            covered_to?: string | null;
             /**
              * Duplicate Count
              * @description Bets skipped because they were already imported.
@@ -12845,6 +13349,317 @@ export interface operations {
             };
             /** @description The provider failed; the run is recorded */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_sync_inbox: {
+        parameters: {
+            query?: {
+                kind?: ("gap" | "duplicate" | "grading") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    correct_inbox_exception: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxResolutionOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `exception_changed` (it changed or was handled: reload), `cannot_correct` (the message says why), `inbox_history_full` or `inbox_restore_full` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dismiss_inbox_exception: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exception_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxResolutionOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `exception_changed` (it changed or was handled: reload), `cannot_correct` (the message says why), `inbox_history_full` or `inbox_restore_full` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_inbox_resolutions: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxResolutionPageOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revert_inbox_resolution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resolution_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxResolutionOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Cannot be undone; the message says why */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -34,6 +34,9 @@ class ImportResult:
     over_limit: int = 0
     #: Left out because the provider sent a value a column cannot hold.
     rejected: int = 0
+    #: What the provider returned, for a succeeded run (the sync inbox, F02, reads it
+    #: while its flag is on); ``None`` for a failed one.
+    fetch: FetchResult | None = None
 
 
 def run_out(run: SyncImportRun) -> SyncRunOut:
@@ -49,6 +52,8 @@ def run_out(run: SyncImportRun) -> SyncRunOut:
         error_message=run.error_message,
         started_at=run.started_at,
         finished_at=run.finished_at,
+        covered_from=run.covered_from,
+        covered_to=run.covered_to,
     )
 
 
@@ -289,4 +294,4 @@ def run_import(
     run.imported_count = imported
     run.duplicate_count = duplicates
     run.error_message = _left_out_message(over_limit, rejected, max_bets)
-    return ImportResult(run, over_limit=over_limit, rejected=rejected)
+    return ImportResult(run, over_limit=over_limit, rejected=rejected, fetch=result)

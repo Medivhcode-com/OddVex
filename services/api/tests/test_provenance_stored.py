@@ -35,6 +35,20 @@ _WRITERS = {
     ("bets/service.py", "_apply_price"),
     ("bets/service.py", "settle"),
     ("sync/service.py", "_to_bet"),
+    # F02 sync inbox: a confirmed correction writes the outputs of the registered
+    # ``tracker.imported_settlement`` with its record in one assignment (otherwise it goes
+    # through ``settle`` above); its undo puts the stored values and their record back
+    # verbatim in one assignment; ``capture.record`` writes ``sync_source_records.payout``,
+    # the source's amount as sent, which is not a bet column and no OddVex calculation.
+    ("inbox/corrections.py", "_correct_grading"),
+    ("inbox/corrections.py", "_revert_grading"),
+    ("inbox/capture.py", "record"),
+    # F02: undoing a duplicate removal inserts the removed bet again with ``Bet(**values)``,
+    # every column as it was stored (payout, profit and both records together, verbatim).
+    # A ``**`` keyword has no name, so the walk below counts any ``Bet(**...)``, and any
+    # ``.values(**...)`` on a statement that names ``Bet``, as a writer: no unnamed write
+    # to a bet can be missed.
+    ("inbox/corrections.py", "_revert_duplicate"),
 }
 _NAMES = {"odds_decimal", "payout", "profit", "price_record", "settle_record"}
 
@@ -42,7 +56,9 @@ _NAMES = {"odds_decimal", "payout", "profit", "price_record", "settle_record"}
 # ----------------------------------------------------------- one writer each
 def test_stored_numbers_have_one_writer() -> None:
     """Every assignment in ``src/`` to a bet's price, payout, profit or record (attribute
-    assignments, ``setattr``, ``Bet(...)`` keywords, ``update(...).values(...)``) is inside
+    assignments, ``setattr``, ``Bet(...)`` keywords, ``update(...).values(...)``, and any
+    ``**`` unpacking into a ``Bet(...)`` or a statement on ``Bet``, whose names cannot be
+    read) is inside
     one of the three writers, which set the record in the same assignment."""
     found: set[tuple[str, str | None]] = set()
     for path in SRC.rglob("*.py"):
@@ -72,11 +88,14 @@ def test_stored_numbers_have_one_writer() -> None:
             if isinstance(node, ast.Call):
                 name = ast.unparse(node.func)
                 keywords = {k.arg for k in node.keywords} & _NAMES
+                unpacked = any(k.arg is None for k in node.keywords) and (
+                    name == "Bet" or "Bet" in name.replace("BetLeg", "")
+                )
                 if name == "setattr" and any(
                     isinstance(a, ast.Constant) and a.value in _NAMES for a in node.args
                 ):
                     found.add((relative, function(node)))
-                if (name == "Bet" or name.endswith(".values")) and keywords:
+                if (name == "Bet" or name.endswith(".values")) and (keywords or unpacked):
                     found.add((relative, function(node)))
     assert found == _WRITERS
 

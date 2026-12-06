@@ -149,6 +149,13 @@ describe("privacy page, export and deletion", () => {
     expect(words).not.toMatch(/stored account messages immediately/);
   });
 
+  it("says what the sync inbox keeps, including copies of imported bets after they are deleted (F02)", () => {
+    expect(words).toContain("Sync inbox: when it is switched on, a copy of what a sync connection last sent for each bet it imports");
+    expect(words).toContain("including the copies of imported bets held in that history after you disconnect an account and delete its bets.");
+    expect(words).toContain("your sync inbox records and history");
+    expect(words).toContain("sync inbox records and history, stored account messages");
+  });
+
   it("covers a person who cannot sign in", () => {
     expect(words).toContain("If you cannot sign in, for example because the account is suspended or you no longer have the password, write to the address on the contact page.");
     expect(words).toContain("Staff can produce the same data file for you, or delete the account, on request.");

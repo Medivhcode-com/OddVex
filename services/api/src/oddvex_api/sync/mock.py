@@ -6,7 +6,7 @@ connection was made. Failures can be simulated to exercise the retry path.
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -247,7 +247,14 @@ class MockSyncProvider:
         imports = int(state.get("imports", 0))
         visible = _HISTORY if imports > 0 else _HISTORY[:FIRST_PAGE]
         bets = tuple(self._bet(index, row, anchor) for index, row in enumerate(visible, start=1))
-        return FetchResult(bets=bets, state={**state, "imports": imports + 1})
+        # The mock returns the account's whole history up to the anchor, so it is complete
+        # for every day from its first bet to its last (UTC).
+        placed = [bet.placed_at.astimezone(UTC).date() for bet in bets]
+        return FetchResult(
+            bets=bets,
+            state={**state, "imports": imports + 1},
+            coverage=(min(placed), max(placed)) if placed else None,
+        )
 
     @staticmethod
     def _bet(index: int, row: tuple[Any, ...], anchor: datetime) -> ExternalBet:

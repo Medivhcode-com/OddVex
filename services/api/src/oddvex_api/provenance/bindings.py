@@ -61,8 +61,16 @@ _STAKE = (
     "Its total is an SQL sum that also decides the reminder notification on bet writes and "
     "sync; moving it would change default reads while the flag is off.",
 )
-_SYNC = ("F02", "Import run tallies and connection settings: counts of rows, no calculation.")
+_SYNC = ("none", "Import run tallies and connection settings: counts of rows, no calculation.")
 _ADMIN = ("none", "Administrative counts and identifiers: tallies of rows, no calculation.")
+_INBOX = (
+    "none",
+    "Sync inbox (F02): the user's stored bet figures and the sync source's recorded figures "
+    "side by side, as stored (stake, payout, profit; no price or probability), and counts of "
+    "rows; no calculation. Corrections write payout and profit only through the registered "
+    "tracker methods with their record; each OddVex bet links to get_bet, which carries "
+    "provenance.",
+)
 _PROFILE = (
     "P0.4",
     "Profile settings: the unit size the user entered and the document's version counter, "
@@ -149,6 +157,11 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
         "Archive read behind snapshot_archive, shown by no screen; the Leak Report adds its "
         "carrier ('every figure reproduces from snapshots').",
     ),
+    "get_sync_inbox": _INBOX,
+    "correct_inbox_exception": _INBOX,
+    "dismiss_inbox_exception": _INBOX,
+    "list_inbox_resolutions": _INBOX,
+    "revert_inbox_resolution": _INBOX,
 }
 
 BOUND_KINDS = frozenset({"derived", "quoted", "entered", "setting"})

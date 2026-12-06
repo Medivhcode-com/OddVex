@@ -11,6 +11,7 @@ for events, prop offers and lineup or news status.
 
 from __future__ import annotations
 
+import json
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -31,7 +32,9 @@ from sqlalchemy import (
     event,
     false,
 )
+from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.types import TypeDecorator
 
 from ..textnorm import fold, user_search_key
 from .base import Base, UTCDateTime, new_id, utcnow
@@ -241,8 +244,99 @@ class SyncImportRun(Base):
     error_message: Mapped[str | None] = mapped_column(Text)
     started_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: Sync inbox (F02): the first and last UTC date (inclusive) for which this import
+    #: brought in every bet the source had. Written only while ``sync_inbox`` is on, for a
+    #: succeeded run that left no bet out and whose provider reported its dates; NULL
+    #: otherwise, and for every run made before F02 (``inbox/capture.py``).
+    covered_from: Mapped[date | None] = mapped_column(Date)
+    covered_to: Mapped[date | None] = mapped_column(Date)
 
     connection: Mapped[SyncConnection] = relationship(back_populates="runs")
+
+
+class SyncSourceRecord(Base):
+    """Sync inbox (F02): what the sync source last said about one imported bet.
+
+    One row per imported bet, written by ``inbox/capture.py`` during an import while the
+    ``sync_inbox`` flag is on. It is the "source" side of an inbox exception; nothing here
+    is ever copied onto the bet except through a correction the user confirms.
+    """
+
+    __tablename__ = "sync_source_records"
+
+    bet_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("bets.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    #: Informational, not a foreign key: the row stays when a disconnect keeps the bets.
+    connection_id: Mapped[str | None] = mapped_column(String(32))
+    external_bet_id: Mapped[str] = mapped_column(String(120))
+    sportsbook: Mapped[str] = mapped_column(String(80))
+    placed_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    first_selection: Mapped[str] = mapped_column(String(200))
+    #: "pending" or "settled".
+    status: Mapped[str] = mapped_column(String(16))
+    result: Mapped[str | None] = mapped_column(String(16))
+    stake: Mapped[Decimal] = mapped_column(MONEY)
+    payout: Mapped[Decimal | None] = mapped_column(MONEY)
+    settled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    #: One entry per source leg (1 to 20): a leg result or null.
+    leg_results: Mapped[list[str | None]] = mapped_column(JSON)
+    run_id: Mapped[str | None] = mapped_column(String(32))
+    seen_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class CompactJSON(TypeDecorator[Any]):
+    """Sync inbox (F02): JSON kept as compact UTF-8 text.
+
+    The ``JSON`` type is written with ``json.dumps``' defaults (``make_engine`` sets no
+    serializer), which escapes every character outside ASCII: a 4-byte character takes 12
+    bytes. A copy of a bet holds user text (selections, labels, notes), so the inbox's
+    copies are stored as text with ``ensure_ascii=False`` and no spaces, as ``restore``
+    is. Nothing else changes: the column reads back as the same Python value.
+    """
+
+    impl = Text
+    cache_ok = True
+
+    def process_bind_param(self, value: Any, dialect: Dialect) -> str | None:
+        if value is None:
+            return None
+        return json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+
+    def process_result_value(self, value: Any, dialect: Dialect) -> Any:
+        return json.loads(value) if value is not None else None
+
+
+class SyncInboxResolution(Base):
+    """Sync inbox (F02): one confirmed correction or dismissal, and what undoing it needs."""
+
+    __tablename__ = "sync_inbox_resolutions"
+    __table_args__ = (
+        Index("ix_sync_inbox_resolutions_user_created", "user_id", "created_at"),
+        Index("ix_sync_inbox_resolutions_user_exception", "user_id", "exception_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(String(32), ForeignKey("users.id", ondelete="CASCADE"))
+    exception_id: Mapped[str] = mapped_column(String(48))
+    #: gap | duplicate | grading
+    kind: Mapped[str] = mapped_column(String(16))
+    #: correct | dismiss
+    action: Mapped[str] = mapped_column(String(16))
+    bet_id: Mapped[str | None] = mapped_column(String(32))
+    other_bet_id: Mapped[str | None] = mapped_column(String(32))
+    connection_id: Mapped[str | None] = mapped_column(String(32))
+    #: The exception as the user saw it: title, both sides and their sentences.
+    shown: Mapped[dict[str, Any]] = mapped_column(CompactJSON)
+    #: For a correction: ``{"before": bet, "after": bet or null}`` (display only).
+    change: Mapped[dict[str, Any] | None] = mapped_column(CompactJSON)
+    #: Compact JSON: exactly what an undo needs. NULL for a dismissal and once undone.
+    restore: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    reverted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 
 class WatchlistItem(Base):

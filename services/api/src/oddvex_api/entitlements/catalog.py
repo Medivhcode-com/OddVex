@@ -86,4 +86,5 @@ CATALOG: dict[str, Feature] = {
     "check_my_bet.checks_per_day": Feature(
         free=Entitlement(True, 5), premium=Entitlement(True), pro=Entitlement(True)
     ),
+    "sync_inbox": _same_for_everyone(Entitlement(True)),
 }

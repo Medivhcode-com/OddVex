@@ -65,6 +65,9 @@ import type {
   StakeReminder,
   SyncConnection,
   SyncDelete,
+  SyncInbox,
+  SyncInboxResolution,
+  SyncInboxResolutionPage,
   SyncProvider,
   SyncRun,
   User,
@@ -478,6 +481,29 @@ export function deleteSyncConnection(connectionId: string): Promise<SyncDelete> 
     auth: 'required',
     query: { delete_data: true },
   });
+}
+
+// Sync and settlement inbox (F02), behind the `sync_inbox` flag. The POST is the confirmation; only the user's
+// OddVex record changes.
+
+export function getSyncInbox(signal?: AbortSignal): Promise<SyncInbox> {
+  return apiRequest<SyncInbox>('/v1/sync/inbox', { auth: 'required', signal, query: { limit: 200 } });
+}
+
+export function correctInboxException(exceptionId: string): Promise<SyncInboxResolution> {
+  return apiRequest<SyncInboxResolution>(`/v1/sync/inbox/exceptions/${id(exceptionId)}/correct`, { method: 'POST', auth: 'required' });
+}
+
+export function dismissInboxException(exceptionId: string): Promise<SyncInboxResolution> {
+  return apiRequest<SyncInboxResolution>(`/v1/sync/inbox/exceptions/${id(exceptionId)}/dismiss`, { method: 'POST', auth: 'required' });
+}
+
+export function getInboxResolutions(signal?: AbortSignal): Promise<SyncInboxResolutionPage> {
+  return apiRequest<SyncInboxResolutionPage>('/v1/sync/inbox/resolutions', { auth: 'required', signal, query: { limit: 50 } });
+}
+
+export function revertInboxResolution(resolutionId: string): Promise<SyncInboxResolution> {
+  return apiRequest<SyncInboxResolution>(`/v1/sync/inbox/resolutions/${id(resolutionId)}/revert`, { method: 'POST', auth: 'required' });
 }
 
 // Alerts and notifications. In-app only: there is no push, and no background worker. The API evaluates the

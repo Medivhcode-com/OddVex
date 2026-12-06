@@ -15,7 +15,8 @@ export type FlagKey =
   | 'community_leaderboard'
   | 'profile_settings'
   | 'check_my_bet'
-  | 'snapshot_archive';
+  | 'snapshot_archive'
+  | 'sync_inbox';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

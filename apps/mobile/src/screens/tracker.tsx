@@ -9,6 +9,7 @@ import { HelpLine } from '@/components/help-link';
 import { StakeReminderNotice } from '@/components/notification-settings';
 import { Screen } from '@/components/screen';
 import { Button, EmptyState, ErrorState, Notice, Panel, PanelHeading, SkeletonCards, Stat, StatGrid } from '@/components/states';
+import { SyncInboxEntry } from '@/components/sync-inbox-entry';
 import { SyncPanel } from '@/components/sync-panel';
 import { Txt } from '@/components/text';
 import { useNow } from '@/hooks/use-now';
@@ -80,6 +81,7 @@ function SignedIn({ userId }: { userId: string }) {
   const { revision, changed } = useSession();
   const analyticsOn = useFlag('tracker_analytics');
   const checkOn = useFlag('check_my_bet');
+  const inboxOn = useFlag('sync_inbox');
   const summary = useResource(`bet-summary:${userId}`, getBetSummary, revision.bets);
   const openBets = useResource(`bets-open:${userId}`, (signal) => getBets({ status: 'pending', limit: OPEN_LIMIT }, signal), revision.bets);
   const settledBets = useSettledBets(userId, revision.bets);
@@ -158,6 +160,8 @@ function SignedIn({ userId }: { userId: string }) {
               </View>
             </Panel>
           ) : null}
+
+          {inboxOn ? <SyncInboxEntry userId={userId} /> : null}
 
           <Panel>
             <View style={styles.block}>

@@ -30,6 +30,8 @@ describe('appRoute', () => {
     expect(appRoute('/app/props/pl_1')).toEqual({ pathname: '/player/[id]', params: { id: 'pl_1' } });
     expect(appRoute('/app/alerts')).toEqual({ pathname: '/notifications', params: { tab: 'alerts' } });
     expect(appRoute('/app/tracker')).toBe('/tracker');
+    expect(appRoute('/app/tracker/inbox')).toBe('/inbox');
+    expect(appRoute('/app/tracker/analytics')).toBe('/tracker');
     expect(appRoute('/pricing')).toBeNull();
     expect(appRoute('/app/admin')).toBeNull();
   });

@@ -343,6 +343,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # Check My Bet (F01) is behind ``check_my_bet`` (off) in the same way;
         # ``test_check_my_bet_api.py`` repeats it with the flag on.
         "/v1/check-my-bet",
+        # The sync inbox (F02) is behind ``sync_inbox`` (off) in the same way;
+        # ``test_sync_inbox.py`` repeats its routes with the flag on.
+        "/v1/sync/inbox",
     )
     checked = 0
     for path, item in schema["paths"].items():

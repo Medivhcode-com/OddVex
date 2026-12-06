@@ -86,7 +86,11 @@ def test_export_contains_everything_of_mine_and_nothing_else(client: TestClient,
         "profile_settings",
         # Added with Check My Bet (F01): counts of capped uses; empty unless one was taken.
         "entitlement_uses",
+        # Added with the sync inbox (F02); null for a user with no inbox rows.
+        "sync_inbox_resolutions",
+        "sync_source_records",
     }
+    assert body["sync_inbox_resolutions"] is None and body["sync_source_records"] is None
     assert body["format_version"] == 1
     assert body["user"] == ada["user"]
     assert set(body["user"]) == {
