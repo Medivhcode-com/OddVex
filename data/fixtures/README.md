@@ -18,4 +18,9 @@ payloads into OddVex's canonical models.
 | `invalid_payloads.sample.json` | Payloads the adapter must reject |
 | `sync_inbox/scenarios.json` | Sync inbox (F02): import pages, hand actions and the exceptions each scenario must raise (`services/api/tests/test_sync_inbox.py`) |
 
+The Leak Report (F03) needs no file here: its synthetic world (fictional games, books, hand-written quotes
+captured into the archive, and twelve bets of a fixture account) is built in code in
+`services/api/tests/leak_support.py`, and every expected figure in `services/api/tests/test_leak_report.py` is
+worked by hand from it.
+
 Do not put real provider responses, credentials or personal data here.

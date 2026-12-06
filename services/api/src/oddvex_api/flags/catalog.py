@@ -126,6 +126,14 @@ _SPECS = (
         "duplicates and grading disagreements, with corrections to your OddVex record that "
         "you confirm and can undo. While off, imports record nothing extra.",
     ),
+    FlagSpec(
+        "leak_report",
+        False,
+        "Leak Report: a weekly report of what the user's own bets cost beyond the vig, "
+        "from the snapshot archive: dollars paid above the best price at their books when "
+        "placed, results by bet type and CLV against the best close, each with its sample "
+        "and interval. Needs snapshot_archive. While off, both report routes answer 404.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

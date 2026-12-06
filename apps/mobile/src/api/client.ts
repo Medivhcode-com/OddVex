@@ -65,6 +65,8 @@ import type {
   StakeReminder,
   SyncConnection,
   SyncDelete,
+  LeakBreakdown,
+  LeakWeek,
   SyncInbox,
   SyncInboxResolution,
   SyncInboxResolutionPage,
@@ -481,6 +483,17 @@ export function deleteSyncConnection(connectionId: string): Promise<SyncDelete> 
     auth: 'required',
     query: { delete_data: true },
   });
+}
+
+// Leak Report (F03), behind the `leak_report` and `snapshot_archive` flags. The API computes every figure and decides
+// the week navigation; the screen only follows `previous_week` and `next_week`.
+
+export function getLeakReport(week?: string | null, signal?: AbortSignal): Promise<LeakWeek> {
+  return apiRequest<LeakWeek>('/v1/leak-report', { auth: 'required', signal, query: week ? { week } : undefined });
+}
+
+export function getLeakBreakdown(week?: string | null, signal?: AbortSignal): Promise<LeakBreakdown> {
+  return apiRequest<LeakBreakdown>('/v1/leak-report/breakdown', { auth: 'required', signal, query: week ? { week } : undefined });
 }
 
 // Sync and settlement inbox (F02), behind the `sync_inbox` flag. The POST is the confirmation; only the user's

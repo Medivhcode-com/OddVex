@@ -17,7 +17,8 @@ from typing import Any
 from pydantic import BaseModel
 
 #: The operations whose numbers carry provenance (``provenance=true``): the 21 of P0.2
-#: and those the feature items add (F01: ``check_bet_slip``).
+#: and those the feature items add (F01: ``check_bet_slip``; F03: ``get_leak_report``,
+#: ``get_leak_report_breakdown`` and P0.1's ``get_bet_placement_prices``).
 SCOPE_OPERATIONS: frozenset[str] = frozenset(
     {
         "list_events",
@@ -42,6 +43,10 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
         "quant_parlay",
         "quant_clv",
         "check_bet_slip",
+        # F03: the placement-prices carrier P0.2 handed on, and the Leak Report.
+        "get_bet_placement_prices",
+        "get_leak_report",
+        "get_leak_report_breakdown",
     }
 )
 
@@ -151,11 +156,6 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
         "F34",
         "Archive read behind snapshot_archive; built by the same Board methods, so it only "
         "needs a carrier and the parameter.",
-    ),
-    "get_bet_placement_prices": (
-        "F03",
-        "Archive read behind snapshot_archive, shown by no screen; the Leak Report adds its "
-        "carrier ('every figure reproduces from snapshots').",
     ),
     "get_sync_inbox": _INBOX,
     "correct_inbox_exception": _INBOX,

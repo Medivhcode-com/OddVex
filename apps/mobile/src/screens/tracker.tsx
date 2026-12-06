@@ -9,6 +9,7 @@ import { HelpLine } from '@/components/help-link';
 import { StakeReminderNotice } from '@/components/notification-settings';
 import { Screen } from '@/components/screen';
 import { Button, EmptyState, ErrorState, Notice, Panel, PanelHeading, SkeletonCards, Stat, StatGrid } from '@/components/states';
+import { LeakReportEntry } from '@/components/leak-report-entry';
 import { SyncInboxEntry } from '@/components/sync-inbox-entry';
 import { SyncPanel } from '@/components/sync-panel';
 import { Txt } from '@/components/text';
@@ -82,6 +83,9 @@ function SignedIn({ userId }: { userId: string }) {
   const analyticsOn = useFlag('tracker_analytics');
   const checkOn = useFlag('check_my_bet');
   const inboxOn = useFlag('sync_inbox');
+  const leakFlag = useFlag('leak_report');
+  const archiveFlag = useFlag('snapshot_archive');
+  const leakOn = leakFlag && archiveFlag;
   const summary = useResource(`bet-summary:${userId}`, getBetSummary, revision.bets);
   const openBets = useResource(`bets-open:${userId}`, (signal) => getBets({ status: 'pending', limit: OPEN_LIMIT }, signal), revision.bets);
   const settledBets = useSettledBets(userId, revision.bets);
@@ -162,6 +166,7 @@ function SignedIn({ userId }: { userId: string }) {
           ) : null}
 
           {inboxOn ? <SyncInboxEntry userId={userId} /> : null}
+          {leakOn ? <LeakReportEntry userId={userId} /> : null}
 
           <Panel>
             <View style={styles.block}>

@@ -271,3 +271,115 @@ def clv_request(rng: random.Random) -> dict[str, Any]:
         "closing_opposite_odds": typed_price(rng, chosen) if chance(rng, 0.5) else None,
         "odds_format": chosen,
     }
+
+
+# ------------------------------------------------- F03: placement prices, leak report
+_COVERAGE_REASONS = ("not_captured", "archive_gap", "archive_pruned")
+
+
+def _leg_target(rng: random.Random) -> dict[str, Any]:
+    market = str(pick(rng, ("moneyline", "spread", "total")))
+    keys = ("over", "under") if market == "total" else ("home", "away")
+    line = None
+    if market == "spread":
+        line = float(pick(rng, (-4.5, -3.5, -3.0, 3.5, 4.5)))
+    elif market == "total":
+        line = float(pick(rng, (210.5, 211.5)))
+    return {"market": market, "outcome_key": pick(rng, keys), "line": line}
+
+
+def _books(rng: random.Random) -> tuple[list[str], list[list[str]], str]:
+    """The user's books as ids, the ``[id, key]`` pairs, and the id prefix: ids differ
+    from keys in some draws, so a calculation that mixes them up moves the digest."""
+    prefix = "sb_" if chance(rng, 0.3) else ""
+    held = [prefix + b for b in _BOOKS if chance(rng, 0.4)]
+    return held, [[prefix + b, b] for b in _BOOKS], prefix
+
+
+def _read(rng: random.Random, market: str, prefix: str) -> dict[str, Any]:
+    found = quotes(rng, market)
+    for quote in found:
+        quote[0] = prefix + quote[0]
+    return {"quotes": found, "clock": clock(rng)}
+
+
+def placement_legs(rng: random.Random) -> dict[str, Any]:
+    """Inputs of ``archive.placement_prices``."""
+    book_ids, sportsbooks, prefix = _books(rng)
+    legs = []
+    for _ in range(whole(rng, 1, 4)):
+        target = _leg_target(rng)
+        reason = pick(rng, ("leg_not_structured", *_COVERAGE_REASONS)) if chance(rng, 0.2) else None
+        read = _read(rng, target["market"], prefix) if reason is None else None
+        legs.append(
+            {
+                **target,
+                "price": decimal_text(rng),
+                "coverage_reason": reason,
+                "quotes": None if read is None else read["quotes"],
+                "clock": None if read is None else read["clock"],
+            }
+        )
+    return {"legs": legs, "book_ids": book_ids, "sportsbooks": sportsbooks}
+
+
+_CLOSE_REASONS = (
+    "not_closed",
+    "close_not_captured",
+    "placed_after_close",
+    "start_not_seen",
+    "start_time_passed_upcoming",
+    *_COVERAGE_REASONS,
+)
+
+
+def leak_bets(rng: random.Random) -> dict[str, Any]:
+    """Inputs of ``leak.week``: up to 14 bets, so intervals (from 10 bets) occur."""
+    book_ids, sportsbooks, prefix = _books(rng)
+    bets = []
+    for index in range(whole(rng, 0, 14)):
+        bet_type = str(pick(rng, ("straight", "straight", "straight", "parlay", "sgp", "future")))
+        settled = chance(rng, 0.6)
+        result = pick(rng, (*_RESULTS, "cashout")) if settled else None
+        profit = None
+        if settled and not chance(rng, 0.1):
+            profit = f"{(rng.random() - 0.5) * 200:.2f}"
+        single = bet_type == "straight" and result != "void"
+        target = _leg_target(rng) if single and chance(rng, 0.9) else None
+        reads: dict[str, Any] = {}
+        for moment, reasons in (("placement", _COVERAGE_REASONS), ("close", _CLOSE_REASONS)):
+            if target is None:
+                why = "void" if result == "void" else "not_a_single"
+                if bet_type == "straight" and result != "void":
+                    why = "leg_not_structured"
+                reads[moment], reads[f"{moment}_reason"] = None, why
+            elif chance(rng, 0.25):
+                reads[moment], reads[f"{moment}_reason"] = None, pick(rng, reasons)
+            else:
+                reads[moment], reads[f"{moment}_reason"] = (
+                    _read(rng, target["market"], prefix),
+                    None,
+                )
+        bets.append(
+            {
+                "id": f"b{index}",
+                "bet_type": bet_type,
+                "status": "settled" if settled else "pending",
+                "result": result,
+                "stake": money_text(rng),
+                "profit": profit,
+                "price": decimal_text(rng),
+                "placement_reason": reads["placement_reason"],
+                "close_reason": reads["close_reason"],
+                "leg": target,
+                "placement": reads["placement"],
+                "close": reads["close"],
+            }
+        )
+    return {
+        "bets": bets,
+        "book_ids": book_ids,
+        "sportsbooks": sportsbooks,
+        "max_bets": int(pick(rng, (200, 200, 200, 5))),
+        "max_gap_seconds": 840,
+    }

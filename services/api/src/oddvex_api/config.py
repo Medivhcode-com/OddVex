@@ -105,6 +105,8 @@ class Settings(BaseSettings):
     rate_limit_user_writes_per_day: int = Field(default=2000, ge=1)
     #: ``GET /v1/me/export`` requests one user can make in an hour.
     rate_limit_export_per_hour: int = Field(default=10, ge=1)
+    #: Leak Report builds (F03, both report routes) one user can ask for in a minute.
+    rate_limit_leak_report_per_minute: int = Field(default=12, ge=1)
     #: Streamed responses (the bet list and the export) one user can have in progress at
     #: the same moment. Each holds one batch of bets while the client reads.
     rate_limit_user_streams_at_once: int = Field(default=8, ge=1)

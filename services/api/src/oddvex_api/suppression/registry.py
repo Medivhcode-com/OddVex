@@ -89,6 +89,16 @@ SURFACES: dict[str, Surface] = {
         "409 `suppressed`, before the slip is read, parsed or counted. Logging a bet "
         "through the tracker stays available.",
     ),
+    "get_leak_report": Surface(
+        "leak_report",
+        "A fixed paused body: the week fields, `suppressed: true`, a note, and every "
+        "figure section null. No bet or archive row is read (F03).",
+    ),
+    "get_leak_report_breakdown": Surface(
+        "leak_report",
+        "A fixed paused body: the week fields, `suppressed: true`, a note, and the "
+        "tables null. No bet or archive row is read (F03).",
+    ),
 }
 
 _OWN_RECORDS = (

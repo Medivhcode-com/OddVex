@@ -346,6 +346,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # The sync inbox (F02) is behind ``sync_inbox`` (off) in the same way;
         # ``test_sync_inbox.py`` repeats its routes with the flag on.
         "/v1/sync/inbox",
+        # The Leak Report (F03) is behind ``leak_report`` and ``snapshot_archive`` (off) in
+        # the same way; ``test_leak_report_bounds.py`` checks a visitor with them on.
+        "/v1/leak-report",
     )
     checked = 0
     for path, item in schema["paths"].items():

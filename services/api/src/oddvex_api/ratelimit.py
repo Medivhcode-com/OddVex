@@ -387,6 +387,7 @@ USER_LIMITS: dict[str, tuple[UserCeiling, ...]] = {
         UserCeiling("rate_limit_user_writes_per_day", 86_400, coarse=True),
     ),
     "export": (UserCeiling("rate_limit_export_per_hour", 3_600),),
+    "leak_report": (UserCeiling("rate_limit_leak_report_per_minute", 60),),
 }
 
 _user_limiters_lock = threading.Lock()

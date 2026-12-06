@@ -41,6 +41,7 @@ DEFAULTS = {
     "suppression_hook": False,
     "check_my_bet": False,
     "sync_inbox": False,
+    "leak_report": False,
 }
 
 
@@ -161,6 +162,10 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             # F01: the free cap is counted only while gating is on; the preview is unlimited.
             "check_my_bet.checks_per_day": {"enabled": True, "limit": None},
             "sync_inbox": {"enabled": True, "limit": None},
+            # F03: the preview gives every account the most generous column (D-019).
+            "leak_report": {"enabled": True, "limit": None},
+            "leak_report.breakdown": {"enabled": True, "limit": None},
+            "leak_report.history": {"enabled": True, "limit": 52},
         },
     }
 
@@ -171,13 +176,32 @@ GATED = {"check_my_bet.checks_per_day": "F01"}
 
 
 def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
-    """No packaging decision has been made beyond ``GATED``: every other feature gives each
-    user tier the same thing, so even with the flag on every feature stays enabled for a
-    free user."""
+    """No packaging decision has been made beyond two backlog items' placeholders: every
+    other feature gives each user tier the same thing, so even with the flag on every other
+    feature stays enabled for a free user. The exceptions, listed here so any other tiered
+    entry still fails: ``GATED``, F01 Check My Bet's free daily cap of checks (OQ-50), and
+    ``tiered``, the F03 Leak Report's premium breakdown and history, with their exact specs
+    (OQ-60). Both are placeholders shipped under the Founder's build-session waiver (D-019,
+    O-17 open)."""
+    tiered = {
+        "leak_report.breakdown": catalog.Feature(
+            free=catalog.NOT_INCLUDED,
+            premium=catalog.Entitlement(True),
+            pro=catalog.Entitlement(True),
+        ),
+        "leak_report.history": catalog.Feature(
+            free=catalog.Entitlement(True, 2),
+            premium=catalog.Entitlement(True, 52),
+            pro=catalog.Entitlement(True, 52),
+        ),
+    }
     for feature, spec in catalog.CATALOG.items():
         if feature in GATED:
             assert spec.free.enabled and spec.free.limit is not None, feature
             assert spec.premium == spec.pro and spec.premium.limit is None, feature
+            continue
+        if feature in tiered:
+            assert spec == tiered[feature], feature
             continue
         assert spec.free == spec.premium == spec.pro and spec.free.enabled, feature
     admin = admin_headers(admin_client)
@@ -185,7 +209,9 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
     set_flag(admin_client, admin, "premium_gating", True)
     body = admin_client.get("/v1/me/entitlements", headers=user).json()
     assert body["preview"] is False and body["plan"] == "free"
-    assert all(feature["enabled"] for feature in body["features"].values())
+    assert body["features"]["leak_report.breakdown"]["enabled"] is False
+    assert body["features"]["leak_report.history"] == {"enabled": True, "limit": 2}
+    assert all(feature["enabled"] for key, feature in body["features"].items() if key not in tiered)
     assert admin_client.get("/v1/value").status_code == 200
     assert admin_client.get("/v1/bets/analytics", headers=user).status_code == 200
 

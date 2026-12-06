@@ -2298,6 +2298,8 @@ EXPECTED_OPERATIONS = {
     ("POST", "/v1/sync/inbox/exceptions/{exception_id}/dismiss"): "dismiss_inbox_exception",
     ("GET", "/v1/sync/inbox/resolutions"): "list_inbox_resolutions",
     ("POST", "/v1/sync/inbox/resolutions/{resolution_id}/revert"): "revert_inbox_resolution",
+    ("GET", "/v1/leak-report"): "get_leak_report",
+    ("GET", "/v1/leak-report/breakdown"): "get_leak_report_breakdown",
 }
 
 

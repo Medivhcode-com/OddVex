@@ -1,4 +1,9 @@
 {
+ "archive.placement_prices@1": {
+  "retired": false,
+  "seeded_sha256": "9613feff57c257d1ef0826ecc938dafcd7d1a516a9d23ccef17ddb2a1f314ea2",
+  "vectors_sha256": "dab2ee5bfbd807a30e22e35f1af71f5dff04a4216c1bfe228479d6f32d3e356b"
+ },
  "calc.clv@1": {
   "retired": false,
   "seeded_sha256": "547cda30e20555be5c78596ca2f3849eb6c58d3cd22439bccbff9de19aa65c7b",
@@ -48,6 +53,11 @@
   "retired": false,
   "seeded_sha256": "4f3fc53e63161048e2c3b51a95cc4b8eeb4a316ab087f6e8c3d0e1a0d4308fa5",
   "vectors_sha256": "54feb23e7360f7d5be62005b7c8aa5323132d4b68ac203396a431b7579b6c0ad"
+ },
+ "leak.week@1": {
+  "retired": false,
+  "seeded_sha256": "60e717ba2cf8f066538feda5e27032f0fe1b22edabcf486e141e7c92f7c21770",
+  "vectors_sha256": "a5ed3dac426a7ad8042797ab153167932378e6be00d23742f167ed26b8728fa8"
  },
  "odds.best_moneyline@1": {
   "retired": false,

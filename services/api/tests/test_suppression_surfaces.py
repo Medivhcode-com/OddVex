@@ -186,7 +186,18 @@ PROBES: tuple[Probe, ...] = (
         {"text": "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"},
         kind="refused",
     ),
+    Probe("leak", "get_leak_report", "GET", "/v1/leak-report", kind="paused"),
+    Probe(
+        "leak_breakdown",
+        "get_leak_report_breakdown",
+        "GET",
+        "/v1/leak-report/breakdown",
+        kind="paused",
+    ),
 )
+
+#: The members of a Leak Report answer that hold figures: all null while paused (F03).
+_LEAK_FIGURES = ("books", "bets_count", "cost", "results", "clv", "by_bet_type", "bets")
 
 
 def test_the_probe_table_covers_every_surface() -> None:
@@ -249,6 +260,9 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
         enable(client)
         enable_hook(app)
         set_flag(app, "check_my_bet", True)
+        # F03: the Leak Report surface is behind these two flags.
+        set_flag(app, "leak_report", True)
+        set_flag(app, "snapshot_archive", True)
         ada = member(client, "ada")
         grace = member(client, "grace")
         ada_id = str(client.get("/v1/me", headers=ada).json()["id"])
@@ -387,6 +401,14 @@ def _check(scene: Scene, probe: Probe, mode: str) -> list[str]:
         kept = [p["id"] for p in suppressed.json()["items"]]
         if not kept or not set(kept) <= {p["id"] for p in real.json()["items"]}:
             fail("own and graded picks are not kept")
+    elif probe.kind == "paused":
+        body = suppressed.json()
+        if body.get("suppressed") is not True or not body.get("note"):
+            fail("not the paused body")
+        if any(body.get(name) is not None for name in _LEAK_FIGURES):
+            fail("the paused body holds a figure")
+        if real.json().get("suppressed") is not False:
+            fail("the unsuppressed answer says suppressed")
     elif probe.kind == "unchanged" and suppressed.json() != real.json():
         fail("the user's own record changed")
     return problems
@@ -718,7 +740,9 @@ def test_flag_off_is_todays_behaviour(scene: Scene) -> None:
         anonymous = {
             p.name: scene.call(p, headers={})
             for p in readable
-            if not p.path.startswith(("/v1/watch", "/v1/alerts", "/v1/community"))
+            if not p.path.startswith(
+                ("/v1/watch", "/v1/alerts", "/v1/community", "/v1/leak-report")
+            )
         }
     finally:
         event.remove(scene.app.state.engine, "before_cursor_execute", record)

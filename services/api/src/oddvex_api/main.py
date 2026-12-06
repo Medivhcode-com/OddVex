@@ -34,6 +34,7 @@ from .entitlements import router as entitlements_router
 from .errors import ErrorResponse, install_error_handlers
 from .flags import router as flags_router
 from .inbox import router as inbox_router
+from .leak import router as leak_router
 from .logging_config import configure_logging
 from .mailer import router as mailer_router
 from .mailer.sender import make_sender
@@ -346,6 +347,7 @@ def create_app(
     app.include_router(profile_router.router, prefix="/v1")
     app.include_router(checkbet_router.router, prefix="/v1")
     app.include_router(inbox_router.router, prefix="/v1")
+    app.include_router(leak_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

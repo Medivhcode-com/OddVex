@@ -20,10 +20,11 @@ from ..db import Bet
 from ..deps import AdminDep, CurrentUserDep, DbDep, ProviderDep, SettingsDep
 from ..errors import AUTH_ERROR_RESPONSES, ApiError, ErrorResponse, not_found
 from ..flags.service import require_flag
+from ..provenance.deps import ProvBuildDep, checked
 from ..providers.base import MAX_CLOCK_SKEW_SECONDS
 from . import service
 from .capture import FLAG
-from .placement import placement_prices, resolve_books
+from .placement import leg_reads, priced_answers, resolve_books
 from .schemas import (
     ArchivedOddsOut,
     ArchivedPropsOut,
@@ -180,7 +181,8 @@ def get_archived_event_status(
         "For each leg: the best open, non-stale price overall and at your books from the "
         "archive as of the bet's `placed_at`, or `cannot_price` with the reason. Your "
         "books come from `books`, else from the books of your own recorded bets. Behind "
-        "the `snapshot_archive` flag."
+        "the `snapshot_archive` flag. With `provenance=true` every price, line and "
+        "reason is an output of `archive.placement_prices` on the archive rows read."
     ),
     dependencies=_FLAG,
     responses={
@@ -194,6 +196,7 @@ def get_bet_placement_prices(
     db: DbDep,
     provider: ProviderDep,
     settings: SettingsDep,
+    prov: ProvBuildDep,
     books: Annotated[
         str | None,
         Query(
@@ -206,14 +209,20 @@ def get_bet_placement_prices(
     if bet is None or bet.user_id != user.id:
         raise not_found("Bet", bet_id)
     keys, source = resolve_books(db, provider, user.id, books)
-    return BetPlacementPricesOut(
+    legs = list(bet.legs)
+    reads = _read(lambda: leg_reads(db, provider, settings, legs, keys, bet.placed_at))
+    # One archive.placement_prices call on the rows read (P0.2): recorded and bound with
+    # provenance=true; run unrecorded without it, so both answers are the same numbers.
+    carrier = prov.carrier()
+    answer = BetPlacementPricesOut(
         bet_id=bet.id,
         placed_at=bet.placed_at,
         books=keys,
         books_source=source,  # type: ignore[arg-type]
         data_mode=provider.data_mode,  # type: ignore[arg-type]
-        legs=_read(lambda: placement_prices(db, provider, settings, bet, keys)),
+        legs=priced_answers(carrier, provider, legs, reads, keys),
     )
+    return checked(prov, carrier.seal(answer))
 
 
 @admin_router.get(

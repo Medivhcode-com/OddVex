@@ -301,6 +301,7 @@ removed.
 
 | Method | Inputs | Stored | What it computes |
 | --- | --- | --- | --- |
+| `archive.placement_prices@1` | legs, book_ids, sportsbooks | no | Per leg of a bet, from the archive rows read at its placement time: the best open, non-stale, fully priced price overall and at your books (filtered by provider sportsbook id, labelled by key; for spread and total only books quoting the leg's line), or why it cannot be priced (F03). |
 | `calc.clv@1` | request | no | The price taken over the closing price, less 1; with the other side's closing price, the no-vig closing probability, its difference from the implied probability of the price taken and the EV at the close. |
 | `calc.convert@1` | request | no | The price typed in American, decimal or fractional odds, in the four notations. |
 | `calc.ev@1` | request | no | Expected profit per unit and for the stake at the price, for the win probability the user entered, with the break-even probability and the difference between the two. |
@@ -311,6 +312,7 @@ removed.
 | `check.unpriced_leg@1` | (none) | no | A bet slip leg (F01) that is not priced: its offered price in four notations and its selection as read; every other output is null. |
 | `event.score@1` | event | no | The provider's score of the event, shown as given; null for both sides before it starts. |
 | `history.points@1` | series | no | Each recorded price and line of each book and outcome, shown as given. |
+| `leak.week@1` | bets, book_ids, sportsbooks | no | One week of the Leak Report (F03): per single bet the dollars paid above the best price at your books at placement, stake x (1 - price / best), floored at 0 and rounded half up to the cent (counted at or above the best price when price >= best, before the dollars are rounded), and the CLV against the best price at your books at the last pregame capture (6 places; +0, never -0); every archive price compared with the bet's (best at placement, best close) is first taken to the bet's recorded precision, 6 places half up, so a bet entered at exactly the best price is at it; results by bet type; each rate a ratio estimate with a 95% delta-method interval from 10 bets, clamped to its range. |
 | `odds.best_moneyline@1` | event, quotes, clock | no | Highest moneyline price per side among open, non-stale books quoting every side; the first book in provider order wins a tie; null for a final event. |
 | `odds.best_prices@1` | quotes, clock | no | Highest price per outcome among open, non-stale books on the consensus line; the first book in provider order wins a tie. |
 | `odds.book_rows@1` | quotes, clock | no | Each book's quote as given, with its staleness and whether each price is the best among open, non-stale books on the consensus line. |
