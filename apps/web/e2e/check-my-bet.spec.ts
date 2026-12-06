@@ -47,6 +47,11 @@ test.describe("check my bet", () => {
       await expect(leg.getByText(/^(Priced|Cannot price)$/)).toBeVisible();
     }
     await expect(page.getByText(/^2 legs: \d priced, \d cannot be priced\.$/)).toBeVisible();
+    // Hard rule 2: a combined fair price, when there is one, states its sample size and its time.
+    const combined = page.getByRole("region", { name: "Combined" });
+    if ((await combined.getByText("Fair price", { exact: true }).count()) > 0) {
+      await expect(combined.getByText(/^From 2 legs, each the mean of at least \d+ sportsbooks?, as of \S/)).toBeVisible();
+    }
     // The header is shown as a line not read as a leg, so the user can see nothing was left out.
     const ignored = page.getByRole("region", { name: "Lines not read as legs" });
     await expect(ignored.getByRole("listitem")).toHaveText(["Parlay (2 legs)"]);

@@ -29,6 +29,18 @@ export function booksUsedText(leg: CheckedLeg): string | null {
   return leg.fair.books_used === 1 ? 'Mean of 1 sportsbook' : `Mean of ${leg.fair.books_used} sportsbooks`;
 }
 
+/**
+ * "From 2 legs, each the mean of at least 3 sportsbooks", shown beside the combined fair price with its time
+ * (`fair.as_of`). Both numbers are the API's (`legs_counted`, `fair.min_books_used`); null without a combined fair price.
+ */
+export function combinedBooksText(body: SlipCheck): string | null {
+  const combined = body.combined;
+  if (!combined?.fair) return null;
+  const legs = combined.legs_counted === 1 ? '1 leg' : `${combined.legs_counted} legs`;
+  const least = combined.fair.min_books_used;
+  return `From ${legs}, each the mean of at least ${least === 1 ? '1 sportsbook' : `${least} sportsbooks`}`;
+}
+
 /** The API's cost per $100 against the fair price, signed (negative: the offered price pays more). */
 export function costText(cost: number | null | undefined): string | null {
   if (cost === null || cost === undefined) return null;
@@ -52,7 +64,10 @@ export function combinedReasonText(body: SlipCheck): string | null {
   return body.combined?.status === 'cannot_price' ? (body.combined.reason_text ?? null) : null;
 }
 
-/** The lines the API read as clearly not a leg (headers, payout lines); every other line comes back as a leg. */
+/**
+ * The lines the API read as clearly not a leg (headers, payout lines, an odds line beside a leg with no price);
+ * every other line comes back as a leg or a slip field.
+ */
 export function ignoredLines(body: SlipCheck): string[] {
   return body.ignored_lines;
 }

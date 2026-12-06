@@ -8,6 +8,7 @@ import { clientApi, ClientApiError } from "@/lib/client-api";
 import {
   answerSummary,
   costText,
+  combinedCaption,
   combinedReasonText,
   draftReady,
   fairCaption,
@@ -111,9 +112,11 @@ export function CheckSlip({ archive }: { archive: boolean }) {
   );
 }
 
-function SlipAnswer({ result, onLog, logged, busy }: { result: SlipCheck; onLog: () => void; logged: string | null; busy: boolean }) {
+/** The answer to one checked slip (exported so a test can render it). */
+export function SlipAnswer({ result, onLog, logged, busy }: { result: SlipCheck; onLog: () => void; logged: string | null; busy: boolean }) {
   const missing = missingForLog(result);
   const ignored = ignoredLines(result);
+  const combinedNote = combinedCaption(result);
   return (
     <>
       <ol className="space-y-3" aria-label="Legs">
@@ -144,6 +147,7 @@ function SlipAnswer({ result, onLog, logged, busy }: { result: SlipCheck; onLog:
                 <dt className="text-muted">Fair price</dt>
                 <dd className="num font-medium">
                   <Price price={result.combined.fair.price} />
+                  {combinedNote ? <span className="block font-sans text-xs font-normal text-muted">{combinedNote}</span> : null}
                 </dd>
               </div>
               {result.combined.offered ? (

@@ -56,6 +56,8 @@ SLIP_BIND = {
     "legs_counted": "legs_counted",
     "fair.probability": "fair_probability",
     "fair.price": "fair_price",
+    "fair.min_books_used": "min_books_used",
+    "fair.as_of": "as_of",
     "offered": "offered",
     "cost_per_100": "cost_per_100",
 }
@@ -175,7 +177,8 @@ def build_leg(
 
 
 def slip_entry(item: Resolved, quoted: Quoted | None, books: Sequence[str]) -> dict[str, Any]:
-    """One leg as ``check.slip`` takes it: with its quotes when they were read."""
+    """One leg as ``check.slip`` takes it: with its quotes when they were read, and the time
+    the archive captured them when it did (the time the leg's own caption shows)."""
     match = item.match
     entry: dict[str, Any] = {
         "event_id": match.event_id if match is not None else None,
@@ -191,6 +194,8 @@ def slip_entry(item: Resolved, quoted: Quoted | None, books: Sequence[str]) -> d
             outcome_key=match.outcome_key,
             line=match.line,
         )
+        if quoted.captured_at is not None:
+            entry["captured_at"] = codecs.iso(quoted.captured_at)
     return entry
 
 
@@ -227,7 +232,10 @@ def build_combined(
             None
             if out["fair_probability"] is None
             else CombinedFairOut(
-                probability=out["fair_probability"], price=PriceOut(**out["fair_price"])
+                probability=out["fair_probability"],
+                price=PriceOut(**out["fair_price"]),
+                min_books_used=out["min_books_used"],
+                as_of=out["as_of"],
             )
         ),
         offered=_price(out["offered"]),

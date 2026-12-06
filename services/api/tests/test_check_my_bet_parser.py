@@ -174,6 +174,29 @@ NOT_THE_MAIN_MARKET = [
     ("Castlereach United vs Dunhallow Town Draw Draw +425", "unparsed"),
     ("Castlereach United/Draw (vs Dunhallow Town) +105", "unparsed"),
     ("Draw/Castlereach United (vs Dunhallow Town) +105", "unparsed"),
+    # F01 review, round 3: a draw word joined to a team by any mark, or standing between
+    # the two teams (the "/" of "United/Draw" lost, as text recognition often loses it), is
+    # the double-chance shape too.
+    ("Castlereach United-Draw vs Dunhallow Town +105", "unparsed"),
+    ("Castlereach United Draw vs Dunhallow Town +105", "unparsed"),
+    ("Castlereach United/Draw vs Dunhallow Town +105", "unparsed"),
+    # F01 final review of round 3: a "/" next to the draw word joins it even with spaces
+    # around it ("Town / Draw" is the usual way to write the double chance "Town or
+    # Draw"), as it did in round 2. The any-mark rule above had let these through.
+    ("Castlereach United vs Dunhallow Town / Draw +105", "unparsed"),
+    ("Castlereach United vs Dunhallow Town/ Draw +105", "unparsed"),
+    ("Castlereach United vs Dunhallow Town /Draw +105", "unparsed"),
+    ("Draw / Castlereach United vs Dunhallow Town +105", "unparsed"),
+    ("Draw/ Castlereach United vs Dunhallow Town +105", "unparsed"),
+    ("Draw /Castlereach United vs Dunhallow Town +105", "unparsed"),
+    ("Castlereach United vs Dunhallow Town / (Draw) +105", "unparsed"),
+    # Its final check: a "|" (how text recognition often reads a "/") joins the same way,
+    # and a dash between the "/" and the draw word does not undo it.
+    ("Castlereach United vs Dunhallow Town | Draw +105", "unparsed"),
+    ("Castlereach United vs Dunhallow Town |Draw +105", "unparsed"),
+    ("Draw | Castlereach United vs Dunhallow Town +105", "unparsed"),
+    ("Castlereach United vs Dunhallow Town / - Draw +105", "unparsed"),
+    ("Castlereach United vs Dunhallow Town/ -Draw +105", "unparsed"),
     # A total beside a team marked as the pick may be that team's total, not the game's.
     ("Brightwater Rovers Over 2.5 -107 (vs Dunhallow Town)", "unparsed"),
     ("Brightwater Rovers o2.5 vs Dunhallow Town", "unparsed"),
@@ -198,10 +221,76 @@ def test_draw_is_the_draw_outcome_only_with_nothing_left_over(world: Any) -> Non
         "Straight bet: Castlereach United v Dunhallow Town draw +250",
         "Draw +250 Castlereach United vs Dunhallow Town",
         "Castlereach United/Dunhallow Town draw +250",
+        # F01 review, round 3: a mark with a space on both sides, or a draw word after both
+        # teams, before both or with its price right after it, still reads as the Draw.
+        "Castlereach United vs Dunhallow Town - Draw +240",
+        "Castlereach United vs Dunhallow Town Draw +240",
+        "Draw +240 Castlereach United vs Dunhallow Town",
+        "Castlereach United/Dunhallow Town draw +240",
+        "Castlereach United vs Dunhallow Town Draw (+240)",
+        "Castlereach United vs Dunhallow Town: Draw, +240",
     ):
         (item,) = _resolve(text, world)
         assert item.reason is None and item.match is not None, text
         assert (item.match.market, item.match.outcome_key) == ("moneyline", "draw"), text
+        assert not item.leg.draw_joined, text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Castlereach United-Draw vs Dunhallow Town +105",
+        "Castlereach United/Draw vs Dunhallow Town +105",
+        "Castlereach United&Draw vs Dunhallow Town +105",
+        "Castlereach United+Draw vs Dunhallow Town +105",
+        "Castlereach United vs Dunhallow Town Draw-Town +105",
+        "Castlereach United vs Dunhallow Town Draw/Town +105",
+        "Castlereach United vs Dunhallow Town Tie-United +105",
+        "Castlereach United vs Dunhallow Town Draw\u2013Town +105",
+        "Castlereach United vs Dunhallow Town Draw-/Town +105",
+        "Draw-Castlereach United (vs Dunhallow Town) +105",
+        # A "/" joins with spaces around it too (F01 final review of round 3).
+        "Castlereach United vs Dunhallow Town / Draw +105",
+        "Castlereach United vs Dunhallow Town/ Draw +105",
+        "Castlereach United vs Dunhallow Town /Draw +105",
+        "Draw / Castlereach United vs Dunhallow Town +105",
+        "Draw/ Castlereach United vs Dunhallow Town +105",
+        "Draw /Castlereach United vs Dunhallow Town +105",
+        "Castlereach United vs Dunhallow Town / (Draw) +105",
+        # A "|" joins as a "/" does, and so does a "/" with a dash before the draw word.
+        "Castlereach United vs Dunhallow Town | Draw +105",
+        "Castlereach United vs Dunhallow Town |Draw +105",
+        "Draw | Castlereach United vs Dunhallow Town +105",
+        "Castlereach United vs Dunhallow Town / - Draw +105",
+        "Castlereach United vs Dunhallow Town/ -Draw +105",
+    ],
+)
+def test_a_draw_word_joined_to_a_word_by_any_mark_is_recorded(text: str, world: Any) -> None:
+    """F01 review, round 3: the draw word touched by a mark with no space between the mark
+    and a word on that side (``United-Draw``, ``Draw/Town``) is joined, whatever the mark,
+    and the leg is never the Draw. Checked on the parsed leg itself, since most of these
+    are also refused by another rule."""
+    lexicon = world[0]
+    (leg,) = parse(text, lexicon).legs
+    assert leg.draw_word and leg.draw_joined, text
+    (item,) = _resolve(text, world)
+    assert (item.match, item.reason) == (None, "unparsed"), text
+
+
+def test_the_draw_word_between_the_two_teams_marks_the_first_as_the_pick(world: Any) -> None:
+    """F01 review, round 3: ``United Draw vs Town`` may be the double chance ``United or
+    draw`` with its "/" lost, so a draw word between the teams is a selection marker for
+    the two markets of the whole game, like a price or a total between them."""
+    for text in (
+        "Castlereach United Draw vs Dunhallow Town +105",
+        "Castlereach United draw (vs Dunhallow Town) +105",
+        "Castlereach United tie @ Dunhallow Town +105",
+        "Castlereach United Draw v Dunhallow Town",
+    ):
+        (leg,) = parse(text, world[0]).legs
+        assert leg.draw_word and not leg.draw_joined, text
+        (item,) = _resolve(text, world)
+        assert (item.match, item.reason) == (None, "unparsed"), text
 
 
 #: Words a slip can hold that the grammar does not know: made up, or a market F01 does not
@@ -376,9 +465,16 @@ def test_headers_that_disagree_state_a_count_that_differs_from_the_legs(world: A
 def test_a_parlay_total_line_holds_only_parlay_words_and_one_price(world: Any) -> None:
     lexicon = world[0]
     leg = "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
-    for line in ("Parlay odds +600", "Parlay +450", "Total odds: +264", "SGP odds -110"):
+    for line in ("Parlay odds +600", "Parlay +450", "Total parlay odds: +264", "SGP odds -110"):
         slip = parse(f"{leg}\n{line}", lexicon)
         assert len(slip.legs) == 1 and len(slip.totals) == 1 and slip.parlay_stated, line
+    # A total line with no parlay word ("Total odds: +264", until round 3 in the loop above)
+    # is the parlay's total beside two legs; beside one leg see the round-3 tests below.
+    two = f"{leg}\nStonewick Gantries ML -151 (vs Kettle Harbor Tinkers)"
+    for line in ("Total odds: +264", "Odds +264", "Combined odds +264", "Odds price +264"):
+        slip = parse(f"{two}\n{line}", lexicon)
+        assert len(slip.legs) == 2 and slip.totals == [264] and not slip.parlay_stated, line
+        assert slip.offered_rule == "slip_total" and slip.offered_total == 264, line
     for line in (
         "Zed Jokic triple double odds +300",
         "Parlay (3 legs) +450",
@@ -389,6 +485,176 @@ def test_a_parlay_total_line_holds_only_parlay_words_and_one_price(world: Any) -
     ):
         slip = parse(f"{leg}\n{line}", lexicon)
         assert len(slip.legs) == 2 and slip.totals == [], line
+
+
+@pytest.mark.parametrize(
+    "line", ["Odds: -119", "Odds -119", "Total odds -119", "Total odds: -119", "Odds price -119"]
+)
+def test_an_odds_line_beside_one_leg_at_its_price_is_that_legs_price(line: str, world: Any) -> None:
+    """F01 review, round 3: a receipt's "Odds" line beside a straight bet is the bet's own
+    price, not a parlay; only a parlay word or a header stating 2 or more legs says the slip
+    is a parlay. Round 2 read it as one and refused the bet as ``legs_differ``."""
+    leg = "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
+    for text in (f"{leg}\n{line}", f"{line}\n{leg}", f"{leg}\n{line}\nStake $10"):
+        slip = parse(text, world[0])
+        assert [item.text for item in slip.legs] == [leg], text
+        assert not slip.parlay_stated and slip.stated_legs is None, text
+        assert slip.ignored_lines == [], text
+
+
+@pytest.mark.parametrize("line", ["Odds: +250", "Total odds +264", "Odds -120"])
+def test_an_odds_line_beside_one_leg_at_another_price_is_kept_as_a_leg(
+    line: str, world: Any
+) -> None:
+    """An "Odds" line whose price is not the one leg's may be a parlay's total with legs
+    lost, or a misread: it is kept as a line OddVex cannot place (a leg answered ``cannot
+    price``), so the slip is neither combined nor drafted, and never as ``legs_differ``."""
+    leg = "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
+    slip = parse(f"{leg}\n{line}", world[0])
+    assert [item.text for item in slip.legs] == [leg, line]
+    assert [item.position for item in slip.legs] == [0, 1]
+    assert slip.totals == [] and not slip.parlay_stated
+    resolved = _resolve(f"{leg}\n{line}", world)
+    assert [_key(item) for item in resolved] == [None, None]
+    assert resolved[1].reason in TEXT_REASONS
+
+
+@pytest.mark.parametrize(
+    ("header", "line", "stated"),
+    [
+        ("Parlay", "Total odds +250", None),
+        ("Same Game Parlay", "Odds +250", None),
+        ("2-leg parlay", "Odds +250", 2),
+        ("Parlay (2 legs)", "Total odds: +250", 2),
+        ("Parlay", "Odds -119", None),
+    ],
+)
+def test_an_odds_line_on_a_slip_with_a_parlay_header_is_the_parlays_total(
+    header: str, line: str, stated: int | None, world: Any
+) -> None:
+    """F01 final review of round 3: when a header already says the slip is a parlay, a
+    total line without a parlay word is the parlay's total, whatever its price, so a parlay
+    read with one leg is refused as ``legs_differ`` and the total line is never a phantom
+    leg that makes up the stated count. The single-leg rule is for slips with no such
+    header."""
+    leg = "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
+    for text in (f"{header}\n{leg}\n{line}\nStake $10", f"{header}\n{line}\n{leg}"):
+        slip = parse(text, world[0])
+        assert [item.text for item in slip.legs] == [leg], text
+        assert len(slip.totals) == 1 and slip.parlay_stated, text
+        assert slip.stated_legs == stated and slip.ignored_lines == [header], text
+
+
+@pytest.mark.parametrize("line", ["Price: -119", "Total price -119", "Price -119"])
+def test_a_price_line_beside_one_leg_at_its_price_is_that_legs_price(line: str, world: Any) -> None:
+    """A receipt's "Price" line is read like its "Odds" line: beside one leg at that leg's
+    price it is the leg's own price, not a leg that names no team (which left the straight
+    bet wholly unpriced before)."""
+    leg = "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
+    slip = parse(f"{leg}\n{line}\nStake $10", world[0])
+    assert [item.text for item in slip.legs] == [leg]
+    assert not slip.parlay_stated and slip.stated_legs is None
+    two = f"{leg}\nStonewick Gantries ML -151 (vs Kettle Harbor Tinkers)\n{line}"
+    assert parse(two, world[0]).totals == [-119]
+
+
+@pytest.mark.parametrize("line", ["Odds: -119", "Total odds -119", "Price -119"])
+def test_an_odds_line_beside_one_leg_without_a_price_is_listed_not_dropped(
+    line: str, world: Any
+) -> None:
+    """F01 final check of round 3: beside one leg with no price of its own, a total line
+    without a parlay word may be that leg's price or a parlay's total with legs lost. It
+    was put among the totals, which nothing shows for a single leg, so it vanished from
+    the answer. It is now listed with the ignored lines, in slip order, and its price goes
+    nowhere: not to the leg, not to the totals, and it says nothing about a parlay."""
+    leg = "Sunhaven Skylarks ML (vs Marrow Point Beacons)"
+    for text, ignored in (
+        (f"{leg}\n{line}\nStake $10", [line]),
+        (f"{line}\n{leg}", [line]),
+        (f"Bet slip\n{leg}\n{line}\nTo win $18.40", ["Bet slip", line, "To win $18.40"]),
+        (f"{line}\nBet slip\n{leg}", [line, "Bet slip"]),
+    ):
+        slip = parse(text, world[0])
+        assert [item.text for item in slip.legs] == [leg], text
+        assert slip.legs[0].prices == [] and slip.legs[0].position == 0, text
+        assert slip.totals == [] and slip.ignored_lines == ignored, text
+        assert not slip.parlay_stated and slip.stated_legs is None, text
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Stake $10",
+        "Stake: $25.00",
+        "Stake 10",
+        "Wager $10",
+        "Wager: $10.00",
+        "Risk $10",
+        "Bet amount: $10",
+        "Total wager $10",
+        "Total wager: $10.00",
+        "Total stake $10",
+        "Total Stake: 10.00",
+    ],
+)
+def test_a_stake_line_is_read_as_the_stake(line: str, world: Any) -> None:
+    """F01 review, round 3: every stake word, with its one amount, is the stake and not a
+    leg; the one place that reads stake lines reads them all."""
+    slip = parse(f"Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)\n{line}", world[0])
+    assert len(slip.legs) == 1 and slip.ignored_lines == []
+    assert slip.stake is not None and slip.stake in (10, 25), line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Potential winnings $18.40",
+        "Potential winnings: $18.40",
+        "Winnings $18.40",
+        "Winnings 18.40",
+        "Est. payout $28.40",
+        "Est payout: $28.40",
+        "Estimated payout $28.40",
+        "Total return $28.40",
+        "Total payout $28.40",
+        "Potential return 28.40",
+        "Returns $28.40",
+        "To win 8.40",
+        "To win: $8",
+        "To Win $1,250.00",
+    ],
+)
+def test_a_payout_line_with_one_money_amount_is_ignored(line: str, world: Any) -> None:
+    """F01 review, round 3: a payout word followed by exactly one money amount (with "$",
+    or exactly two decimals) is a receipt line, not a leg."""
+    slip = parse(f"Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)\n{line}", world[0])
+    assert len(slip.legs) == 1 and slip.ignored_lines == [line]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        # An amount that is not money (no "$", not two decimals) may be a short leg.
+        "To win 3",
+        "To win 8.4",
+        "Winnings 18",
+        "Potential winnings 18",
+        "Est. payout 28",
+        "Total return 3",
+        # A payout or stake word followed by anything more than one amount.
+        "Potential winnings $18.40 Ironvale Anvils",
+        "Winnings $18.40 $20.00",
+        "Est. payout: Ironvale Anvils +500",
+        "Total return on Ironvale Anvils",
+        "Total wager $10 Ironvale Anvils",
+        "Total stake Ironvale Anvils +500",
+        "Estimated payout +500",
+    ],
+)
+def test_a_receipt_word_followed_by_anything_else_stays_a_leg(line: str, world: Any) -> None:
+    slip = parse(f"Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)\n{line}", world[0])
+    assert [leg.text for leg in slip.legs][1:] == [line]
+    assert slip.ignored_lines == [] and slip.stake is None
 
 
 def test_a_multi_line_slip_reads_fields_and_ignores_the_rest(world: Any) -> None:

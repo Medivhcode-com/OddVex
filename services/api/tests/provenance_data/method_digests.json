@@ -31,8 +31,8 @@
  },
  "check.slip@1": {
   "retired": false,
-  "seeded_sha256": "8f0b5d9514c7c4bbb687ddc169b03014e76db70f4127bc648e57e5c6d5d6b8a3",
-  "vectors_sha256": "4de5cb72a82e5942fbb6984b03d50d6583950c7b83bed5a83b4fb1bb21521983"
+  "seeded_sha256": "73c5b7d65775a5b94fe8bcc55524121d21a6c4e5a1c718f7173cd2781f8e62a3",
+  "vectors_sha256": "c26a00c21f4a2a80a8c1f8156e4ab040c8ce420f07e36e0ba4d1949bba68fa6f"
  },
  "check.unpriced_leg@1": {
   "retired": false,

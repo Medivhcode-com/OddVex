@@ -1,6 +1,10 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { SlipAnswer } from "@/components/app/check-slip";
 import {
   answerSummary,
+  combinedCaption,
   combinedReasonText,
   costText,
   draftReady,
@@ -102,6 +106,41 @@ describe("check my bet", () => {
     const priced = { status: "priced", reason: null, reason_text: null, legs_counted: 2 } as SlipCheck["combined"];
     expect(combinedReasonText(answer({ combined: priced }))).toBeNull();
     expect(combinedReasonText(answer({ combined: null }))).toBeNull();
+  });
+
+  it("puts the legs counted, the fewest books and the time beside the combined fair price", () => {
+    const fair = { probability: 0.25, price: { american: 300, decimal: 4, implied_probability: 0.25 }, min_books_used: 3, as_of: "2026-03-14T19:05:00Z" };
+    const priced = { status: "priced", reason: null, reason_text: null, legs_counted: 2, fair } as SlipCheck["combined"];
+    expect(combinedCaption(answer({ combined: priced }), "UTC")).toBe("From 2 legs, each the mean of at least 3 sportsbooks, as of Mar 14, 7:05 PM UTC");
+    // The API's own values, printed as they are: no minimum and no count is worked out here.
+    const four = { ...priced, legs_counted: 3, fair: { ...fair, min_books_used: 4, as_of: "2026-03-14T18:46:40Z" } } as SlipCheck["combined"];
+    expect(combinedCaption(answer({ combined: four }), "UTC")).toBe("From 3 legs, each the mean of at least 4 sportsbooks, as of Mar 14, 6:46 PM UTC");
+    const refused = { status: "cannot_price", reason: "leg_cannot_price", reason_text: "r", legs_counted: 2, fair: null } as SlipCheck["combined"];
+    expect(combinedCaption(answer({ combined: refused }), "UTC")).toBeNull();
+    expect(combinedCaption(answer({ combined: null }), "UTC")).toBeNull();
+  });
+
+  it("renders the combined fair price with its caption, and the lines not read as legs", () => {
+    // Hard rule 2 at the component, not only in the helper: the combined fair price is never
+    // shown without its sample size and its time.
+    const fair = { probability: 0.25, price: { american: 300, decimal: 4, implied_probability: 0.25 }, min_books_used: 3, as_of: "2026-03-14T19:05:00Z" };
+    const combined = { status: "priced", reason: null, reason_text: null, legs_counted: 2, fair, offered: null, cost_per_100: null } as unknown as SlipCheck["combined"];
+    const body = answer({ legs: [leg(), leg({ position: 1 })], combined, ignored_lines: ["Odds: -119"] });
+    const render = (result: SlipCheck) => renderToStaticMarkup(createElement(SlipAnswer, { result, onLog: () => {}, logged: null, busy: false }));
+    // The "Combined" section only: each leg has a fair price and a caption of its own.
+    const combinedPart = (html: string) => html.slice(html.indexOf('id="combined-heading"'));
+    const html = render(body);
+    const part = combinedPart(html);
+    expect(part).toContain("Fair price");
+    expect(combinedCaption(body)).toMatch(/^From 2 legs, each the mean of at least 3 sportsbooks, as of /);
+    expect(part).toContain(`>${combinedCaption(body)}</span>`);
+    expect(html).toContain("Lines not read as legs");
+    expect(html).toContain("<li>Odds: -119</li>");
+    const refused = { status: "cannot_price", reason: "leg_cannot_price", reason_text: "A leg cannot be priced.", legs_counted: 2, fair: null } as unknown as SlipCheck["combined"];
+    const none = combinedPart(render(answer({ combined: refused })));
+    expect(none).not.toContain("Fair price");
+    expect(none).not.toContain("each the mean of at least");
+    expect(none).toContain("A leg cannot be priced.");
   });
 
   it("lists the lines not read as legs", () => {

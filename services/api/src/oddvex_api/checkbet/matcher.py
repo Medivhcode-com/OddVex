@@ -20,13 +20,14 @@ opponent, as in ``+5.5 -110 vs Emberton Cinders``); then, only for the rest,
 **What makes a leg ``unparsed``** besides a stray number: a word or a symbol the grammar
 does not know on a line that names a team (parser rules 4 and 5), a moneyline word next to
 a spread or a total, a draw word next to a spread, a total or a moneyline word, written
-twice or joined to a word by ``/`` (``Draw/Draw``, ``United/Draw``), a team named twice, a
+twice or joined to a word by a mark (``Draw/Draw``, ``United/Draw``, ``United-Draw``), a
+team named twice, a
 second team that is not written as the opponent (after ``vs``, ``v``, ``versus``, ``at``,
 ``@`` or ``/``, or in parentheses), and, for the two markets of the whole game (the draw
-and the game total), a line that marks one team as the pick (a token between the teams, or
-only the second team in parentheses): ``Rovers ML +150 vs Town draw`` or ``Rovers Over 2.5
--107 (vs Town)`` may be a different bet, so it is not priced as the Draw or the game
-total.
+and the game total), a line that marks one team as the pick (a token between the teams,
+the draw word among them, or only the second team in parentheses): ``Rovers ML +150 vs Town
+draw``, ``United Draw vs Town +105`` or ``Rovers Over 2.5 -107 (vs Town)`` may be a
+different bet, so it is not priced as the Draw or the game total.
 
 **The same-game gate** (:func:`same_game`) runs after matching: a matched leg whose game is
 one of another leg's possible games is ``same_game``; and when another leg's game cannot be
@@ -219,7 +220,7 @@ def text_reason(leg: LegLine) -> str | None:
         if len(teams) < 2:
             return "needs_both_teams"
         # A market of the whole game: a line that marks one team as the pick is another bet.
-        if _selection_marked(leg, teams, ("price", "spread", "moneyline", "total")):
+        if _selection_marked(leg, teams, ("price", "spread", "moneyline", "total", "draw")):
             return "unparsed"
         return None
     if not teams:

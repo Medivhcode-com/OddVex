@@ -35,6 +35,20 @@ export function fairCaption(leg: CheckedLeg, timeZone?: string): string | null {
 }
 
 /**
+ * The line under the combined fair price: how many legs it combines, the fewest books behind any leg's fair price
+ * (its sample size) and the time it is as of, all three as the API gives them (`legs_counted`, `fair.min_books_used`,
+ * `fair.as_of`). Null when there is no combined fair price.
+ */
+export function combinedCaption(body: SlipCheck, timeZone?: string): string | null {
+  const combined = body.combined;
+  if (!combined?.fair) return null;
+  const legs = combined.legs_counted === 1 ? "1 leg" : `${combined.legs_counted} legs`;
+  const least = combined.fair.min_books_used;
+  const books = least === 1 ? "1 sportsbook" : `${least} sportsbooks`;
+  return `From ${legs}, each the mean of at least ${books}, as of ${formatDateTime(combined.fair.as_of, timeZone)}`;
+}
+
+/**
  * The cost of the offered price per $100 staked, against the fair price, as the API gives it
  * (negative when the offered price pays more than the fair price).
  */
@@ -62,8 +76,8 @@ export function combinedReasonText(body: SlipCheck): string | null {
 }
 
 /**
- * The lines the API read as clearly not a leg (headers and payout lines), so the user can see that no leg of the
- * slip was left out. Every other line comes back as a leg.
+ * The lines the API read as clearly not a leg (headers, payout lines, and an odds line beside a leg with no price),
+ * so the user can see that nothing on the slip was left out. Every other line comes back as a leg or a slip field.
  */
 export function ignoredLines(body: SlipCheck): string[] {
   return body.ignored_lines;

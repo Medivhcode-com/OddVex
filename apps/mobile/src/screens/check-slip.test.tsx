@@ -6,7 +6,8 @@ import { installFetch, jsonResponse } from '@/test/api';
 import { WithFlags } from '@/test/flags';
 import { onPressOf } from '@/test/press';
 import { fakeSession, WithSession } from '@/test/session';
-import { costText, draftReady, placedAtFromText, type SlipCheck } from '@/utils/check-slip';
+import { combinedBooksText, costText, draftReady, placedAtFromText, type SlipCheck } from '@/utils/check-slip';
+import { formatStart } from '@/utils/format';
 
 const PRICE = { american: -110, decimal: 1.909091, implied_probability: 0.52381 };
 const FAIR = { american: 100, decimal: 2, implied_probability: 0.5 };
@@ -106,6 +107,31 @@ describe('CheckSlipScreen', () => {
     expect(screen.queryByText('Lines not read as legs')).toBeNull();
   });
 
+  it('shows the combined fair price with the legs counted, the fewest books and its time', async () => {
+    const answer = {
+      ...ANSWER,
+      combined: {
+        status: 'priced',
+        legs_counted: 2,
+        fair: { probability: 0.25, price: FAIR, min_books_used: 3, as_of: '2026-03-14T19:05:00Z' },
+        offered: PRICE,
+        offered_source: 'product_of_legs',
+        cost_per_100: 8.88,
+      },
+    } as unknown as SlipCheck;
+    const { fetchMock } = installFetch();
+    fetchMock.mockResolvedValue(jsonResponse(answer));
+    await renderScreen({ check_my_bet: true });
+    await fireEvent.changeText(screen.getByLabelText('Slip'), ANSWER.legs[0].text);
+    await act(async () => onPressOf(screen.getByRole('button', { name: 'Check slip' }))());
+    expect(screen.getByText('Combined')).toBeTruthy();
+    // The combined price's own time (fair.as_of), not the time the answer was priced as of.
+    const caption = 'From 2 legs, each the mean of at least 3 sportsbooks, as of';
+    expect(formatStart('2026-03-14T19:05:00Z')).not.toBe(formatStart(ANSWER.priced_as_of));
+    expect(screen.getByText(`${caption} ${formatStart('2026-03-14T19:05:00Z')}`)).toBeTruthy();
+    expect(screen.getByText('+$8.88 per $100 against the fair price')).toBeTruthy();
+  });
+
   it('shows the lines not read as legs and why the legs read are not combined or logged', async () => {
     const reason = 'The slip shows a different number of legs than OddVex read, so it does not combine them. Check that every leg is on its own line.';
     const answer = {
@@ -139,6 +165,14 @@ describe('check-slip helpers', () => {
       expect(placedAtFromText(text)).toBe('invalid');
     }
     expect(placedAtFromText('2028-02-29 10:00')).toMatch(/^2028-(02-2[89]|03-01)T/);
+  });
+
+  it('prints the combined price\'s legs counted and fewest books as the API sent them', () => {
+    const fair = { probability: 0.25, price: FAIR, min_books_used: 4, as_of: '2026-03-14T19:05:00Z' };
+    const priced = { ...ANSWER, combined: { status: 'priced', legs_counted: 3, fair } } as unknown as SlipCheck;
+    expect(combinedBooksText(priced)).toBe('From 3 legs, each the mean of at least 4 sportsbooks');
+    expect(combinedBooksText(ANSWER)).toBeNull();
+    expect(combinedBooksText({ ...ANSWER, combined: null } as unknown as SlipCheck)).toBeNull();
   });
 
   it('formats only what the API sent', () => {

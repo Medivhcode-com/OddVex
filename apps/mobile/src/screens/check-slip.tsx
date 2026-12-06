@@ -15,6 +15,7 @@ import { radius, space } from '@/theme';
 import {
   answerSummary,
   booksUsedText,
+  combinedBooksText,
   combinedReasonText,
   costText,
   draftReady,
@@ -118,6 +119,7 @@ export function CheckSlipScreen() {
 function SlipAnswer({ result, onLog, logged, busy }: { result: SlipCheck; onLog: () => void; logged: string | null; busy: boolean }) {
   const missing = missingForLog(result);
   const ignored = ignoredLines(result);
+  const combinedBooks = combinedBooksText(result);
   return (
     <View style={styles.block} accessibilityLiveRegion="polite">
       <PanelHeading title="Check" description={answerSummary(result)} />
@@ -143,6 +145,9 @@ function SlipAnswer({ result, onLog, logged, busy }: { result: SlipCheck; onLog:
                 <Row label="Fair price">
                   <Price price={result.combined.fair.price} />
                 </Row>
+                {combinedBooks ? (
+                  <Txt variant="caption" tone="muted">{`${combinedBooks}, as of ${formatStart(result.combined.fair.as_of)}`}</Txt>
+                ) : null}
                 {result.combined.offered ? (
                   <Row label="Offered">
                     <Price price={result.combined.offered} />

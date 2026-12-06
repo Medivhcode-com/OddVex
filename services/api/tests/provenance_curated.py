@@ -1332,10 +1332,16 @@ CURATED["check.slip"] = [
             "offered_total": None,
             "offered_rule": "product_of_legs",
         },
-        {"status": None, "fair_probability": None, "legs_counted": None},
+        {
+            "status": None,
+            "fair_probability": None,
+            "legs_counted": None,
+            "min_books_used": None,
+            "as_of": None,
+        },
     ),
     # 0.5 x 0.5 = 0.25 (+300); offered 1.909091 x 1.909091 = 3.644628, cost
-    # 100 x (1 - 3.644628 x 0.25) = 8.88.
+    # 100 x (1 - 3.644628 x 0.25) = 8.88. Each leg is the mean of 3 books, as of the clock.
     (
         {
             "legs": [_slip_leg("e1", CHECK_EVEN, -110), _slip_leg("e2", CHECK_EVEN, -110)],
@@ -1347,9 +1353,54 @@ CURATED["check.slip"] = [
             "status": "priced",
             "fair_probability": 0.25,
             "legs_counted": 2,
+            "min_books_used": 3,
+            "as_of": NOW,
             "cost_per_100": 8.88,
             "offered_source": "product_of_legs",
         },
+    ),
+    # A leg of 4 books (the worked example) and a leg of 3: the sample size is the fewer.
+    (
+        {
+            "legs": [
+                _slip_leg("e1", CHECK_SPREAD, -110, market="spread", line=-3.5),
+                _slip_leg("e2", CHECK_EVEN, -110),
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"status": "priced", "legs_counted": 2, "min_books_used": 3, "as_of": NOW},
+    ),
+    # Priced from the archive: the legs' quotes were captured at 19:12 and 19:06, so the
+    # combined price is as of 19:06, the older capture, not the clock (19:30).
+    (
+        {
+            "legs": [
+                {
+                    **_slip_leg("e1", CHECK_SPREAD, -110, market="spread", line=-3.5),
+                    "captured_at": "2026-03-14T19:12:00Z",
+                },
+                {**_slip_leg("e2", CHECK_EVEN, -110), "captured_at": "2026-03-14T19:06:00Z"},
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"status": "priced", "min_books_used": 3, "as_of": "2026-03-14T19:06:00Z"},
+    ),
+    # A leg with a capture time beside one without: the capture time is the older.
+    (
+        {
+            "legs": [
+                {**_slip_leg("e1", CHECK_EVEN, -110), "captured_at": "2026-03-14T19:12:00Z"},
+                _slip_leg("e2", CHECK_EVEN, -110),
+            ],
+            "clock": _NOW_CLOCK,
+            "offered_total": None,
+            "offered_rule": "product_of_legs",
+        },
+        {"as_of": "2026-03-14T19:12:00Z"},
     ),
     # The slip's own total +260: 100 x (1 - 3.6 x 0.25) = 10.00.
     (
@@ -1395,7 +1446,12 @@ CURATED["check.slip"] = [
             "offered_total": None,
             "offered_rule": "product_of_legs",
         },
-        {"status": "cannot_price", "reason": "leg_cannot_price"},
+        {
+            "status": "cannot_price",
+            "reason": "leg_cannot_price",
+            "min_books_used": None,
+            "as_of": None,
+        },
     ),
     # Two different totals on the slip.
     (

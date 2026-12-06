@@ -19,12 +19,13 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from oddvex_api.archive.view import ArchiveView
-from oddvex_api.db import EntitlementUse, User
+from oddvex_api.db import ArchivedEvent, EntitlementUse, User
 from oddvex_api.provenance.replay import extract, plain, reproduce, same
 from oddvex_api.providers.feeds.fixture import SLIP_IMAGE_TEXTS, slip_image
 
 from .check_my_bet_support import BY_ID, SlipEnv, build_env, set_flags
 from .conftest import FROZEN_NOW, AppFactory, admin_headers, auth_headers
+from .fakes import Quote, moneyline
 from .suppression_support import enable_hook, make_quiet
 
 PATH = "/v1/check-my-bet"
@@ -325,6 +326,81 @@ def test_an_archive_priced_leg_reads_only_the_archive(make_app: AppFactory) -> N
 BOOKS = ("northline", "cardinal", "summit", "kestrel")
 
 
+def test_the_combined_price_states_its_fewest_books_and_its_time(env: SlipEnv) -> None:
+    """Hard rule 2 for the parlay's fair price: it carries the fewest sportsbooks behind any
+    leg's fair price and the time it is as of, both from ``check.slip``. On the current
+    board that time is the instant every leg is priced as of."""
+    slip = BY_ID["parlay-01"]
+    second = env.post(slip).json()["legs"][1]["match"]
+    # The second leg's market quoted by exactly three books: the fewest of the slip.
+    three: list[Quote] = [(b, "open", 10, moneyline(-125, 105)) for b in BOOKS[:3]]
+    env.provider.set_odds(second["event_id"], second["market"], three)
+    body = env.post(slip).json()
+    legs, combined = body["legs"], body["combined"]
+    assert combined["status"] == "priced", combined
+    books = [leg["fair"]["books_used"] for leg in legs]
+    assert books[1] == 3 and books[0] > 3, books
+    assert combined["fair"]["min_books_used"] == min(books) == 3
+    assert combined["legs_counted"] == len(legs) == 2
+    assert all(leg["captured_at"] is None for leg in legs)
+    assert {leg["as_of"] for leg in legs} == {body["priced_as_of"]}
+    assert combined["fair"]["as_of"] == body["priced_as_of"] == "2026-03-14T19:30:00Z"
+
+
+#: The game of the first leg of the archive parlay below, and the capture it is moved from.
+FIRST_LEG_EVENT = "evt_nhl_20260314_3"
+CAPTURE_AT_1912 = FROZEN_NOW - timedelta(seconds=1080)
+
+
+def test_an_archive_priced_parlay_is_as_of_its_oldest_capture(make_app: AppFactory) -> None:
+    """On the archive path the combined price is as of the oldest ``captured_at`` of its
+    legs (what each leg's caption shows), not the placement time, and both new values are
+    reproduced from its provenance.
+
+    One capture covers every leg, so the legs' ``captured_at`` are normally equal. A copy
+    of the first leg's event row is added 40 s later (still before ``placed_at``), as a
+    capture committing between two reads of one answer can leave it (``archive/view.py``,
+    ``coverage_at``), so that the oldest and the newest differ and the first leg is the
+    newer: neither "the newest" nor "the first leg's" passes."""
+    text = (
+        BY_ID["archive-01"]["text"].splitlines()[0]
+        + "\nSunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
+    )
+    slip = {"text": text, "placed_at": BY_ID["archive-01"]["placed_at"]}
+    later = CAPTURE_AT_1912 + timedelta(seconds=40)
+    for env in build_env(make_app):
+        with env.app.state.session_factory() as db:
+            row = db.scalars(
+                select(ArchivedEvent).where(
+                    ArchivedEvent.event_id == FIRST_LEG_EVENT,
+                    ArchivedEvent.captured_at == CAPTURE_AT_1912,
+                )
+            ).one()
+            columns = [c.key for c in ArchivedEvent.__table__.columns if c.key != "id"]
+            copy = {key: getattr(row, key) for key in columns}
+            db.add(ArchivedEvent(**{**copy, "captured_at": later}))
+            db.commit()
+        set_flags(env.app, calculation_provenance=True)
+        env.provider.odds_reads.clear()
+        body = env.post(slip, provenance="true").json()
+        assert dict(env.provider.odds_reads) == {}
+        legs, combined = body["legs"], body["combined"]
+        assert [leg["status"] for leg in legs] == ["priced", "priced"], [
+            leg["reason"] for leg in legs
+        ]
+        assert combined["status"] == "priced", combined
+        captured = [leg["captured_at"] for leg in legs]
+        assert captured == ["2026-03-14T19:12:40Z", "2026-03-14T19:12:00Z"], captured
+        fair = combined["fair"]
+        assert fair["as_of"] == min(captured) == "2026-03-14T19:12:00Z"
+        assert fair["as_of"] != body["priced_as_of"] == slip["placed_at"]
+        assert fair["min_books_used"] == min(leg["fair"]["books_used"] for leg in legs)
+        prov = json.loads(json.dumps(combined.pop("provenance")))
+        reproduced = reproduce(prov)
+        assert reproduced["fair.as_of"] == fair["as_of"]
+        assert reproduced["fair.min_books_used"] == fair["min_books_used"]
+
+
 def _without_provenance(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: _without_provenance(v) for k, v in value.items() if k != "provenance"}
@@ -366,6 +442,23 @@ def test_the_log_draft_is_a_bet_the_tracker_accepts(env: SlipEnv) -> None:
         "Castlereach United vs Dunhallow Town Draw Draw +425",
         "Castlereach United/Draw (vs Dunhallow Town) +105",
         "Brightwater Rovers Over 2.5 -107 (vs Dunhallow Town)",
+        # F01 review, round 3: the double-chance shape with the draw word joined by "-" or
+        # "/", or standing between the teams ("/" lost), was priced and drafted as the Draw.
+        "Castlereach United-Draw vs Dunhallow Town +105",
+        "Castlereach United Draw vs Dunhallow Town +105",
+        "Castlereach United/Draw vs Dunhallow Town +105",
+        # F01 final review of round 3: a spaced "/" next to the draw word (the usual way to
+        # write the double chance "Town or Draw") was priced and drafted as the Draw.
+        "Castlereach United vs Dunhallow Town / Draw +105",
+        "Castlereach United vs Dunhallow Town/ Draw +105",
+        "Castlereach United vs Dunhallow Town /Draw +105",
+        "Draw / Castlereach United vs Dunhallow Town +105",
+        "Draw/ Castlereach United vs Dunhallow Town +105",
+        "Draw /Castlereach United vs Dunhallow Town +105",
+        # Its final check: a "|" in place of the "/", and a "/" with a dash after it.
+        "Castlereach United vs Dunhallow Town | Draw +105",
+        "Draw | Castlereach United vs Dunhallow Town +105",
+        "Castlereach United vs Dunhallow Town / - Draw +105",
     ],
 )
 def test_a_special_market_is_not_priced_or_logged_as_the_main_market(
@@ -390,6 +483,138 @@ def test_a_special_market_is_not_priced_or_logged_as_the_main_market(
         (draft_leg,) = draft["legs"]
         assert draft_leg["market"] == "other" and draft_leg["event_id"] is None
         assert draft_leg["outcome_key"] is None and draft_leg["selection"] == line
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Castlereach United vs Dunhallow Town - Draw +240",
+        "Castlereach United vs Dunhallow Town Draw +240",
+        "Draw +240 Castlereach United vs Dunhallow Town",
+        "Castlereach United/Dunhallow Town draw +240",
+    ],
+)
+def test_the_draw_written_plainly_is_still_priced_and_logged(env: SlipEnv, line: str) -> None:
+    """F01 review, round 3: the rules that refuse the double-chance shape leave the plain
+    draw alone, written after both teams, before them, or after a spaced dash."""
+    body = env.post({"text": f"{line}\nStake $10\nBook: Northline"}).json()
+    (leg,) = body["legs"]
+    assert (leg["status"], leg["reason"]) == ("priced", None)
+    assert (leg["match"]["market"], leg["match"]["selection"]) == ("moneyline", "Draw")
+    assert leg["cost_per_100"] is not None
+    draft = body["log_draft"]
+    assert draft is not None and body["log_draft_missing"] == []
+    (draft_leg,) = draft["legs"]
+    assert (draft_leg["market"], draft_leg["outcome_key"], draft_leg["odds"]) == (
+        "moneyline",
+        "draw",
+        "+240",
+    )
+
+
+STRAIGHT = "Sunhaven Skylarks ML -119 (vs Marrow Point Beacons)"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The round-3 repro: the receipt's "Odds" line was read as a parlay total, so the
+        # straight bet answered ``legs_differ`` and could not be logged.
+        f"{STRAIGHT}\nOdds: -119\nStake $10\nBook: Northline",
+        f"{STRAIGHT}\nTotal odds -119\nStake $10\nBook: Northline",
+        f"Odds -119\n{STRAIGHT}\nStake $10\nBook: Northline",
+    ],
+)
+def test_an_odds_line_on_a_straight_bet_is_its_price_not_a_parlay(env: SlipEnv, text: str) -> None:
+    body = env.post({"text": text}).json()
+    (leg,) = body["legs"]
+    assert (leg["status"], leg["text"]) == ("priced", STRAIGHT)
+    assert body["combined"] is None and body["ignored_lines"] == []
+    draft = body["log_draft"]
+    assert draft is not None and body["log_draft_missing"] == []
+    assert (draft["bet_type"], draft["stake"], draft["sportsbook"]) == (
+        "straight",
+        10.0,
+        "Northline",
+    )
+    assert [item["odds"] for item in draft["legs"]] == ["-119"]
+
+
+def test_an_odds_line_at_another_price_withholds_the_straight_bet_honestly(
+    env: SlipEnv,
+) -> None:
+    """An "Odds" line that is not the one leg's price may be a parlay total with legs lost:
+    the line is answered ``cannot price`` like any line OddVex cannot place, and nothing is
+    combined or drafted; it is never called ``legs_differ``."""
+    body = env.post({"text": f"{STRAIGHT}\nOdds: +250\nStake $10\nBook: Northline"}).json()
+    assert [leg["text"] for leg in body["legs"]] == [STRAIGHT, "Odds: +250"]
+    assert all(leg["status"] == "cannot_price" for leg in body["legs"])
+    assert body["legs"][1]["reason_text"]
+    assert (body["combined"]["status"], body["combined"]["reason"]) == (
+        "cannot_price",
+        "leg_cannot_price",
+    )
+    assert body["log_draft"] is None and "all_legs" not in body["log_draft_missing"]
+
+
+UNPRICED_STRAIGHT = "Sunhaven Skylarks ML (vs Marrow Point Beacons)"
+
+
+@pytest.mark.parametrize(
+    ("text", "line"),
+    [
+        # The repro of the final check of round 3: the line was put among the slip's
+        # totals, which a single leg never shows, so the answer said the slip had no price
+        # while the "Odds" line was neither a leg nor listed.
+        (f"{UNPRICED_STRAIGHT}\nOdds: -119\nStake $10\nBook: Northline", "Odds: -119"),
+        (f"Total odds -119\n{UNPRICED_STRAIGHT}\nStake $10\nBook: Northline", "Total odds -119"),
+    ],
+)
+def test_an_odds_line_beside_a_leg_without_a_price_is_shown_and_used_for_nothing(
+    env: SlipEnv, text: str, line: str
+) -> None:
+    """The line may be the leg's price or a parlay's total with legs lost, so it is listed
+    among the lines not read as legs and its price is used for nothing: the leg keeps its
+    fair price but has no offered price and no cost, and nothing is drafted."""
+    body = env.post({"text": text}).json()
+    (leg,) = body["legs"]
+    assert (leg["status"], leg["text"]) == ("priced", UNPRICED_STRAIGHT)
+    assert leg["fair"] is not None
+    assert leg["offered"] is None and leg["cost_per_100"] is None
+    assert body["combined"] is None and body["ignored_lines"] == [line]
+    assert body["log_draft"] is None and body["log_draft_missing"] == ["leg_prices"]
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        "Stake $10\nPotential winnings $18.40",
+        "Total wager: $10.00\nEst. payout $28.40",
+        "Total stake $10\nWinnings $18.40\nTotal return $28.40",
+        "Wager $10\nEstimated payout: $18.40",
+    ],
+)
+def test_stake_and_payout_lines_of_a_receipt_leave_a_straight_bet_priced(
+    env: SlipEnv, lines: str
+) -> None:
+    """F01 review, round 3: a receipt's payout line was kept as a leg that names no team,
+    so even a straight bet was left wholly unpriced (``same_game_unknown``) with no draft."""
+    body = env.post({"text": f"{STRAIGHT}\n{lines}"}).json()
+    (leg,) = body["legs"]
+    assert (leg["status"], leg["reason"]) == ("priced", None)
+    assert body["combined"] is None and body["stake"] == 10.0
+    assert body["ignored_lines"] == lines.splitlines()[1:]
+    draft = body["log_draft"]
+    assert draft is not None and draft["bet_type"] == "straight" and draft["stake"] == 10.0
+    assert body["log_draft_missing"] == ["sportsbook"]
+
+
+def test_a_short_amount_after_a_payout_word_is_a_leg(env: SlipEnv) -> None:
+    """``To win 3`` has no "$" and no cents, so it is not read as a payout line and dropped:
+    it may be a short leg, and is answered like any line OddVex cannot place."""
+    body = env.post({"text": f"{STRAIGHT}\nTo win 3\nStake $10"}).json()
+    assert [leg["text"] for leg in body["legs"]] == [STRAIGHT, "To win 3"]
+    assert body["ignored_lines"] == [] and body["log_draft"] is None
 
 
 #: Slips with a line the grammar cannot read (F01 review, round 2). Before the repair each
@@ -525,6 +750,47 @@ def test_legs_that_do_not_add_up_to_the_slip_are_not_combined_or_logged(
     assert combined["fair"] is None and combined["offered"] is None
     assert combined["cost_per_100"] is None and combined["reason_text"]
     assert body["log_draft"] is None and "all_legs" in body["log_draft_missing"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"Parlay\n{STRAIGHT}\nTotal odds +250\nStake $10\nBook: Northline",
+        f"Same Game Parlay\n{STRAIGHT}\nOdds +250\nStake $10\nBook: Northline",
+        f"2-leg parlay\n{STRAIGHT}\nOdds +250\nStake $10\nBook: Northline",
+        f"Parlay (2 legs)\n{STRAIGHT}\nTotal odds: +250\nStake $10\nBook: Northline",
+    ],
+)
+def test_a_parlay_header_with_one_leg_and_an_odds_line_is_legs_differ(
+    env: SlipEnv, text: str
+) -> None:
+    """F01 final review of round 3: on a slip whose header says it is a parlay, the total
+    line was kept as a phantom leg (``no_team_found``) that left the real leg
+    ``same_game_unknown`` and, under a stated count of 2, made up the count. It is the
+    parlay's total: the one leg read is priced and the slip is refused as ``legs_differ``,
+    with no draft."""
+    body = env.post({"text": text}).json()
+    (leg,) = body["legs"]
+    assert (leg["text"], leg["status"], leg["reason"]) == (STRAIGHT, "priced", None)
+    combined = body["combined"]
+    assert (combined["status"], combined["reason"], combined["legs_counted"]) == (
+        "cannot_price",
+        "legs_differ",
+        1,
+    )
+    assert combined["fair"] is None and combined["cost_per_100"] is None
+    assert body["log_draft"] is None and "all_legs" in body["log_draft_missing"]
+
+
+@pytest.mark.parametrize("line", ["Price: -119", "Total price -119"])
+def test_a_price_line_on_a_straight_bet_is_its_price(env: SlipEnv, line: str) -> None:
+    """A receipt's "Price" line beside a straight bet at its price left the bet wholly
+    unpriced (the line was a leg naming no team). It is the bet's own price."""
+    body = env.post({"text": f"{STRAIGHT}\n{line}\nStake $10\nBook: Northline"}).json()
+    (leg,) = body["legs"]
+    assert (leg["status"], leg["text"]) == ("priced", STRAIGHT)
+    assert body["combined"] is None and body["log_draft"] is not None
+    assert body["log_draft"]["bet_type"] == "straight"
 
 
 def test_a_stated_leg_count_that_matches_changes_nothing(env: SlipEnv) -> None:

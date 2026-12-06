@@ -3705,6 +3705,17 @@ export interface components {
         };
         /** CombinedFairOut */
         CombinedFairOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The time the combined price is as of: the oldest of its legs' times, each leg's `captured_at` under archive pricing, else its `as_of`.
+             */
+            as_of: string;
+            /**
+             * Min Books Used
+             * @description The sample size: the fewest sportsbooks behind any leg's fair price (each leg's `fair.books_used`).
+             */
+            min_books_used: number;
             price: components["schemas"]["PriceOut"];
             /**
              * Probability
@@ -6383,7 +6394,7 @@ export interface components {
             data_mode: "synthetic" | "replay";
             /**
              * Ignored Lines
-             * @description Lines read as clearly not a leg (a header, a payout line or a line with no letter or digit), as written. Every other line is a leg.
+             * @description Lines read as clearly not a leg (a header, a payout line, a line with no letter or digit, or an odds line without a parlay word beside a single leg that has no price of its own, whose price is then used for nothing), as written, in slip order. Every other line is a leg, a stake, a sportsbook or a total.
              */
             ignored_lines: string[];
             /** Legs */

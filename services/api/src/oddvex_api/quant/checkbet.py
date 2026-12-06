@@ -5,6 +5,8 @@ whose legs are all in different games.
 Inputs use the plain shapes of :mod:`.market` (``quotes`` and ``clock``). ``books`` is a
 list of sportsbook ids (``[]`` when the user's books are not known). Every price is
 American odds as written on the slip (``offered``) or as quoted. Pure: no clock, no I/O.
+A leg of ``check.slip`` priced from the snapshot archive also carries ``captured_at``, the
+time its quotes were captured (ISO 8601, as the API writes it).
 
 The fair probability of a leg is the mean multiplicative no-vig probability of the
 outcome over every open, non-stale, fully priced book that quotes the leg's exact line,
@@ -15,6 +17,7 @@ says why. It is a consensus estimate of the market, not a prediction.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any
 
@@ -52,6 +55,8 @@ SLIP_OUTPUTS = (
     "legs_counted",
     "fair_probability",
     "fair_price",
+    "min_books_used",
+    "as_of",
     "offered",
     "offered_source",
     "cost_per_100",
@@ -194,6 +199,10 @@ def _same_game(legs: Sequence[dict[str, Any]]) -> bool:
     return False
 
 
+def _time(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
 def check_slip(
     legs: Sequence[dict[str, Any]],
     clock: Clock,
@@ -206,7 +215,12 @@ def check_slip(
     games. Not priced (``legs_differ``) when the legs read are not the slip it says it is:
     a header states another leg count, or the slip says it is a parlay (a parlay total or a
     parlay header) and fewer than 2 legs were read. Otherwise every output is null for a
-    single leg."""
+    single leg.
+
+    A priced combination also gives its sample size and its time, as each leg's fair price
+    does: ``min_books_used``, the fewest books behind any leg's fair probability, and
+    ``as_of``, the oldest of the legs' times (a leg's ``captured_at`` when it was priced
+    from the archive, else its clock's ``now``), as written in the input."""
     for leg in legs:
         if "clock" in leg and leg["clock"]["now"] != clock["now"]:
             raise ValueError("every priced leg is read at the slip's instant")
@@ -218,10 +232,12 @@ def check_slip(
     if _same_game(legs):
         return _slip_blank("cannot_price", "same_game", count)
     probabilities: list[float] = []
+    books_used: list[int] = []
+    times: list[str] = []
     for leg in legs:
         if "quotes" not in leg:
             return _slip_blank("cannot_price", "leg_cannot_price", count)
-        _, probability = _leg(
+        priced, probability = _leg(
             leg["quotes"],
             leg["clock"],
             leg["books"],
@@ -233,6 +249,8 @@ def check_slip(
         if probability is None:
             return _slip_blank("cannot_price", "leg_cannot_price", count)
         probabilities.append(probability)
+        books_used.append(priced["books_used"])
+        times.append(leg.get("captured_at") or leg["clock"]["now"])
     product = 1.0
     for probability in probabilities:
         product *= probability
@@ -243,6 +261,8 @@ def check_slip(
     out.update(
         fair_probability=fair_probability,
         fair_price=price_formats(_ONE / Decimal(str(fair_probability))),
+        min_books_used=min(books_used),
+        as_of=min(times, key=_time),
         offered_source=offered_rule,
     )
     offered_decimal: Decimal | None = None

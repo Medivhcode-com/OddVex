@@ -8,13 +8,21 @@ markets: :mod:`.matcher` does, conservatively, from what is read here.
 
 **No line that may be a leg is ignored.** A line is ignored only when it is clearly not a
 leg: a header made only of :data:`HEADER_WORDS` (with at most one leg count, as in
-``Parlay (2 legs)``), a payout line (``To win $80.12``, ``Cash out $9.50``) or a line with
-no letter or digit at all. A parlay total is a line of :data:`PARLAY_TOTAL_WORDS` and one
-price, nothing else. Every other line is a leg, so a line the grammar cannot read is
-answered ``cannot price`` with a reason instead of being dropped, and the slip's combined
-price and log draft then stop on it. A header's leg count and a parlay total are kept
-(``stated_legs``, ``parlay_stated``) so that ``check.slip`` can refuse a slip whose legs
-read do not add up to the slip it says it is.
+``Parlay (2 legs)``), a payout line (a word of :data:`PAYOUT_WORDS` and at most one amount
+of money, with ``$`` or exactly two decimals: ``To win $80.12``, ``Cash out $9.50``, not
+``To win 3``), a line with no letter or digit at all, or, in the one case below, a total
+line, which names no team or player. A stake line (a word of
+:data:`STAKE_WORDS` and one amount) is read as the stake. A total line is a line of
+:data:`PARLAY_TOTAL_WORDS` and one price, nothing else; without a parlay word
+(:data:`PARLAY_WORDS`), on a slip with no parlay header, beside a single leg at that leg's
+own price it is that price; beside a single leg with no price of its own it is listed with
+the ignored lines and its price is used for nothing; at another price it is a leg
+(:func:`_legs_and_totals`). Every other line is a leg, so a line the grammar cannot read
+is answered ``cannot price`` with a reason instead of being dropped, and the slip's
+combined price and log draft then stop on it. A header's leg count, and whether a header
+or a total line says the slip is a parlay, are kept (``stated_legs``, ``parlay_stated``)
+so that ``check.slip`` can refuse a slip whose legs read do not add up to the slip it says
+it is.
 
 Five rules keep an unreadable leg from looking like a readable one:
 
@@ -31,9 +39,13 @@ Five rules keep an unreadable leg from looking like a readable one:
    recorded in ``leftover_words``, and the matcher refuses the leg (``unparsed``) rather
    than read it as the main market: ``win to nil``, ``in overtime`` or a word the grammar
    has never seen are never priced as a moneyline. A draw word counts only once and on its
-   own: written twice (``Draw/Draw``) or joined to a team or another word by ``/``
-   (``United/Draw``), it is recorded (``draw_count``, ``draw_joined``) and the matcher
-   refuses the leg.
+   own: written twice (``Draw/Draw``), joined to a word by any mark with no space
+   between (``United/Draw``, ``United-Draw``, ``Draw&United``) or next to a ``/`` or
+   ``|`` even with spaces around it (``Town / Draw``, ``Draw /United``, ``Town | Draw``),
+   it is recorded
+   (``draw_count``, ``draw_joined``) and the matcher refuses the leg. It is also a token
+   (kind ``draw``), so between the two teams (``United Draw vs Town``, the ``/`` lost) it
+   marks the first team as the pick and the matcher refuses the leg as the Draw.
 5. No symbol is skipped either. A character that is neither a word character nor a space,
    outside every read token and name, must be one of :data:`ALLOWED_MARKS` (brackets, the
    ``/`` and ``@`` of a game, punctuation, a bullet); any other (``&``, ``+`` on its own,
@@ -224,27 +236,61 @@ _HEADER_SET = frozenset(HEADER_WORDS)
 #: Header words that say the slip is a parlay.
 _PARLAY_HEADER = frozenset({"parlay", "parlays", "sgp"})
 _LEG_COUNT = re.compile(r"(?<![\w.])(\d{1,2}) ?-? ?(?:legs?|picks?|selections?)(?!\w)")
-#: The words a parlay total line may hold besides its one price; one of the first three
-#: must be there.
+#: The words a parlay total line may hold besides its one price; one of ``parlay``,
+#: ``odds``, ``sgp`` or ``price`` must be there (``Total -119`` alone is not a total line).
 PARLAY_TOTAL_WORDS = ("parlay", "odds", "sgp", "total", "combined", "price")
 _PARLAY_TOTAL_SET = frozenset(PARLAY_TOTAL_WORDS)
-_PARLAY_TOTAL_NEEDS = frozenset({"parlay", "odds", "sgp"})
+_PARLAY_TOTAL_NEEDS = frozenset({"parlay", "odds", "sgp", "price"})
+#: The words of a total line that say the slip is a parlay. ``Odds -119`` or ``Total odds
+#: -119`` says nothing of the kind: on a straight bet's receipt it is the bet's own price.
+PARLAY_WORDS = frozenset({"parlay", "sgp"})
 #: Capitalised tokens that are never a team abbreviation.
 RESERVED_TOKENS = frozenset(
     {"ML", "PK", "EV", "EVEN", "OT", "SGP", "TT", "O", "U", "Q1", "Q2", "Q3", "Q4", "F5", "1H"}
 )
 
+#: A stake line: a stake word and one amount (optionally with what it pays). The one place
+#: a stake is read from; every word of :data:`STAKE_WORDS` is read here.
+STAKE_WORDS = ("stake", "risk", "wager", "bet amount", "amount", "total wager", "total stake")
 _STAKE = re.compile(
-    r"^(?:stake|risk|wager|bet amount|amount)\s?:?\s?(?:usd\s?)?\$?"
+    r"^(?:"
+    + "|".join(re.escape(w) for w in sorted(STAKE_WORDS, key=lambda w: (-len(w), w)))
+    + r")\s?:?\s?(?:usd\s?)?\$?"
     r"((?:\d{1,3}(?:,\d{3})+|\d{1,7})(?:\.\d{1,2})?)(?:\s?usd)?"
     r"(?:\s(?:to win|to pay|payout)\s?:?\s?\$?(?:\d{1,3}(?:,\d{3})+|\d{1,9})(?:\.\d{1,2})?)?$"
 )
-#: A payout line: its words and, at most, an amount of money. ``To win the title: ...`` is
-#: not one (it is a leg).
+#: The words of a payout line.
+PAYOUT_WORDS = (
+    "to win",
+    "to pay",
+    "to return",
+    "payout",
+    "total payout",
+    "potential payout",
+    "est payout",
+    "est. payout",
+    "estimated payout",
+    "potential win",
+    "potential winnings",
+    "winnings",
+    "potential return",
+    "total return",
+    "returns",
+    "cash out",
+    "cashout",
+)
+_AMOUNT = r"(?:\d{1,3}(?:,\d{3})+|\d{1,9})"
+#: An amount of money: with ``$`` (and at most two decimals), or with exactly two decimals.
+#: ``3`` alone is not one: it may be part of a short leg.
+_MONEY = r"(?:usd\s?)?(?:\$\s?" + _AMOUNT + r"(?:\.\d{1,2})?|" + _AMOUNT + r"\.\d{2})(?:\s?usd)?"
+#: A payout line: a payout word and, at most, one amount of money, nothing else. ``To win
+#: the title: ...`` and ``To win 3`` are not payout lines (each is kept as a leg).
 _PAYOUT = re.compile(
-    r"^(?:to win|to pay|to return|payout|total payout|potential payout|potential win"
-    r"|potential return|returns|cash ?out)"
-    r"(?:\s?:?\s?(?:usd\s?)?\$?(?:\d{1,3}(?:,\d{3})+|\d{1,9})(?:\.\d{1,2})?(?:\s?usd)?)?$"
+    r"^(?:"
+    + "|".join(re.escape(w) for w in sorted(PAYOUT_WORDS, key=lambda w: (-len(w), w)))
+    + r")(?:\s?:?\s?"
+    + _MONEY
+    + r")?$"
 )
 _BOOK_PREFIX = re.compile(r"^(?:book|sportsbook)\s?:\s?(.*)$")
 _DIGIT = re.compile(r"\d")
@@ -450,7 +496,8 @@ class LegLine:
     moneyline_word: bool = False
     draw_word: bool = False
     #: How many draw words stand outside the names, and whether one is joined to a word
-    #: by ``/`` (rule 4).
+    #: by a mark or stands next to a ``/`` or ``|`` (rule 4, :func:`_joined`,
+    #: :func:`_slash_beside`).
     draw_count: int = 0
     draw_joined: bool = False
     bare_total_word: bool = False
@@ -478,11 +525,14 @@ class ParsedSlip:
     sportsbook_key: str | None
     #: Every parlay total line's price.
     totals: list[int]
+    #: The lines read as clearly not a leg, in slip order: headers, payout lines, lines
+    #: with no letter or digit, and a total line without a parlay word beside a single leg
+    #: that has no price of its own (:func:`_legs_and_totals`).
     ignored_lines: list[str]
     #: Every leg count a header states (``Parlay (2 legs)``), in order.
     leg_counts: list[int] = field(default_factory=list)
-    #: Whether the slip says it is a parlay: a parlay total line, or a header with a parlay
-    #: word or a count of 2 or more.
+    #: Whether the slip says it is a parlay: a total line with a parlay word, or a header
+    #: with a parlay word or a count of 2 or more. ``Odds -119`` alone says nothing of it.
     parlay_stated: bool = False
 
     @property
@@ -576,10 +626,13 @@ def read_leg(position: int, raw: str, folded: Folded, lexicon: Lexicon) -> LegLi
     total_words = outside_names(_TOTAL_WORD)
     leg.draw_word = bool(draws)
     leg.draw_count = len(draws)
+    read = [(t.start, t.end) for t in tokens]
     leg.draw_joined = any(
-        text[:start].rstrip().endswith("/") or text[end:].lstrip().startswith("/")
-        for start, end in draws
+        _joined(text, start, end, read) or _slash_beside(text, start, end) for start, end in draws
     )
+    # A draw word is a token too: between the two teams it marks the first as the pick, as
+    # a price does, so the line is not read as the draw of the whole game (the matcher).
+    leg.tokens = sorted([*tokens, *(Token("draw", s, e) for s, e in draws)], key=lambda t: t.start)
     leg.unsupported = bool(unsupported)
     total_spans = [(t.start, t.end) for t in tokens if t.kind == "total"]
     leg.bare_total_word = any(
@@ -605,6 +658,53 @@ def read_leg(position: int, raw: str, folded: Folded, lexicon: Lexicon) -> LegLi
         and not any(s <= position < e for s, e in consumed)
     ]
     return leg
+
+
+def _joined(text: str, start: int, end: int, read: Sequence[tuple[int, int]]) -> bool:
+    """Whether the word at ``text[start:end]`` is joined to a word on either side by marks:
+    one or more characters that are neither a space nor a word character, with no space
+    between them and that word (``united-draw``, ``draw/town``, ``united&draw``). A mark of
+    a read token (the sign of ``draw +240``'s price) is not a mark here, and a token is not
+    a word."""
+
+    def in_token(position: int) -> bool:
+        return any(s <= position < e for s, e in read)
+
+    def mark(position: int) -> bool:
+        char = text[position]
+        return not char.isspace() and not _WORD.match(char) and not in_token(position)
+
+    def word(position: int) -> bool:
+        return _WORD.match(text[position]) is not None and not in_token(position)
+
+    before = start - 1
+    while before >= 0 and mark(before):
+        before -= 1
+    if before < start - 1 and before >= 0 and word(before):
+        return True
+    after = end
+    while after < len(text) and mark(after):
+        after += 1
+    return after > end and after < len(text) and word(after)
+
+
+#: The marks that join a draw word even with spaces around them: the ``/`` of ``Town or
+#: Draw`` and the ``|`` that text recognition often reads in its place.
+_SLASHES = ("/", "|")
+#: What may stand between a draw word and that mark: spaces, brackets, quotes, dashes.
+_SLASH_GAP = " ()[]'\u2019\"-"
+
+
+def _slash_beside(text: str, start: int, end: int) -> bool:
+    """Whether a ``/`` or ``|`` stands next to the word at ``text[start:end]`` with nothing
+    but spaces, brackets, quotes or dashes between them (``Town / Draw``, ``Draw /Town``,
+    ``Town / (Draw)``, ``Town | Draw``, ``Town / - Draw``): the usual way to write the
+    double chance ``Town or Draw``. Unlike the other marks of :func:`_joined`, these join
+    with spaces around them, as ``/`` did in round 2. ``Rovers/Town draw`` is not joined:
+    the slash there is not next to the draw word, and ``A vs B - Draw`` has no slash."""
+    return text[:start].rstrip(_SLASH_GAP).endswith(_SLASHES) or text[end:].lstrip(
+        _SLASH_GAP
+    ).startswith(_SLASHES)
 
 
 def _looks_like_a_bet(leg: LegLine) -> bool:
@@ -637,13 +737,14 @@ def _header(text: str) -> tuple[bool, int | None, bool]:
     return True, count, parlay
 
 
-def _is_parlay_total(leg: LegLine) -> bool:
-    """A line of :data:`PARLAY_TOTAL_WORDS` and exactly one price, and nothing else: no
-    name, spread, total, other word or digit."""
+def _parlay_total(leg: LegLine) -> bool | None:
+    """Whether a line is a total line, a line of :data:`PARLAY_TOTAL_WORDS` and exactly one
+    price and nothing else (no name, spread, total, other word or digit): ``None`` when it
+    is not one, else whether it holds a parlay word (:data:`PARLAY_WORDS`)."""
     if leg.teams or leg.players or leg.spreads or leg.totals or len(leg.prices) != 1:
-        return False
+        return None
     if leg.leftover_digit or leg.leftover_marks:
-        return False
+        return None
     price = next(t for t in leg.tokens if t.kind == "price")
     # Every word but the price itself, whatever else it might be read as (a market word,
     # a filler word, an unsupported phrase), must be a parlay total word.
@@ -652,9 +753,11 @@ def _is_parlay_total(leg: LegLine) -> bool:
         for m in _WORD.finditer(leg.folded.text)
         if not (price.start <= m.start() and m.end() <= price.end)
     ]
-    return all(w in _PARLAY_TOTAL_SET for w in words) and bool(
-        _PARLAY_TOTAL_NEEDS.intersection(words)
-    )
+    if not all(w in _PARLAY_TOTAL_SET for w in words) or not _PARLAY_TOTAL_NEEDS.intersection(
+        words
+    ):
+        return None
+    return bool(PARLAY_WORDS.intersection(words))
 
 
 def _money(text: str) -> Decimal:
@@ -672,15 +775,18 @@ def parse(text: str, lexicon: Lexicon) -> ParsedSlip:
             f"A slip may have at most {MAX_LINES} lines of at most {MAX_LINE_CHARS} characters.",
             {"max_lines": MAX_LINES, "max_line_chars": MAX_LINE_CHARS},
         )
-    legs: list[LegLine] = []
+    #: Every leg line, and every total line with whether it holds a parlay word, in order.
+    read: list[tuple[LegLine, bool | None]] = []
     stake: Decimal | None = None
     book_text: str | None = None
     book_key: str | None = None
-    totals: list[int] = []
-    ignored: list[str] = []
+    #: Every ignored line, with its place among the slip's lines.
+    ignored: list[tuple[int, str]] = []
+    #: The place of each line of ``read`` among the slip's lines.
+    read_at: list[int] = []
     counts: list[int] = []
     parlay_header = False
-    for raw in lines:
+    for at, raw in enumerate(lines):
         folded = fold_with_map(raw)
         text = folded.text
         stake_match = _STAKE.match(text)
@@ -694,21 +800,21 @@ def parse(text: str, lexicon: Lexicon) -> ParsedSlip:
             book_key = lexicon.sportsbooks.get(fold_key(name)) if name else None
             continue
         if _PAYOUT.match(text) or not _WORD.search(text):
-            ignored.append(raw)
+            ignored.append((at, raw))
             continue
         is_header, count, says_parlay = _header(text)
         if is_header:
-            ignored.append(raw)
+            ignored.append((at, raw))
             if count is not None:
                 counts.append(count)
             parlay_header = parlay_header or says_parlay
             continue
-        leg = read_leg(len(legs), raw, folded, lexicon)
-        if _is_parlay_total(leg):
-            totals.append(leg.prices[0])
-            continue
-        # Every other line may be a leg, and is kept as one.
-        legs.append(leg)
+        leg = read_leg(len(read), raw, folded, lexicon)
+        # A total line, or any other line: every other line may be a leg, and is kept as one.
+        read.append((leg, _parlay_total(leg)))
+        read_at.append(at)
+    legs, totals, parlay_total, unread = _legs_and_totals(read, parlay_header)
+    ignored.extend((read_at[index], read[index][0].text) for index in unread)
     if not any(_looks_like_a_bet(leg) for leg in legs):
         raise SlipRefused("no_legs_found", "No bet was found in this slip.")
     if len(legs) > MAX_LEGS:
@@ -721,10 +827,54 @@ def parse(text: str, lexicon: Lexicon) -> ParsedSlip:
         book_text,
         book_key,
         totals,
-        ignored,
+        [raw for _, raw in sorted(ignored)],
         leg_counts=counts,
-        parlay_stated=parlay_header or bool(totals),
+        parlay_stated=parlay_header or parlay_total,
     )
+
+
+def _legs_and_totals(
+    read: Sequence[tuple[LegLine, bool | None]], parlay_header: bool
+) -> tuple[list[LegLine], list[int], bool, list[int]]:
+    """The legs, the slip's total prices, whether a total line says the slip is a parlay,
+    and the places in ``read`` of the total lines that are listed with the ignored lines.
+
+    A total line with a parlay word is always a total, and so is any total line on a slip
+    whose header says it is a parlay (a parlay word or a count of 2 or more:
+    ``parlay_header``), so that a parlay read with one leg is still refused as
+    ``legs_differ`` by ``check.slip``. Otherwise a total line without a parlay word (``Odds
+    -119``, ``Total odds -119``) is the parlay's total beside two or more legs. Beside one
+    leg at that leg's own price it is the leg's price and says nothing about a parlay.
+    Beside one leg with no price of its own it may be the leg's price or a parlay's total
+    with legs lost, so its price is used for nothing: it is not copied to the leg (which
+    would price and draft the bet at what may be a parlay's price) and is not a total; the
+    line is listed with the ignored lines, so the answer still shows it, and the leg, with
+    no offered price, has no cost and no draft. At any other price its meaning is just as
+    uncertain, and it is kept as a leg, which is answered ``cannot price``: the slip is then
+    neither combined nor drafted."""
+    legs = [leg for leg, total in read if total is None]
+    single = len(legs) == 1 and not parlay_header
+    one = legs[0].offered if single else None
+    kept: list[LegLine] = []
+    totals: list[int] = []
+    unread: list[int] = []
+    parlay = False
+    for index, (leg, total) in enumerate(read):
+        if total is None:
+            kept.append(leg)
+            continue
+        if not total and single:
+            if one is None:
+                unread.append(index)
+                continue
+            if one != leg.prices[0]:
+                kept.append(leg)
+                continue
+        totals.append(leg.prices[0])
+        parlay = parlay or total
+    for position, leg in enumerate(kept):
+        leg.position = position
+    return kept, totals, parlay, unread
 
 
 def leg_texts(slip: ParsedSlip) -> Sequence[str]:

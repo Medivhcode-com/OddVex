@@ -499,6 +499,8 @@ def _check_slip_sample(rng: random.Random) -> dict[str, Any]:
         if s.chance(rng, 0.8):
             leg = _check_leg_sample(rng)
             leg["clock"] = clock
+            if s.chance(rng, 0.3):  # priced from the archive: when its quotes were captured
+                leg["captured_at"] = s.time_before(rng, 1800)
             legs.append({"event_id": event, "games": [event], **leg})
         else:
             games = [f"e{s.whole(rng, 1, 5)}" for _ in range(s.whole(rng, 0, 2))]
@@ -550,8 +552,10 @@ _F01 = (
         ("legs", "clock"),
         checkbet.SLIP_OUTPUTS,
         "A parlay of legs in different games: the product of the legs' fair probabilities "
-        "(6 places) and its price, the offered price (the slip's total, or the product of "
-        "the legs' prices) and 100 x (1 - offered decimal x that probability), to the cent; "
+        "(6 places) and its price, the fewest books behind any leg's fair probability, the "
+        "oldest of the legs' times (a leg's archive capture time, else the instant it is "
+        "priced at), the offered price (the slip's total, or the product of the legs' "
+        "prices) and 100 x (1 - offered decimal x that probability), to the cent; "
         "not priced when two legs may share a game or a leg is not priced, or when the legs "
         "read are not the slip it states (another leg count, or a parlay with one leg).",
         _check_slip_sample,

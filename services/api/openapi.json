@@ -4735,6 +4735,29 @@
       },
       "CombinedFairOut": {
         "properties": {
+          "as_of": {
+            "description": "The time the combined price is as of: the oldest of its legs' times, each leg's `captured_at` under archive pricing, else its `as_of`.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
+          "min_books_used": {
+            "description": "The sample size: the fewest sportsbooks behind any leg's fair price (each leg's `fair.books_used`).",
+            "title": "Min Books Used",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "check.slip"
+              ]
+            }
+          },
           "price": {
             "$ref": "#/components/schemas/PriceOut",
             "x-oddvex-number": {
@@ -4758,7 +4781,9 @@
         },
         "required": [
           "probability",
-          "price"
+          "price",
+          "min_books_used",
+          "as_of"
         ],
         "title": "CombinedFairOut",
         "type": "object",
@@ -11786,7 +11811,7 @@
             "type": "string"
           },
           "ignored_lines": {
-            "description": "Lines read as clearly not a leg (a header, a payout line or a line with no letter or digit), as written. Every other line is a leg.",
+            "description": "Lines read as clearly not a leg (a header, a payout line, a line with no letter or digit, or an odds line without a parlay word beside a single leg that has no price of its own, whose price is then used for nothing), as written, in slip order. Every other line is a leg, a stake, a sportsbook or a total.",
             "items": {
               "type": "string"
             },

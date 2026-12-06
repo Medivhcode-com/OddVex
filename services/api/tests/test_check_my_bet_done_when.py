@@ -11,14 +11,17 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterator
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
+from oddvex_api.archive.view import ArchiveView, Coverage
+from oddvex_api.checkbet import pricing
 from oddvex_api.checkbet.matcher import MATCH_REASONS
+from oddvex_api.checkbet.schemas import LegReason
 from oddvex_api.quant.checkbet import check_slip
 
-from .check_my_bet_support import SLIPS, SlipEnv, build_env, oracle_match
+from .check_my_bet_support import SLIPS, SlipEnv, build_env, oracle_match, set_flags
 from .conftest import FROZEN_NOW, AppFactory
 
 
@@ -88,23 +91,152 @@ def test_fifty_slips_resolve_every_leg_matched_or_cannot_price(slip_env: SlipEnv
 
 
 # --------------------------------------------------------------------- line 2
-def test_no_leg_is_priced_on_an_uncertain_match(slip_env: SlipEnv) -> None:
+#: Every reason a leg can have, in exactly one group, as the service behaves:
+#: the matcher's reasons (an uncertain match: no match is kept and nothing is read)...
+UNCERTAIN = frozenset(MATCH_REASONS)
+#: ...the same-game gate (the leg keeps its match; nothing is read for it)...
+SAME_GAME = frozenset({"same_game", "same_game_unknown"})
+#: ...the archive cannot prove the leg (nothing is read for it, and the archive path reads
+#: no live quote at all)...
+ARCHIVE = frozenset({"archive_unavailable", "not_captured", "archive_gap", "archive_pruned"})
+#: ...and a certain match whose quotes do not support a price: the quotes are read, every
+#: number is null.
+PRICING = frozenset(
+    {
+        "line_not_offered",
+        "stale_quotes",
+        "no_usable_quote",
+        "inconsistent_market",
+        "too_few_books",
+        "out_of_range",
+    }
+)
+GROUPS = {"uncertain": UNCERTAIN, "same_game": SAME_GAME, "archive": ARCHIVE, "pricing": PRICING}
+#: The groups whose legs have no quote read for them.
+NOT_READ = UNCERTAIN | SAME_GAME | ARCHIVE
+NUMBERS = ("fair", "best_overall", "best_at_your_books", "cost_per_100")
+
+#: Focused slips for what the 50 fixture slips do not give (their counts are stated
+#: elsewhere, so the fixture is left as it is): a matched leg beside a player OddVex does
+#: not know (``same_game_unknown``); a matched archive leg whose own game the archive
+#: cannot prove (in the fixture every archive reason comes with no match); and an archive
+#: slip while the archive is off (``archive_unavailable``, posted last).
+UNKNOWN_GAME = {
+    "id": "focused-same-game-unknown",
+    "text": "Winterbourne Lodestars ML -116 (vs Frostholm Glaciers)\n"
+    "Corvin Ashdale over 2.5 shots +120",
+}
+ARCHIVE_OFF = next(slip for slip in SLIPS if slip["id"] == "archive-01")
+ARCHIVE_MATCHED = {
+    "id": "focused-archive-matched",
+    "text": ARCHIVE_OFF["text"].splitlines()[0],
+    "placed_at": ARCHIVE_OFF["placed_at"],
+}
+
+
+def test_every_leg_reason_is_in_exactly_one_group() -> None:
+    """A reason added to ``LegReason`` later fails here until it is given a group, and so a
+    rule below."""
+    reasons = get_args(LegReason)
+    assert len(set(reasons)) == len(reasons)
+    for reason in reasons:
+        owners = [name for name, group in GROUPS.items() if reason in group]
+        assert len(owners) == 1, (reason, owners)
+    assert set().union(*GROUPS.values()) == set(reasons)
+
+
+def _spy_on_quote_reads(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
+    """Every call of ``pricing.read_quotes`` (the only code that reads quotes, on both paths),
+    as the match it was given."""
+    calls: list[tuple[Any, ...]] = []
+    real = pricing.read_quotes
+
+    def spy(match: Any, event: Any, board: Any) -> pricing.Quoted:
+        calls.append((match.event_id, match.market, match.outcome_key, match.line))
+        return real(match, event, board)
+
+    monkeypatch.setattr(pricing, "read_quotes", spy)
+    return calls
+
+
+def _check_reasons(
+    env: SlipEnv, calls: list[tuple[Any, ...]], slip: dict[str, Any], seen: Counter[str]
+) -> dict[str, Any]:
+    """Post one slip and check every leg with a reason against its group's rule, and that
+    exactly the legs that are priced or in the pricing group had their quotes read."""
+    calls.clear()
+    env.provider.odds_reads.clear()
+    body = _answer(env, slip)
+    reads = Counter(calls)
+    live = dict(env.provider.odds_reads)
+    read_legs = [
+        leg for leg in body["legs"] if leg["status"] == "priced" or leg["reason"] in PRICING
+    ]
+    assert reads == Counter(_match(leg) for leg in read_legs), (slip["id"], reads)
+    if body["pricing"] == "archive":
+        assert live == {}, (slip["id"], live)
+    else:
+        assert live == Counter(leg["match"]["event_id"] for leg in read_legs), (slip["id"], live)
+    for leg in body["legs"]:
+        reason = leg["reason"]
+        where = (slip["id"], leg["position"], reason)
+        if reason is None:
+            assert leg["status"] == "priced", where
+            continue
+        seen[reason] += 1
+        assert leg["status"] == "cannot_price", where
+        for name in NUMBERS:
+            assert leg[name] is None, (where, name)
+        if reason in UNCERTAIN:
+            assert leg["match"] is None, where
+        elif reason in SAME_GAME | PRICING:
+            assert leg["match"] is not None, where
+        if reason in NOT_READ and leg["match"] is not None:
+            assert _match(leg) not in reads, where
+            assert leg["match"]["event_id"] not in live, where
+        if reason in PRICING:
+            key = _match(leg)
+            assert key is not None and reads[key] == 1, where
+    return body
+
+
+def test_no_leg_is_priced_on_an_uncertain_match(
+    slip_env: SlipEnv, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _spy_on_quote_reads(monkeypatch)
     seen: Counter[str] = Counter()
     for slip in SLIPS:
-        body = _answer(slip_env, slip)
+        body = _check_reasons(slip_env, calls, slip, seen)
         for leg, oracle in zip(body["legs"], slip["expect"]["legs"], strict=True):
-            if oracle["reason"] not in MATCH_REASONS:
-                continue
-            seen[oracle["reason"]] += 1
-            where = (slip["id"], leg["position"], oracle["reason"])
-            assert leg["status"] == "cannot_price", where
-            assert leg["reason"] == oracle["reason"], where
-            assert leg["match"] is None, where
-            for name in ("fair", "best_overall", "best_at_your_books", "cost_per_100"):
-                assert leg[name] is None, (where, name)
-    # Every rule is exercised, the two that most often catch a guess at least twice.
-    assert set(seen) == set(MATCH_REASONS), set(MATCH_REASONS) - set(seen)
+            assert leg["reason"] == oracle["reason"], (slip["id"], leg["position"])
+    unknown = _check_reasons(slip_env, calls, UNKNOWN_GAME, seen)
+    assert [leg["reason"] for leg in unknown["legs"]] == [
+        "same_game_unknown",
+        "market_not_supported",
+    ]
+    # The leg's game is in the covering capture, but its own coverage answers
+    # ``archive_pruned`` (as when a prune removes its rows between two reads): the leg keeps
+    # its match and nothing is read for it.
+    event_id = ARCHIVE_OFF["expect"]["legs"][0]["match"]["event_id"]
+    real = ArchiveView.coverage
+
+    def unproven(view: ArchiveView, event: str) -> Coverage:
+        found = real(view, event)
+        return Coverage("archive_pruned", found.snapshot) if event == event_id else found
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ArchiveView, "coverage", unproven)
+        pruned = _check_reasons(slip_env, calls, ARCHIVE_MATCHED, seen)
+    (leg,) = pruned["legs"]
+    assert (leg["reason"], leg["match"]["event_id"]) == ("archive_pruned", event_id)
+    set_flags(slip_env.app, snapshot_archive=False)
+    off = _check_reasons(slip_env, calls, ARCHIVE_OFF, seen)
+    assert {leg["reason"] for leg in off["legs"]} == {"archive_unavailable"}
+    # Every reason of the first three groups is seen; the two rules that most often catch a
+    # guess at least twice. (The pricing group needs real quotes; the fixture gives three.)
+    assert set(NOT_READ) <= set(seen), set(NOT_READ) - set(seen)
     assert seen["ambiguous_event"] >= 2 and seen["needs_both_teams"] >= 2
+    assert set(seen) & PRICING >= {"too_few_books", "stale_quotes", "line_not_offered"}
 
 
 # --------------------------------------------------------------------- line 3
