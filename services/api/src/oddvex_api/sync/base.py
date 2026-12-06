@@ -8,7 +8,7 @@ or stores sportsbook credentials and never scrapes a sportsbook.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Protocol, runtime_checkable
 
@@ -70,6 +70,11 @@ class FetchResult:
     bets: tuple[ExternalBet, ...]
     #: Provider state to persist after a *successful* import (cursor etc.).
     state: dict[str, Any]
+    #: The first and last UTC date (inclusive) for which ``bets`` holds every bet the
+    #: account had, or ``None`` when the provider does not say. Read only by the sync
+    #: inbox (F02), and only while its flag is on; a provider that reports nothing is
+    #: never checked for gaps.
+    coverage: tuple[date, date] | None = None
 
 
 @runtime_checkable

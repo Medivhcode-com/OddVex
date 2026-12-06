@@ -16,5 +16,6 @@ payloads into OddVex's canonical models.
 | `odds_snapshots.sample.json` | Moneyline / spread / total quotes incl. suspended and off-the-board books |
 | `player_game_log.sample.json` | One fictional player's recent stat lines |
 | `invalid_payloads.sample.json` | Payloads the adapter must reject |
+| `sync_inbox/scenarios.json` | Sync inbox (F02): import pages, hand actions and the exceptions each scenario must raise (`services/api/tests/test_sync_inbox.py`) |
 
 Do not put real provider responses, credentials or personal data here.

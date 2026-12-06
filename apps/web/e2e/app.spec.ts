@@ -799,7 +799,9 @@ test.describe("alerts and notifications", () => {
     await expect(page.getByRole("banner").getByText("1 unread")).toBeAttached();
     // Alert copy reports a fact; it never tells anyone to bet.
     const text = (await notifications.innerText()).toLowerCase();
-    for (const banned of ["bet now", "hurry", "don't miss", "lock", "guaranteed", "act fast"]) expect(text).not.toContain(banned);
+    for (const banned of ["bet now", "hurry", "don't miss", "guaranteed", "act fast"]) expect(text).not.toContain(banned);
+    // "lock" (or "locks") as a word, as the copy guard reads it: the synthetic team "Redwater Clockmakers" is not one.
+    expect(text).not.toMatch(/(?<![\w.])locks?(?![\w(])/);
 
     // Loading the page again must not notify twice.
     await page.reload();

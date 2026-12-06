@@ -112,12 +112,42 @@
             "title": "Sync Connections",
             "type": "array"
           },
+          "sync_inbox_resolutions": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExportInboxResolutionOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sync inbox (F02): every correction and dismissal you confirmed, oldest first, with what undoing it needs. Null when there is none. Added later; optional for older clients.",
+            "title": "Sync Inbox Resolutions"
+          },
           "sync_runs": {
             "items": {
               "$ref": "#/components/schemas/SyncRunOut"
             },
             "title": "Sync Runs",
             "type": "array"
+          },
+          "sync_source_records": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExportSourceRecordOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sync inbox (F02): what the sync source last sent for each imported bet. Null when there is none. Added later; optional for older clients.",
+            "title": "Sync Source Records"
           },
           "user": {
             "$ref": "#/components/schemas/UserOut"
@@ -5490,6 +5520,28 @@
           "kind"
         ]
       },
+      "DateRangeOut": {
+        "properties": {
+          "from_date": {
+            "description": "First date, inclusive (UTC).",
+            "format": "date",
+            "title": "From Date",
+            "type": "string"
+          },
+          "to_date": {
+            "description": "Last date, inclusive (UTC).",
+            "format": "date",
+            "title": "To Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_date",
+          "to_date"
+        ],
+        "title": "DateRangeOut",
+        "type": "object"
+      },
       "DeleteUserRequest": {
         "properties": {
           "confirm_email": {
@@ -6389,6 +6441,240 @@
           "created_at"
         ],
         "title": "ExportGrantOut",
+        "type": "object"
+      },
+      "ExportInboxResolutionOut": {
+        "description": "Account export: one inbox correction or dismissal, with what undoing it needs\n(``restore``: for a removed duplicate, the whole bet).",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bet Id"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "exception_id": {
+            "title": "Exception Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "other_bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Bet Id"
+          },
+          "restore": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restore"
+          },
+          "reverted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverted At"
+          },
+          "shown": {
+            "additionalProperties": true,
+            "title": "Shown",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "exception_id",
+          "kind",
+          "action",
+          "shown",
+          "created_at"
+        ],
+        "title": "ExportInboxResolutionOut",
+        "type": "object"
+      },
+      "ExportSourceRecordOut": {
+        "description": "Account export: what the sync source last sent for one imported bet, as stored.",
+        "properties": {
+          "bet_id": {
+            "title": "Bet Id",
+            "type": "string"
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "external_bet_id": {
+            "title": "External Bet Id",
+            "type": "string"
+          },
+          "first_selection": {
+            "title": "First Selection",
+            "type": "string"
+          },
+          "leg_results": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Leg Results",
+            "type": "array"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As stored, or null.",
+            "title": "Payout"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "seen_at": {
+            "format": "date-time",
+            "title": "Seen At",
+            "type": "string"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "stake": {
+            "description": "As stored, in dollars with two places.",
+            "title": "Stake",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bet_id",
+          "external_bet_id",
+          "sportsbook",
+          "placed_at",
+          "first_selection",
+          "status",
+          "stake",
+          "leg_results",
+          "seen_at"
+        ],
+        "title": "ExportSourceRecordOut",
         "type": "object"
       },
       "ExportUserRequest": {
@@ -7650,6 +7936,695 @@
           }
         },
         "title": "InAppPreferencesOut",
+        "type": "object"
+      },
+      "InboxAccountOut": {
+        "properties": {
+          "bet_count": {
+            "title": "Bet Count",
+            "type": "integer"
+          },
+          "compared_bets": {
+            "description": "How many of this account's imported bets the source has settled, by its stored copy of what the source sent: only those have their grading compared. A bet the source still shows as open, or with no stored copy (imported while the inbox was off), is not compared.",
+            "title": "Compared Bets",
+            "type": "integer"
+          },
+          "comparison_note": {
+            "description": "Plain sentences about this account's imported bets: how many were compared with what the source sent, and why the others were not. Show it as it is.",
+            "title": "Comparison Note",
+            "type": "string"
+          },
+          "connection_id": {
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "coverage": {
+            "description": "The dates imported completely, newest first (at most 50).",
+            "items": {
+              "$ref": "#/components/schemas/DateRangeOut"
+            },
+            "title": "Coverage",
+            "type": "array"
+          },
+          "coverage_note": {
+            "description": "One plain sentence about the dates imported.",
+            "title": "Coverage Note",
+            "type": "string"
+          },
+          "coverage_state": {
+            "description": "checked: every import recorded the dates it brought in completely. partial: at least one did not, so no gap up to `unchecked_until` can be shown. none: no import recorded its dates, so gaps cannot be checked.",
+            "enum": [
+              "checked",
+              "partial",
+              "none"
+            ],
+            "title": "Coverage State",
+            "type": "string"
+          },
+          "coverage_total": {
+            "description": "How many date ranges there are in all.",
+            "title": "Coverage Total",
+            "type": "integer"
+          },
+          "imports_failed": {
+            "title": "Imports Failed",
+            "type": "integer"
+          },
+          "imports_succeeded": {
+            "title": "Imports Succeeded",
+            "type": "integer"
+          },
+          "is_mock": {
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncRunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_synced_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Synced At"
+          },
+          "provider_name": {
+            "title": "Provider Name",
+            "type": "string"
+          },
+          "source_open_bets": {
+            "description": "How many of this account's imported bets the source still showed as open at the last import, so are not compared yet.",
+            "title": "Source Open Bets",
+            "type": "integer"
+          },
+          "unchecked_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "partial: gaps up to this date cannot be checked.",
+            "title": "Unchecked Until"
+          }
+        },
+        "required": [
+          "connection_id",
+          "label",
+          "provider_name",
+          "is_mock",
+          "bet_count",
+          "compared_bets",
+          "source_open_bets",
+          "comparison_note",
+          "imports_succeeded",
+          "imports_failed",
+          "coverage_state",
+          "coverage",
+          "coverage_total",
+          "coverage_note"
+        ],
+        "title": "InboxAccountOut",
+        "type": "object"
+      },
+      "InboxBetOut": {
+        "description": "One bet as one side recorded it: stored values only, nothing calculated.",
+        "properties": {
+          "bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The OddVex bet. Null on the source side.",
+            "title": "Bet Id"
+          },
+          "external_bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Bet Id"
+          },
+          "first_selection": {
+            "title": "First Selection",
+            "type": "string"
+          },
+          "leg_count": {
+            "title": "Leg Count",
+            "type": "integer"
+          },
+          "origin": {
+            "description": "manual: entered by hand in OddVex. sync: imported into OddVex. source: what the sync source last sent for this bet.",
+            "enum": [
+              "manual",
+              "sync",
+              "source"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout"
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OddVex side only, as stored.",
+            "title": "Profit"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "settled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settled At"
+          },
+          "settled_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "OddVex side only: user, auto, or null for an import.",
+            "title": "Settled By"
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "stake": {
+            "title": "Stake",
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "settled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bet_id",
+          "origin",
+          "sportsbook",
+          "placed_at",
+          "status",
+          "stake",
+          "leg_count",
+          "first_selection"
+        ],
+        "title": "InboxBetOut",
+        "type": "object"
+      },
+      "InboxChangeOut": {
+        "properties": {
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxBetOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the bet was removed."
+          },
+          "before": {
+            "$ref": "#/components/schemas/InboxBetOut"
+          }
+        },
+        "required": [
+          "before",
+          "after"
+        ],
+        "title": "InboxChangeOut",
+        "type": "object"
+      },
+      "InboxCountsOut": {
+        "properties": {
+          "duplicate": {
+            "title": "Duplicate",
+            "type": "integer"
+          },
+          "gap": {
+            "title": "Gap",
+            "type": "integer"
+          },
+          "grading": {
+            "title": "Grading",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gap",
+          "duplicate",
+          "grading"
+        ],
+        "title": "InboxCountsOut",
+        "type": "object"
+      },
+      "InboxExceptionOut": {
+        "properties": {
+          "actions": {
+            "items": {
+              "enum": [
+                "correct",
+                "dismiss"
+              ],
+              "type": "string"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sync account; null once it has been disconnected.",
+            "title": "Connection Id"
+          },
+          "connection_label": {
+            "title": "Connection Label",
+            "type": "string"
+          },
+          "correction_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a correction does, or null when only dismiss is offered.",
+            "title": "Correction Text"
+          },
+          "dates": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DateRangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Gap: the dates not imported."
+          },
+          "dismiss_text": {
+            "title": "Dismiss Text",
+            "type": "string"
+          },
+          "id": {
+            "description": "Deterministic: the same exception keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "gap",
+              "duplicate",
+              "grading"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "oddvex": {
+            "$ref": "#/components/schemas/InboxSideOut"
+          },
+          "source": {
+            "$ref": "#/components/schemas/InboxSideOut"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "connection_label",
+          "source",
+          "oddvex",
+          "actions",
+          "dismiss_text"
+        ],
+        "title": "InboxExceptionOut",
+        "type": "object"
+      },
+      "InboxOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/InboxAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "awaiting_bets": {
+            "description": "Imported bets of a connected account with no stored copy of what the source sent (imported while the inbox was off): compared if an import from their account brings them in again.",
+            "title": "Awaiting Bets",
+            "type": "integer"
+          },
+          "compared_bets": {
+            "description": "Of those, how many the source has settled, by the stored copy of what it sent: only those have their grading compared.",
+            "title": "Compared Bets",
+            "type": "integer"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/InboxCountsOut",
+            "description": "Open exceptions by kind, whatever `kind` asks."
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/InboxExceptionOut"
+            },
+            "title": "Exceptions",
+            "type": "array"
+          },
+          "imported_bets": {
+            "description": "Your imported bets, from every account.",
+            "title": "Imported Bets",
+            "type": "integer"
+          },
+          "kept_bets": {
+            "description": "Imported bets kept when their account was disconnected, and not compared: no import can bring what the source sent for them.",
+            "title": "Kept Bets",
+            "type": "integer"
+          },
+          "kept_compared_bets": {
+            "description": "Of `compared_bets`, those kept when their account was disconnected: compared with the last copy the source sent, which no import can update.",
+            "title": "Kept Compared Bets",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "source_open_bets": {
+            "description": "Imported bets the source still showed as open at the last import from their account: not compared yet; an import that brings the source's result compares them.",
+            "title": "Source Open Bets",
+            "type": "integer"
+          },
+          "summary": {
+            "description": "Plain sentences about how many imported bets were compared for grading and why the others were not. Show it when `exceptions` is empty: it never says more than was compared, and promises a later comparison only where an import can bring one.",
+            "title": "Summary",
+            "type": "string"
+          },
+          "total": {
+            "description": "Open exceptions matching `kind`.",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accounts",
+          "imported_bets",
+          "compared_bets",
+          "source_open_bets",
+          "awaiting_bets",
+          "kept_bets",
+          "kept_compared_bets",
+          "summary",
+          "counts",
+          "total",
+          "limit",
+          "offset",
+          "exceptions"
+        ],
+        "title": "InboxOut",
+        "type": "object"
+      },
+      "InboxResolutionOut": {
+        "properties": {
+          "action": {
+            "enum": [
+              "correct",
+              "dismiss"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bet Id"
+          },
+          "can_revert": {
+            "title": "Can Revert",
+            "type": "boolean"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InboxChangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a correction: your record before and after."
+          },
+          "connection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "exception_id": {
+            "title": "Exception Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "gap",
+              "duplicate",
+              "grading"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "other_bet_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Bet Id"
+          },
+          "reverted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reverted At"
+          },
+          "shown": {
+            "$ref": "#/components/schemas/InboxShownOut",
+            "description": "The exception as you saw it when you acted."
+          }
+        },
+        "required": [
+          "id",
+          "exception_id",
+          "kind",
+          "action",
+          "shown",
+          "created_at",
+          "can_revert"
+        ],
+        "title": "InboxResolutionOut",
+        "type": "object"
+      },
+      "InboxResolutionPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InboxResolutionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "InboxResolutionPageOut",
+        "type": "object"
+      },
+      "InboxShownOut": {
+        "properties": {
+          "oddvex": {
+            "$ref": "#/components/schemas/InboxSideOut"
+          },
+          "source": {
+            "$ref": "#/components/schemas/InboxSideOut"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "source",
+          "oddvex"
+        ],
+        "title": "InboxShownOut",
+        "type": "object"
+      },
+      "InboxSideOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Source side: when the source last sent this bet (the comparison is against the source as of this time).",
+            "title": "As Of"
+          },
+          "bets": {
+            "items": {
+              "$ref": "#/components/schemas/InboxBetOut"
+            },
+            "title": "Bets",
+            "type": "array"
+          },
+          "summary": {
+            "description": "One plain sentence about what this side recorded.",
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "summary",
+          "bets"
+        ],
+        "title": "InboxSideOut",
         "type": "object"
       },
       "LeaderboardOut": {
@@ -12407,6 +13382,32 @@
           "connection_id": {
             "title": "Connection Id",
             "type": "string"
+          },
+          "covered_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sync inbox (F02): the first UTC date for which this import brought in every bet the account had. Recorded only while the inbox is on, for a run that left no bet out and whose provider said; null otherwise.",
+            "title": "Covered From"
+          },
+          "covered_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sync inbox (F02): the last such date, inclusive.",
+            "title": "Covered To"
           },
           "duplicate_count": {
             "description": "Bets skipped because they were already imported.",
@@ -21994,6 +22995,471 @@
         "summary": "Import bets from a connection",
         "tags": [
           "sync"
+        ]
+      }
+    },
+    "/v1/sync/inbox": {
+      "get": {
+        "description": "Lists each sync account with the dates its imports brought in completely, and every open exception: dates not imported between two imported ranges (`gap`), a hand-entered bet that looks like an imported one (`duplicate`), and an imported bet the source graded differently from your OddVex record (`grading`). Each exception shows what the source and OddVex each recorded, as stored; nothing is calculated. Exceptions are worked out on every read and keep their id while nothing about them changes. `counts` ignores `kind`; `total` is what paging uses. `summary` says how many imported bets were compared for grading and why the others were not; show it when nothing is listed. One read per user at a time (429 with `Retry-After` while another runs).",
+        "operationId": "get_sync_inbox",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "gap",
+                    "duplicate",
+                    "grading"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Which dates your sync accounts imported, and what needs a look",
+        "tags": [
+          "sync-inbox"
+        ]
+      }
+    },
+    "/v1/sync/inbox/exceptions/{exception_id}/correct": {
+      "post": {
+        "description": "The POST is the confirmation. A grading disagreement: your bet takes the source's result (and its amount, when it sent one), with the payout and profit worked out by the tracker's registered methods. A likely duplicate: the bet you entered by hand is removed and the imported one stays. Only your OddVex record changes; nothing is sent to a sportsbook. Audited, and undone by `POST /v1/sync/inbox/resolutions/{id}/revert`. Counts towards the per-user write limit.",
+        "operationId": "correct_inbox_exception",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exception_id",
+            "required": true,
+            "schema": {
+              "maxLength": 48,
+              "pattern": "^(gap|duplicate|grading)_[0-9a-f]{32}$",
+              "title": "Exception Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResolutionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`exception_changed` (it changed or was handled: reload), `cannot_correct` (the message says why), `inbox_history_full` or `inbox_restore_full`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Correct your OddVex record as the source recorded it",
+        "tags": [
+          "sync-inbox"
+        ]
+      }
+    },
+    "/v1/sync/inbox/exceptions/{exception_id}/dismiss": {
+      "post": {
+        "description": "Nothing about your bets changes. A dismissed grading disagreement comes back if either side changes. Audited and can be undone. Counts towards the per-user write limit.",
+        "operationId": "dismiss_inbox_exception",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exception_id",
+            "required": true,
+            "schema": {
+              "maxLength": 48,
+              "pattern": "^(gap|duplicate|grading)_[0-9a-f]{32}$",
+              "title": "Exception Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResolutionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`exception_changed` (it changed or was handled: reload), `cannot_correct` (the message says why), `inbox_history_full` or `inbox_restore_full`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Keep your record as it is and hide this item",
+        "tags": [
+          "sync-inbox"
+        ]
+      }
+    },
+    "/v1/sync/inbox/resolutions": {
+      "get": {
+        "operationId": "list_inbox_resolutions",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResolutionPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your inbox history, newest first",
+        "tags": [
+          "sync-inbox"
+        ]
+      }
+    },
+    "/v1/sync/inbox/resolutions/{resolution_id}/revert": {
+      "post": {
+        "description": "Puts back exactly what the correction changed, or shows a dismissed item again. Refused with 409 `record_changed` when the bet has changed since the correction (edit it by hand instead), `already_reverted`, or `bet_limit_reached` when a removed bet cannot come back because the account is full. Counts towards the per-user write limit.",
+        "operationId": "revert_inbox_resolution",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "resolution_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{32}$",
+              "title": "Resolution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxResolutionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Cannot be undone; the message says why"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo a correction or a dismissal",
+        "tags": [
+          "sync-inbox"
         ]
       }
     },

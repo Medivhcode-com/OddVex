@@ -7,6 +7,7 @@ import type { Href } from 'expo-router';
  * tabs. The odds board on the web is the Games tab here. `/app/community/picks/{id}` and
  * `/app/community/profiles/{handle}` open the pick and the profile; those screens check the `community` flag
  * themselves, so a link that arrives while the flag is off lands on the "not available" state.
+ * `/app/tracker/inbox` opens the sync inbox, which checks the `sync_inbox` flag itself.
  * `/responsible-gambling`, the web page the assistant's support replies link to, opens Settings, whose
  * "Responsible gambling" panel carries the same helpline, crisis line and links.
  */
@@ -33,7 +34,7 @@ export function appRoute(href: string): Href | null {
   }
   if (section === 'tools') return '/tools';
   if (section === 'parlay') return '/parlay';
-  if (section === 'tracker') return '/tracker';
+  if (section === 'tracker') return parts[2] === 'inbox' ? '/inbox' : '/tracker';
   if (section === 'settings') return '/settings';
   if (section === 'assistant') return '/assistant';
   if (section === 'notifications') return '/notifications';

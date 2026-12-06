@@ -530,8 +530,11 @@ def test_every_stored_column_is_in_the_export() -> None:
     columns = {column.name for column in ProfileSettings.__table__.columns}
     assert columns - {"user_id"} == set(ProfileSettingsExportOut.model_fields)
     assert "profile_settings" in AccountExportOut.model_fields
-    # Appended after the fields before it; F01 appended entitlement_uses after it.
-    assert list(AccountExportOut.model_fields)[-2:] == ["profile_settings", "entitlement_uses"]
+    # Appended after every member before it; F01 appended entitlement_uses right after it
+    # (later items append after that).
+    fields = list(AccountExportOut.model_fields)
+    assert fields.index("profile_settings") == fields.index("entitlement_grants") + 1
+    assert fields.index("entitlement_uses") == fields.index("profile_settings") + 1
 
 
 def test_export_and_delete_cover_profile_settings(

@@ -110,6 +110,7 @@ export const FLAGGED_PATHS: readonly FlaggedPath[] = [
   { path: "/app/community/leaderboard", flag: "community_leaderboard", prefix: true },
   { path: "/app/admin/community", flag: "community", prefix: true },
   { path: "/app/check", flag: "check_my_bet" },
+  { path: "/app/tracker/inbox", flag: "sync_inbox" },
 ];
 
 /** The flags a path needs, without duplicates. Empty for a page that is always there. */

@@ -119,6 +119,13 @@ _SPECS = (
         "Check My Bet: paste a bet slip to see each leg's fair price, the best price at "
         "your sportsbooks and the cost per $100; log it to your tracker. Off by default.",
     ),
+    FlagSpec(
+        "sync_inbox",
+        False,
+        "Sync and settlement inbox: which dates each sync account imported, gaps, likely "
+        "duplicates and grading disagreements, with corrections to your OddVex record that "
+        "you confirm and can undo. While off, imports record nothing extra.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

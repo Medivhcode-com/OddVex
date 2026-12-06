@@ -681,7 +681,12 @@ def test_sync_import_notifies_and_counts_towards_the_reminder_once(
         "error_message",
         "started_at",
         "finished_at",
+        # Added by F02 (sync inbox): the dates the import brought in completely. Both are
+        # null while the sync_inbox flag is off, as it is here.
+        "covered_from",
+        "covered_to",
     }
+    assert (run.json()["covered_from"], run.json()["covered_to"]) == (None, None)
     items = listing(client, headers)["items"]
     assert sorted(n["kind"] for n in items) == ["stake_reminder", "sync_finished"]
     finished = next(n for n in items if n["kind"] == "sync_finished")

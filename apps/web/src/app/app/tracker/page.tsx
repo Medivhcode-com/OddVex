@@ -17,6 +17,7 @@ import { flagOn, getFlags } from "@/lib/flags";
 import { formatDay, formatMoney, formatPercent, formatSignedPercent, titleCase } from "@/lib/format";
 import { getLeagues, leagueLabel } from "@/lib/leagues";
 import { currentUser } from "@/lib/session";
+import { mayUse } from "@/lib/may-use";
 import { loadEvery, settledDescription, settledPaging, trackerHref } from "@/lib/tracker";
 import type { Bet, BetSummary, Book, Breakdown, League } from "@/lib/types";
 
@@ -146,7 +147,13 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   }
 
   const reminder = await api<Schemas["StakeReminderOut"]>("/v1/me/stake-reminder", { auth: true }).catch(() => null);
-  const analytics = flagOn(await getFlags(), "tracker_analytics");
+  const flags = await getFlags();
+  const analytics = flagOn(flags, "tracker_analytics");
+  // Sync inbox (F02): the entry point shows only when its flag is on and the server says
+  // this account may use it. While the flag is off nothing is read for it.
+  const inbox =
+    flagOn(flags, "sync_inbox") &&
+    mayUse(await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null), "sync_inbox");
   // Open bets have their own request, read to the end, so none is pushed out of the list by
   // newer settled bets. Settled bets are read one page at a time; the page is in the address.
   const [summary, open, leagues, books, syncProviders, syncConnections] = await Promise.all([
@@ -172,7 +179,18 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         title="Bet tracker"
         description="Results you enter yourself are self-reported. Past results don't predict future ones."
         actions={
-          analytics ? (
+          inbox ? (
+            <div className="flex flex-wrap gap-2">
+              <ButtonLink href="/app/tracker/inbox" variant="secondary">
+                Sync inbox
+              </ButtonLink>
+              {analytics ? (
+                <ButtonLink href="/app/tracker/analytics" variant="secondary">
+                  Analytics
+                </ButtonLink>
+              ) : null}
+            </div>
+          ) : analytics ? (
             <ButtonLink href="/app/tracker/analytics" variant="secondary">
               Analytics
             </ButtonLink>

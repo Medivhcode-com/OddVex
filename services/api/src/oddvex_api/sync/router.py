@@ -19,6 +19,8 @@ from ..errors import (
     ErrorResponse,
     not_found,
 )
+from ..flags.service import is_enabled
+from ..inbox import capture as inbox_capture
 from ..notifications import service as notifications
 from ..notifications import templates
 from ..provenance.records import record_for
@@ -189,6 +191,8 @@ def run_sync(
 ) -> SyncRunOut:
     connection = _owned_connection(db, user.id, connection_id)
     provider = _provider(request, connection.provider)
+    # Sync inbox (F02): read once; while off the import records nothing extra.
+    inbox_on = is_enabled(db, "sync_inbox", settings)
     staked_before = notifications.staked_this_week(db, user.id, now)
     result = service.run_import(
         db,
@@ -211,6 +215,9 @@ def run_sync(
             "Another import of this account was running at the same time. Try again.",
             details={"retryable": True},
         ) from exc
+    if inbox_on:
+        inbox_capture.record(db, connection, result, now)
+        db.flush()
     write_audit(
         db,
         request,

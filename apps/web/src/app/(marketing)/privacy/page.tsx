@@ -26,6 +26,12 @@ export default function Page() {
           <li><strong>Weekly staking reminder:</strong> the weekly amount you set, if you set one.</li>
           <li><strong>Profile settings:</strong> if you set any, your state, the sportsbooks you use, your odds format and your unit size, kept with your account so each device you sign in on shows the same.</li>
           <li><strong>Sync connections:</strong> in the preview these are mock connections. They hold no sportsbook credentials.</li>
+          <li>
+            <strong>Sync inbox:</strong> when it is switched on, a copy of what a sync connection last sent for each bet it imports (the result, stake, payout, times,
+            sportsbook name, first selection and each leg&rsquo;s result), the dates each import brought in completely, and every correction and dismissal you confirm in
+            the inbox, with the items as you saw them. A bet you remove as a duplicate is kept in full until you undo the removal, so it can be put back. These are kept
+            for the life of your account, including the copies of imported bets held in that history after you disconnect an account and delete its bets.
+          </li>
           <li><strong>Account messages:</strong> the email-confirmation and password-reset messages addressed to you. In the preview they are stored on our server and not sent.</li>
           <li>
             <strong>Security log:</strong> a record of sign-ins and of actions on your account, such as changing a password, logging, settling or deleting a bet, following a
@@ -52,7 +58,7 @@ export default function Page() {
         <p>
           Settings, then Download my data, gives you one JSON file. It holds your account details (email address, display name, role, plan, when the account was created,
           when you confirmed your age and whether your email address is confirmed), your bets, watchlist, alert rules, notifications and notification choices, your
-          staking reminder, your sync connections and import runs, your own security log entries and, if you used the community, your profile, picks, comments, follows,
+          staking reminder, your sync connections and import runs, your sync inbox records and history, your own security log entries and, if you used the community, your profile, picks, comments, follows,
           likes, blocks and the reports you made.
         </p>
         <p>
@@ -64,7 +70,7 @@ export default function Page() {
         <p>You can delete individual bets, alerts, notifications and watchlist entries at any time.</p>
         <p>
           Settings, then Delete account, deletes your account and, with it, your bets, watchlist, alert rules, notifications, notification choices, staking reminder, sync
-          connections and import runs, stored account messages and everything you posted in the community, graded picks included. They are gone from the live database
+          connections and import runs, sync inbox records and history, stored account messages and everything you posted in the community, graded picks included. They are gone from the live database
           as soon as the request completes, and this cannot be undone.
         </p>
         <p>Deleting an account does not remove everything:</p>

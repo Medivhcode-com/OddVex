@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -49,6 +49,17 @@ class SyncRunOut(BaseModel):
     )
     started_at: datetime
     finished_at: datetime | None = None
+    covered_from: date | None = Field(
+        default=None,
+        description=(
+            "Sync inbox (F02): the first UTC date for which this import brought in every bet "
+            "the account had. Recorded only while the inbox is on, for a run that left no "
+            "bet out and whose provider said; null otherwise."
+        ),
+    )
+    covered_to: date | None = Field(
+        default=None, description="Sync inbox (F02): the last such date, inclusive."
+    )
 
 
 class SyncConnectionOut(BaseModel):

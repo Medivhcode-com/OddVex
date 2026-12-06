@@ -40,6 +40,7 @@ DEFAULTS = {
     "data_feeds": False,
     "suppression_hook": False,
     "check_my_bet": False,
+    "sync_inbox": False,
 }
 
 
@@ -159,6 +160,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "odds_history_hours": {"enabled": True, "limit": 48},
             # F01: the free cap is counted only while gating is on; the preview is unlimited.
             "check_my_bet.checks_per_day": {"enabled": True, "limit": None},
+            "sync_inbox": {"enabled": True, "limit": None},
         },
     }
 

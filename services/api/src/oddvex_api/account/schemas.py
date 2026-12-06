@@ -9,6 +9,7 @@ from ..alerts.schemas import AlertRuleOut
 from ..auth.schemas import UserOut
 from ..bets.schemas import ExportedBetOut
 from ..community.schemas import CommunityExportOut
+from ..inbox.schemas import ExportInboxResolutionOut, ExportSourceRecordOut
 from ..notifications.schemas import (
     NotificationOut,
     NotificationPreferencesOut,
@@ -98,5 +99,20 @@ class AccountExportOut(BaseModel):
         description=(
             "Uses counted against a capped allowance, such as Check My Bet's free daily "
             "checks: one row per feature. Added later; older clients ignore it."
+        ),
+    )
+    sync_inbox_resolutions: list[ExportInboxResolutionOut] | None = Field(
+        default=None,
+        description=(
+            "Sync inbox (F02): every correction and dismissal you confirmed, oldest first, "
+            "with what undoing it needs. Null when there is none. Added later; optional "
+            "for older clients."
+        ),
+    )
+    sync_source_records: list[ExportSourceRecordOut] | None = Field(
+        default=None,
+        description=(
+            "Sync inbox (F02): what the sync source last sent for each imported bet. "
+            "Null when there is none. Added later; optional for older clients."
         ),
     )

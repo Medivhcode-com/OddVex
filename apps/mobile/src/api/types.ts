@@ -79,6 +79,12 @@ export type SyncProvider = Schemas['SyncProviderOut'];
 export type SyncConnection = Schemas['SyncConnectionOut'];
 export type SyncRun = Schemas['SyncRunOut'];
 export type SyncDelete = Schemas['SyncConnectionDeleteOut'];
+export type SyncInbox = Schemas['InboxOut'];
+export type SyncInboxException = Schemas['InboxExceptionOut'];
+export type SyncInboxAccount = Schemas['InboxAccountOut'];
+export type SyncInboxBet = Schemas['InboxBetOut'];
+export type SyncInboxResolution = Schemas['InboxResolutionOut'];
+export type SyncInboxResolutionPage = Schemas['InboxResolutionPageOut'];
 
 export type AlertRule = Schemas['AlertRuleOut'];
 export type AlertState = AlertRule['state'];

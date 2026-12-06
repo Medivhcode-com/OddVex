@@ -30,6 +30,8 @@ from .models import (
     StakeReminder,
     SyncConnection,
     SyncImportRun,
+    SyncInboxResolution,
+    SyncSourceRecord,
     User,
     WatchlistItem,
 )
@@ -67,6 +69,8 @@ __all__ = [
     "StakeReminder",
     "SyncConnection",
     "SyncImportRun",
+    "SyncInboxResolution",
+    "SyncSourceRecord",
     "User",
     "WatchlistItem",
     "make_engine",

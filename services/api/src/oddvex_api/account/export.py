@@ -60,6 +60,7 @@ from ..db import (
     utcnow,
 )
 from ..errors import not_found
+from ..inbox import export as inbox_export
 from ..notifications import service as notifications_service
 from ..profile import service as profile_service
 from ..ratelimit import UserStreamResponse
@@ -200,7 +201,12 @@ def _head(app: FastAPI, session: Session, user: User) -> tuple[dict[str, Any], s
             )
         ],
     )
-    return document.model_dump(mode="json"), handle, board.provider.data_mode
+    head = document.model_dump(mode="json")
+    # The two sync inbox members (F02) are null for an account with no row for them, and
+    # streamed (below) for one that has rows.
+    for key in inbox_export.present(session, user.id):
+        head[key] = []
+    return head, handle, board.provider.data_mode
 
 
 def _audit_json(row: AuditLog) -> str:
@@ -397,6 +403,16 @@ def _chunks(
             ),
         },
     }
+    for key, (model, when, ident, as_json) in inbox_export.STREAMED.items():
+        if head.get(key) is not None:
+            streamed[key] = lambda model=model, when=when, ident=ident, as_json=as_json: _array(
+                session_factory,
+                select(model).where(model.user_id == user_id),
+                when,
+                ident,
+                lambda: inbox_export.BATCH,
+                _each(as_json),
+            )
     missing = _missing(head, streamed)
     if missing:  # pragma: no cover - the response model has these keys
         raise RuntimeError(f"AccountExportOut no longer has {missing}")

@@ -1,0 +1,1377 @@
+{
+ "about": "Synthetic fixtures for the sync and settlement inbox (F02). Fictional teams, a fictional book and fictional ids. Every date is before the frozen test clock (2026-03-14T19:30Z). Amounts are decimal strings; prices are American odds. Each scenario lists the pages its provider serves in order, the steps to replay through the public API, and the exceptions it must raise.",
+ "book": "Lanternfish Sportsbook (synthetic)",
+ "scenarios": {
+  "gap": {
+   "pages": [
+    {
+     "coverage": [
+      "2026-01-05",
+      "2026-01-24"
+     ],
+     "bets": [
+      {
+       "id": "fx-gap-0001",
+       "type": "straight",
+       "stake": "15.00",
+       "legs": [
+        {
+         "selection": "Sunhaven Skylarks ML",
+         "market": "moneyline",
+         "league": "mlb",
+         "event": "Sunhaven Skylarks at Millbrook Millwrights",
+         "american": 150,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-08T00:00:00Z",
+       "result": "won",
+       "payout": "37.50",
+       "settled_at": "2026-01-08T04:00:00Z"
+      }
+     ]
+    },
+    {
+     "coverage": [
+      "2026-01-29",
+      "2026-02-14"
+     ],
+     "bets": [
+      {
+       "id": "fx-gap-0001",
+       "type": "straight",
+       "stake": "15.00",
+       "legs": [
+        {
+         "selection": "Sunhaven Skylarks ML",
+         "market": "moneyline",
+         "league": "mlb",
+         "event": "Sunhaven Skylarks at Millbrook Millwrights",
+         "american": 150,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-08T00:00:00Z",
+       "result": "won",
+       "payout": "37.50",
+       "settled_at": "2026-01-08T04:00:00Z"
+      },
+      {
+       "id": "fx-gap-0002",
+       "type": "straight",
+       "stake": "12.00",
+       "legs": [
+        {
+         "selection": "Under 8.5",
+         "market": "total",
+         "league": "mlb",
+         "event": "Fairwind Halyards at Pinecrest Lamplighters",
+         "american": 120,
+         "result": "lost"
+        }
+       ],
+       "placed_at": "2026-02-02T00:00:00Z",
+       "result": "lost",
+       "payout": "0.00",
+       "settled_at": "2026-02-02T04:00:00Z"
+      }
+     ]
+    },
+    {
+     "coverage": [
+      "2026-01-20",
+      "2026-02-01"
+     ],
+     "bets": [
+      {
+       "id": "fx-gap-0001",
+       "type": "straight",
+       "stake": "15.00",
+       "legs": [
+        {
+         "selection": "Sunhaven Skylarks ML",
+         "market": "moneyline",
+         "league": "mlb",
+         "event": "Sunhaven Skylarks at Millbrook Millwrights",
+         "american": 150,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-08T00:00:00Z",
+       "result": "won",
+       "payout": "37.50",
+       "settled_at": "2026-01-08T04:00:00Z"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "import": 1
+    },
+    {
+     "import": 2
+    },
+    {
+     "manual": {
+      "ref": "hand-gap-0001",
+      "bet_type": "straight",
+      "stake": 10.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-01-26T18:00:00Z",
+      "legs": [
+       {
+        "selection": "Brightwater Rovers ML",
+        "market": "moneyline",
+        "league": "soccer",
+        "event_label": "Brightwater Rovers at Aldermoor Athletic",
+        "odds": -105
+       }
+      ]
+     }
+    }
+   ],
+   "expected": [
+    {
+     "kind": "gap",
+     "dates": [
+      "2026-01-25",
+      "2026-01-28"
+     ]
+    }
+   ]
+  },
+  "duplicate": {
+   "pages": [
+    {
+     "coverage": [
+      "2026-01-29",
+      "2026-02-14"
+     ],
+     "bets": [
+      {
+       "id": "fx-dup-0001",
+       "type": "straight",
+       "stake": "25.00",
+       "legs": [
+        {
+         "selection": "Harbor City Tides ML",
+         "market": "moneyline",
+         "league": "nba",
+         "event": "Ironvale Anvils at Harbor City Tides",
+         "american": -135,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-02-03T18:00:00Z",
+       "result": "won",
+       "payout": "43.52",
+       "settled_at": "2026-02-03T23:00:00Z"
+      },
+      {
+       "id": "fx-dup-0002",
+       "type": "straight",
+       "stake": "30.00",
+       "legs": [
+        {
+         "selection": "Harbor City Tides -1.5",
+         "market": "spread",
+         "league": "nba",
+         "event": "Ironvale Anvils at Harbor City Tides",
+         "line": "-1.5",
+         "american": -110,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-02-04T18:00:00Z",
+       "result": "won",
+       "payout": "57.27",
+       "settled_at": "2026-02-04T23:00:00Z"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "import": 1
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-copy",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T20:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-a-window",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-05T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-b-stake",
+      "bet_type": "straight",
+      "stake": 25.01,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-c-book",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Kestrel Bets (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-d-market",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides -1.5",
+        "market": "spread",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-e-price",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -140
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-f-legs",
+      "bet_type": "parlay",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       },
+       {
+        "selection": "Northgate Gales ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Northgate Gales at Larkspur Bay Herons",
+        "odds": -120
+       }
+      ],
+      "odds": -135
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-g-league",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "wnba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-h-event",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Northgate Gales at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-i-line",
+      "bet_type": "straight",
+      "stake": 30.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-04T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Ironvale Anvils +1.5",
+        "market": "spread",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "line": 1.5,
+        "odds": -110
+       }
+      ]
+     }
+    }
+   ],
+   "expected": [
+    {
+     "kind": "duplicate",
+     "external": "fx-dup-0001",
+     "manual": "hand-dup-copy"
+    }
+   ]
+  },
+  "misgrade": {
+   "pages": [
+    {
+     "coverage": [
+      "2026-01-05",
+      "2026-01-24"
+     ],
+     "bets": [
+      {
+       "id": "fx-grade-0001",
+       "type": "straight",
+       "stake": "25.00",
+       "legs": [
+        {
+         "selection": "Frostholm Glaciers -1.5",
+         "market": "spread",
+         "league": "nhl",
+         "event": "Coldspring Ospreys at Frostholm Glaciers",
+         "american": -110,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-10T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-grade-0002",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Over 44.5",
+         "market": "total",
+         "league": "nfl",
+         "event": "Westmere Wardens at Granite Falls Boulders",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-11T01:00:00Z",
+       "result": "won",
+       "payout": "40.00",
+       "settled_at": "2026-01-11T05:00:00Z"
+      },
+      {
+       "id": "fx-grade-0003",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Thornfield Stags -3",
+         "market": "spread",
+         "league": "nfl",
+         "event": "Cinder Lake Voyagers at Thornfield Stags",
+         "american": -110,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-12T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      }
+     ]
+    },
+    {
+     "coverage": [
+      "2026-01-05",
+      "2026-02-14"
+     ],
+     "bets": [
+      {
+       "id": "fx-grade-0001",
+       "type": "straight",
+       "stake": "25.00",
+       "legs": [
+        {
+         "selection": "Frostholm Glaciers -1.5",
+         "market": "spread",
+         "league": "nhl",
+         "event": "Coldspring Ospreys at Frostholm Glaciers",
+         "american": -110,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-10T01:00:00Z",
+       "result": "won",
+       "payout": "47.73",
+       "settled_at": "2026-01-10T05:00:00Z"
+      },
+      {
+       "id": "fx-grade-0002",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Over 44.5",
+         "market": "total",
+         "league": "nfl",
+         "event": "Westmere Wardens at Granite Falls Boulders",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-11T01:00:00Z",
+       "result": "won",
+       "payout": "40.00",
+       "settled_at": "2026-01-11T05:00:00Z"
+      },
+      {
+       "id": "fx-grade-0003",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Thornfield Stags -3",
+         "market": "spread",
+         "league": "nfl",
+         "event": "Cinder Lake Voyagers at Thornfield Stags",
+         "american": -110,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-12T01:00:00Z",
+       "result": "won",
+       "payout": "38.19",
+       "settled_at": "2026-01-12T05:00:00Z"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "import": 1
+    },
+    {
+     "action": {
+      "settle": "fx-grade-0001",
+      "result": "lost",
+      "settled_at": "2026-01-11T09:00:00Z"
+     }
+    },
+    {
+     "action": {
+      "settle": "fx-grade-0003",
+      "result": "won",
+      "settled_at": "2026-01-12T06:00:00Z"
+     }
+    },
+    {
+     "import": 2
+    }
+   ],
+   "expected": [
+    {
+     "kind": "grading",
+     "external": "fx-grade-0001"
+    }
+   ]
+  },
+  "combined": {
+   "pages": [
+    {
+     "coverage": [
+      "2026-01-05",
+      "2026-01-24"
+     ],
+     "bets": [
+      {
+       "id": "fx-gap-0001",
+       "type": "straight",
+       "stake": "15.00",
+       "legs": [
+        {
+         "selection": "Sunhaven Skylarks ML",
+         "market": "moneyline",
+         "league": "mlb",
+         "event": "Sunhaven Skylarks at Millbrook Millwrights",
+         "american": 150,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-08T00:00:00Z",
+       "result": "won",
+       "payout": "37.50",
+       "settled_at": "2026-01-08T04:00:00Z"
+      },
+      {
+       "id": "fx-grade-0001",
+       "type": "straight",
+       "stake": "25.00",
+       "legs": [
+        {
+         "selection": "Frostholm Glaciers -1.5",
+         "market": "spread",
+         "league": "nhl",
+         "event": "Coldspring Ospreys at Frostholm Glaciers",
+         "american": -110,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-10T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-grade-0002",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Over 44.5",
+         "market": "total",
+         "league": "nfl",
+         "event": "Westmere Wardens at Granite Falls Boulders",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-11T01:00:00Z",
+       "result": "won",
+       "payout": "40.00",
+       "settled_at": "2026-01-11T05:00:00Z"
+      },
+      {
+       "id": "fx-grade-0003",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Thornfield Stags -3",
+         "market": "spread",
+         "league": "nfl",
+         "event": "Cinder Lake Voyagers at Thornfield Stags",
+         "american": -110,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-12T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      }
+     ]
+    },
+    {
+     "coverage": [
+      "2026-01-29",
+      "2026-02-14"
+     ],
+     "bets": [
+      {
+       "id": "fx-gap-0001",
+       "type": "straight",
+       "stake": "15.00",
+       "legs": [
+        {
+         "selection": "Sunhaven Skylarks ML",
+         "market": "moneyline",
+         "league": "mlb",
+         "event": "Sunhaven Skylarks at Millbrook Millwrights",
+         "american": 150,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-08T00:00:00Z",
+       "result": "won",
+       "payout": "37.50",
+       "settled_at": "2026-01-08T04:00:00Z"
+      },
+      {
+       "id": "fx-gap-0002",
+       "type": "straight",
+       "stake": "12.00",
+       "legs": [
+        {
+         "selection": "Under 8.5",
+         "market": "total",
+         "league": "mlb",
+         "event": "Fairwind Halyards at Pinecrest Lamplighters",
+         "american": 120,
+         "result": "lost"
+        }
+       ],
+       "placed_at": "2026-02-02T00:00:00Z",
+       "result": "lost",
+       "payout": "0.00",
+       "settled_at": "2026-02-02T04:00:00Z"
+      },
+      {
+       "id": "fx-dup-0001",
+       "type": "straight",
+       "stake": "25.00",
+       "legs": [
+        {
+         "selection": "Harbor City Tides ML",
+         "market": "moneyline",
+         "league": "nba",
+         "event": "Ironvale Anvils at Harbor City Tides",
+         "american": -135,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-02-03T18:00:00Z",
+       "result": "won",
+       "payout": "43.52",
+       "settled_at": "2026-02-03T23:00:00Z"
+      },
+      {
+       "id": "fx-grade-0001",
+       "type": "straight",
+       "stake": "25.00",
+       "legs": [
+        {
+         "selection": "Frostholm Glaciers -1.5",
+         "market": "spread",
+         "league": "nhl",
+         "event": "Coldspring Ospreys at Frostholm Glaciers",
+         "american": -110,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-10T01:00:00Z",
+       "result": "won",
+       "payout": "47.73",
+       "settled_at": "2026-01-10T05:00:00Z"
+      },
+      {
+       "id": "fx-grade-0002",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Over 44.5",
+         "market": "total",
+         "league": "nfl",
+         "event": "Westmere Wardens at Granite Falls Boulders",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-11T01:00:00Z",
+       "result": "won",
+       "payout": "40.00",
+       "settled_at": "2026-01-11T05:00:00Z"
+      },
+      {
+       "id": "fx-grade-0003",
+       "type": "straight",
+       "stake": "20.00",
+       "legs": [
+        {
+         "selection": "Thornfield Stags -3",
+         "market": "spread",
+         "league": "nfl",
+         "event": "Cinder Lake Voyagers at Thornfield Stags",
+         "american": -110,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-12T01:00:00Z",
+       "result": "won",
+       "payout": "38.19",
+       "settled_at": "2026-01-12T05:00:00Z"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "import": 1
+    },
+    {
+     "action": {
+      "settle": "fx-grade-0001",
+      "result": "lost",
+      "settled_at": "2026-01-11T09:00:00Z"
+     }
+    },
+    {
+     "action": {
+      "settle": "fx-grade-0003",
+      "result": "won",
+      "settled_at": "2026-01-12T06:00:00Z"
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-gap-0001",
+      "bet_type": "straight",
+      "stake": 10.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-01-26T18:00:00Z",
+      "legs": [
+       {
+        "selection": "Brightwater Rovers ML",
+        "market": "moneyline",
+        "league": "soccer",
+        "event_label": "Brightwater Rovers at Aldermoor Athletic",
+        "odds": -105
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-copy",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T20:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-a-window",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-05T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-b-stake",
+      "bet_type": "straight",
+      "stake": 25.01,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-c-book",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Kestrel Bets (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-d-market",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides -1.5",
+        "market": "spread",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-e-price",
+      "bet_type": "straight",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -140
+       }
+      ]
+     }
+    },
+    {
+     "manual": {
+      "ref": "hand-dup-decoy-f-legs",
+      "bet_type": "parlay",
+      "stake": 25.0,
+      "sportsbook": "Lanternfish Sportsbook (synthetic)",
+      "placed_at": "2026-02-03T19:00:00Z",
+      "legs": [
+       {
+        "selection": "Tides ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Ironvale Anvils at Harbor City Tides",
+        "odds": -135
+       },
+       {
+        "selection": "Northgate Gales ML",
+        "market": "moneyline",
+        "league": "nba",
+        "event_label": "Northgate Gales at Larkspur Bay Herons",
+        "odds": -120
+       }
+      ],
+      "odds": -135
+     }
+    },
+    {
+     "import": 2
+    }
+   ],
+   "expected": [
+    {
+     "kind": "gap",
+     "dates": [
+      "2026-01-25",
+      "2026-01-28"
+     ]
+    },
+    {
+     "kind": "duplicate",
+     "external": "fx-dup-0001",
+     "manual": "hand-dup-copy"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-grade-0001"
+    }
+   ]
+  },
+  "corrections": {
+   "pages": [
+    {
+     "coverage": [
+      "2026-01-14",
+      "2026-01-19"
+     ],
+     "bets": [
+      {
+       "id": "fx-fix-0001",
+       "type": "straight",
+       "stake": "30.00",
+       "legs": [
+        {
+         "selection": "Copper Ridge Kestrels +4.5",
+         "market": "spread",
+         "league": "nba",
+         "event": "Copper Ridge Kestrels at Saltmarsh Drifters",
+         "american": 165,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-15T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-fix-0002",
+       "type": "straight",
+       "stake": "35.00",
+       "legs": [
+        {
+         "selection": "Castlereach United ML",
+         "market": "moneyline",
+         "league": "soccer",
+         "event": "Castlereach United at Dunhallow Town",
+         "american": 150,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-15T02:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-fix-0003",
+       "type": "parlay",
+       "stake": "10.00",
+       "legs": [
+        {
+         "selection": "Northgate Gales ML",
+         "market": "moneyline",
+         "league": "nba",
+         "event": "Northgate Gales at Larkspur Bay Herons",
+         "american": 120,
+         "result": null
+        },
+        {
+         "selection": "Icefall Marmots ML",
+         "market": "moneyline",
+         "league": "nhl",
+         "event": "Winterbourne Lodestars at Icefall Marmots",
+         "american": 105,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-16T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-fix-0004",
+       "type": "parlay",
+       "stake": "8.00",
+       "legs": [
+        {
+         "selection": "Dax Varrow over 22.5 points",
+         "market": "player_points",
+         "league": "nba",
+         "event": "Port Sable Lanterns at Emberton Cinders",
+         "american": 110,
+         "result": null
+        },
+        {
+         "selection": "Under 6.5",
+         "market": "total",
+         "league": "nhl",
+         "event": "Stonewick Gantries at Borealis Bay Starlings",
+         "american": -120,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-16T02:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-fix-0005",
+       "type": "straight",
+       "stake": "40.00",
+       "legs": [
+        {
+         "selection": "Over 2.5",
+         "market": "total",
+         "league": "soccer",
+         "event": "Eastmarch Wanderers at Fenwick Vale Albion",
+         "american": -120,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-17T01:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-fix-0006",
+       "type": "straight",
+       "stake": "45.00",
+       "legs": [
+        {
+         "selection": "Draw",
+         "market": "moneyline",
+         "league": "soccer",
+         "event": "Brightwater Rovers at Aldermoor Athletic",
+         "american": 130,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-17T02:00:00Z",
+       "result": null,
+       "payout": null,
+       "settled_at": null
+      },
+      {
+       "id": "fx-fix-0007",
+       "type": "straight",
+       "stake": "50.00",
+       "legs": [
+        {
+         "selection": "Harbor City Tides +2.5",
+         "market": "spread",
+         "league": "nba",
+         "event": "Ironvale Anvils at Harbor City Tides",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-18T01:00:00Z",
+       "result": "won",
+       "payout": "100.00",
+       "settled_at": "2026-01-18T05:00:00Z"
+      },
+      {
+       "id": "fx-fix-0008",
+       "type": "straight",
+       "stake": "60.00",
+       "legs": [
+        {
+         "selection": "Granite Falls Boulders ML",
+         "market": "moneyline",
+         "league": "nfl",
+         "event": "Westmere Wardens at Granite Falls Boulders",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-18T02:00:00Z",
+       "result": "won",
+       "payout": "120.00",
+       "settled_at": "2026-01-18T06:00:00Z"
+      }
+     ]
+    },
+    {
+     "coverage": [
+      "2026-01-14",
+      "2026-01-19"
+     ],
+     "bets": [
+      {
+       "id": "fx-fix-0001",
+       "type": "straight",
+       "stake": "30.00",
+       "legs": [
+        {
+         "selection": "Copper Ridge Kestrels +4.5",
+         "market": "spread",
+         "league": "nba",
+         "event": "Copper Ridge Kestrels at Saltmarsh Drifters",
+         "american": 165,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-15T01:00:00Z",
+       "result": "won",
+       "payout": null,
+       "settled_at": "2026-01-15T05:00:00Z"
+      },
+      {
+       "id": "fx-fix-0002",
+       "type": "straight",
+       "stake": "35.00",
+       "legs": [
+        {
+         "selection": "Castlereach United ML",
+         "market": "moneyline",
+         "league": "soccer",
+         "event": "Castlereach United at Dunhallow Town",
+         "american": 150,
+         "result": "lost"
+        }
+       ],
+       "placed_at": "2026-01-15T02:00:00Z",
+       "result": "won",
+       "payout": null,
+       "settled_at": "2026-01-15T06:00:00Z"
+      },
+      {
+       "id": "fx-fix-0003",
+       "type": "parlay",
+       "stake": "10.00",
+       "legs": [
+        {
+         "selection": "Northgate Gales ML",
+         "market": "moneyline",
+         "league": "nba",
+         "event": "Northgate Gales at Larkspur Bay Herons",
+         "american": 120,
+         "result": null
+        },
+        {
+         "selection": "Icefall Marmots ML",
+         "market": "moneyline",
+         "league": "nhl",
+         "event": "Winterbourne Lodestars at Icefall Marmots",
+         "american": 105,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-16T01:00:00Z",
+       "result": "won",
+       "payout": "45.10",
+       "settled_at": "2026-01-16T05:00:00Z"
+      },
+      {
+       "id": "fx-fix-0004",
+       "type": "parlay",
+       "stake": "8.00",
+       "legs": [
+        {
+         "selection": "Dax Varrow over 22.5 points",
+         "market": "player_points",
+         "league": "nba",
+         "event": "Port Sable Lanterns at Emberton Cinders",
+         "american": 110,
+         "result": null
+        },
+        {
+         "selection": "Under 6.5",
+         "market": "total",
+         "league": "nhl",
+         "event": "Stonewick Gantries at Borealis Bay Starlings",
+         "american": -120,
+         "result": null
+        }
+       ],
+       "placed_at": "2026-01-16T02:00:00Z",
+       "result": "won",
+       "payout": null,
+       "settled_at": "2026-01-16T06:00:00Z"
+      },
+      {
+       "id": "fx-fix-0005",
+       "type": "straight",
+       "stake": "41.00",
+       "legs": [
+        {
+         "selection": "Over 2.5",
+         "market": "total",
+         "league": "soccer",
+         "event": "Eastmarch Wanderers at Fenwick Vale Albion",
+         "american": -120,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-17T01:00:00Z",
+       "result": "won",
+       "payout": "75.17",
+       "settled_at": "2026-01-17T05:00:00Z"
+      },
+      {
+       "id": "fx-fix-0006",
+       "type": "straight",
+       "stake": "45.00",
+       "legs": [
+        {
+         "selection": "Draw",
+         "market": "moneyline",
+         "league": "soccer",
+         "event": "Brightwater Rovers at Aldermoor Athletic",
+         "american": 130,
+         "result": "won"
+        },
+        {
+         "selection": "Under 8.5",
+         "market": "total",
+         "league": "mlb",
+         "event": "Fairwind Halyards at Pinecrest Lamplighters",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-17T02:00:00Z",
+       "result": "won",
+       "payout": "103.50",
+       "settled_at": "2026-01-17T06:00:00Z"
+      },
+      {
+       "id": "fx-fix-0007",
+       "type": "straight",
+       "stake": "50.00",
+       "legs": [
+        {
+         "selection": "Harbor City Tides +2.5",
+         "market": "spread",
+         "league": "nba",
+         "event": "Ironvale Anvils at Harbor City Tides",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-18T01:00:00Z",
+       "result": "won",
+       "payout": "100.02",
+       "settled_at": "2026-01-18T05:00:00Z"
+      },
+      {
+       "id": "fx-fix-0008",
+       "type": "straight",
+       "stake": "60.00",
+       "legs": [
+        {
+         "selection": "Granite Falls Boulders ML",
+         "market": "moneyline",
+         "league": "nfl",
+         "event": "Westmere Wardens at Granite Falls Boulders",
+         "american": 100,
+         "result": "won"
+        }
+       ],
+       "placed_at": "2026-01-18T02:00:00Z",
+       "result": "won",
+       "payout": "120.01",
+       "settled_at": "2026-01-18T06:00:00Z"
+      }
+     ]
+    }
+   ],
+   "steps": [
+    {
+     "import": 1
+    },
+    {
+     "action": {
+      "settle": "fx-fix-0001",
+      "result": "lost",
+      "settled_at": "2026-01-15T07:00:00Z"
+     }
+    },
+    {
+     "action": {
+      "settle": "fx-fix-0002",
+      "result": "lost",
+      "settled_at": "2026-01-15T07:00:00Z"
+     }
+    },
+    {
+     "import": 2
+    }
+   ],
+   "expected": [
+    {
+     "kind": "grading",
+     "external": "fx-fix-0001"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-fix-0002"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-fix-0003"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-fix-0004"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-fix-0005"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-fix-0006"
+    },
+    {
+     "kind": "grading",
+     "external": "fx-fix-0007"
+    }
+   ]
+  }
+ }
+}

@@ -257,6 +257,9 @@ def test_bet_writes_read_the_flag_as_specified(clients: Clients) -> None:
         expected = {"calculation_provenance": EXPECTED_FLAG_READS_PER_WRITE, "*": 0}
         if hook:
             expected["suppression_hook"] = hook
+        inbox = EXPECTED_INBOX_FLAG_READS.get(kind, 0)
+        if inbox:
+            expected["sync_inbox"] = inbox
         expected["*"] = sum(n for key, n in expected.items() if key != "*")
         assert reads == expected, kind
 
@@ -271,6 +274,10 @@ EXPECTED_FLAG_READS_PER_WRITE = 1
 #: else. In these fixtures auto-settle settles one bet (one "bet settled" notification) and
 #: a sync sends its one "import finished" notification; the other writes send none.
 EXPECTED_HOOK_FLAG_READS = {"auto_settle_bets": 1, "run_sync": 1}
+
+#: F02: an import reads ``sync_inbox`` once (one single-row SELECT) to know whether to
+#: record what the source sent and the dates it covered. No other bet write reads it.
+EXPECTED_INBOX_FLAG_READS = {"run_sync": 1}
 
 
 def test_case_ids_exist_in_the_provider(clients: Clients) -> None:
