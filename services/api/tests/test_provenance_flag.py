@@ -355,7 +355,19 @@ def test_free_plan_gets_provenance_with_premium_gating_on(clients: Clients) -> N
 def test_carrier_schema_keeps_a_typed_optional_provenance_property(clients: Clients) -> None:
     doc = clients("frozen").app.openapi()  # type: ignore[attr-defined]
     schemas = doc["components"]["schemas"]
-    carriers = [n for n, s in schemas.items() if "provenance" in s.get("properties", {})]
+    #: F07's request body sends a provenance object back: required there, not a carrier.
+    requests = {"ExplainRequest"}
+    for name in requests:
+        assert (
+            schemas[name]["properties"]["provenance"]["$ref"]
+            == "#/components/schemas/ProvenanceOut"
+        )
+        assert "provenance" in schemas[name]["required"]
+    carriers = [
+        n
+        for n, s in schemas.items()
+        if "provenance" in s.get("properties", {}) and n not in requests
+    ]
     assert len(carriers) >= 15
     for name in carriers:
         prop = schemas[name]["properties"]["provenance"]

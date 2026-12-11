@@ -46,6 +46,7 @@ DEFAULTS = {
     "records_pack": False,
     "tax_estimate": False,
     "dollar_view": False,
+    "tap_to_explain": False,
 }
 
 
@@ -173,6 +174,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "today.live_refresh": {"enabled": True, "limit": None},
             "records_pack": {"enabled": True, "limit": None},
             "dollar_view": {"enabled": True, "limit": None},
+            "tap_to_explain": {"enabled": True, "limit": None},
         },
     }
 

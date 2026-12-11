@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StatusBadge } from "@/components/app/event-bits";
-import { Price } from "@/components/app/odds-format";
 import { AutoRefresh } from "@/components/app/auto-refresh";
 import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
+import { ExplainablePrice, Explainable, ExplainBanner, ExplainExempt, ExplainRoot, ExplainScope } from "@/components/app/explain";
+import { earliestAsOf } from "@/lib/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Panel, Segmented } from "@/components/ui/primitives";
 import { api, withQuery } from "@/lib/api";
+import { explainMode } from "@/lib/explain-page";
 import { flagOn, getFlags } from "@/lib/flags";
 import { formatLine, formatPercent } from "@/lib/format";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
@@ -16,8 +18,9 @@ export const metadata: Metadata = { title: "Odds" };
 
 const MAX_EVENTS = 12;
 
-export default async function OddsPage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string }> }) {
+export default async function OddsPage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; explain?: string }> }) {
   const params = await searchParams;
+  const mode = await explainMode("/app/odds", params);
   const leagues = await getLeagues();
   const league = pick(params.league, leagues.map((l) => l.key), leagues[0]?.key ?? "nba");
   const market = pick(params.market, MARKETS.map((m) => m.value), "moneyline");
@@ -25,16 +28,23 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
   const shown = events.slice(0, MAX_EVENTS);
   const boards = await Promise.all(
     shown.map((event) =>
-      api<OddsComparison>(`/v1/events/${encodeURIComponent(event.id)}/odds`, { query: { market } }).catch(() => null),
+      api<OddsComparison>(`/v1/events/${encodeURIComponent(event.id)}/odds`, { query: { market, ...mode.query } }).catch(() => null),
     ),
   );
   const valueScreen = flagOn(await getFlags(), "value_screen");
   const href = (next: { league?: string; market?: string }) =>
     withQuery("/app/odds", { league: next.league ?? league, market: next.market ?? market });
 
+  const asOf = earliestAsOf(boards.map((board) => board?.provenance?.as_of));
+
   return (
-    <>
-      <PageHeader title="Odds" description="The best open price for every outcome, and what the market implies once the vig is removed." actions={<AutoRefresh seconds={60} />} />
+    <ExplainRoot enabled={mode.enabled} open={mode.open} base={mode.base}>
+      <PageHeader
+        title="Odds"
+        description="The best open price for every outcome, and what the market implies once the vig is removed."
+        actions={mode.explaining ? null : <AutoRefresh seconds={60} />}
+      />
+      {mode.explaining ? <ExplainBanner asOf={asOf} base={mode.base} /> : null}
       <div className="mb-6 space-y-1">
         <Segmented label="League" current={league} options={leagues.map((l) => ({ value: l.key, label: l.name, href: href({ league: l.key }) }))} />
         <Segmented label="Market" current={market} options={MARKETS.map((m) => ({ value: m.value, label: m.label, href: href({ market: m.value }) }))} />
@@ -59,8 +69,10 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
             const board = boards[index];
             const consensus = new Map(board?.consensus.outcomes.map((o) => [o.key, o]) ?? []);
             const open = board?.books.filter((b) => b.status === "open" && !b.is_stale).length ?? 0;
+            const carrier = `odds:${event.id}:${market}`;
             return (
               <li key={event.id}>
+                <ExplainScope carrier={carrier} source={board?.provenance ? { kind: "record", provenance: board.provenance } : null}>
                 <Panel as="article" className="p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                     <h2 className="font-semibold">
@@ -75,7 +87,7 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                   ) : (
                     <>
                       <dl className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {board.best.map((best) => {
+                        {board.best.map((best, bestIndex) => {
                           const outcome = consensus.get(best.outcome_key);
                           const book = board.books.find((b) => b.sportsbook.key === best.sportsbook_key);
                           const line =
@@ -84,16 +96,33 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                             <div key={best.outcome_key} className="rounded-cell bg-accent-soft px-3 py-2.5 shadow-[inset_2px_0_0_var(--ov-accent)]">
                               <dt className="truncate text-sm">
                                 {outcome?.name ?? best.outcome_key}
-                                <span className="num">{line}</span>
+                                {line ? (
+                                  <Explainable path={`best[${bestIndex}].line`} shown={best.line} label={`${outcome?.name ?? best.outcome_key} line`} text={line.trim()} className="num">
+                                    {line}
+                                  </Explainable>
+                                ) : null}
                               </dt>
                               <dd className="mt-1 flex items-baseline justify-between gap-3">
                                 <span>
-                                  <Price price={best.price} className="text-lg font-medium text-accent" />
+                                  <ExplainablePrice
+                                    path={`best[${bestIndex}].price`}
+                                    price={best.price}
+                                    label={`Best price, ${outcome?.name ?? best.outcome_key}`}
+                                    className="text-lg font-medium text-accent"
+                                  />
                                   <span className="ml-2 text-xs text-muted">Best, {book?.sportsbook.name ?? best.sportsbook_key}</span>
                                 </span>
                                 {outcome ? (
                                   <span className="num text-sm text-muted" title="No-vig consensus probability">
-                                    {formatPercent(outcome.no_vig_probability)} no-vig
+                                    <Explainable
+                                      path={`consensus.outcomes[${board.consensus.outcomes.indexOf(outcome)}].no_vig_probability`}
+                                      shown={outcome.no_vig_probability}
+                                      label={`No-vig consensus probability, ${outcome.name}`}
+                                      text={formatPercent(outcome.no_vig_probability)}
+                                    >
+                                      {formatPercent(outcome.no_vig_probability)}
+                                    </Explainable>{" "}
+                                    no-vig
                                   </span>
                                 ) : null}
                               </dd>
@@ -107,11 +136,14 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                         })}
                       </dl>
                       <p className="mt-3 text-xs text-muted">
-                        {open} of {board.books.length} books open and current.
+                        <ExplainExempt reason="count">
+                          {open} of {board.books.length} books open and current.
+                        </ExplainExempt>
                       </p>
                     </>
                   )}
                 </Panel>
+                </ExplainScope>
               </li>
             );
           })}
@@ -119,9 +151,12 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
       )}
       {events.length > MAX_EVENTS ? (
         <p className="mt-4 text-sm text-muted">
-          Showing the next {MAX_EVENTS} of {events.length} games. <Link href={`/app/games?league=${league}`} className="underline">See all games</Link>
+          <ExplainExempt reason="count">
+            Showing the next {MAX_EVENTS} of {events.length} games.
+          </ExplainExempt>{" "}
+          <Link href={`/app/games?league=${league}`} className="underline">See all games</Link>
         </p>
       ) : null}
-    </>
+    </ExplainRoot>
   );
 }

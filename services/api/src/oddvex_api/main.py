@@ -32,6 +32,8 @@ from .deps import reject_nul_characters
 from .entitlements import admin_router as entitlements_admin_router
 from .entitlements import router as entitlements_router
 from .errors import ErrorResponse, install_error_handlers
+from .explain import limits as explain_limits
+from .explain import router as explain_router
 from .flags import router as flags_router
 from .inbox import router as inbox_router
 from .leak import router as leak_router
@@ -329,7 +331,13 @@ def create_app(
     app.state.email_sender = make_sender(settings)
 
     # Added first = innermost, so a 413 still gets the request id, security and CORS headers.
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_body_bytes)
+    app.add_middleware(
+        BodySizeLimitMiddleware,
+        max_bytes=settings.max_body_bytes,
+        # F07: each explain route that takes a body has a limit sized from the largest
+        # body a client can send it (explain/limits.py); every other path keeps 64 KiB.
+        overrides=explain_limits.body_limits(settings),
+    )
     # Added last = outermost, so CORS headers are present on error responses too.
     app.add_middleware(RequestContextMiddleware, production=settings.is_production)
     app.add_middleware(
@@ -369,6 +377,7 @@ def create_app(
     app.include_router(leak_router.router, prefix="/v1")
     app.include_router(today_router.router, prefix="/v1")
     app.include_router(records_router.router, prefix="/v1")
+    app.include_router(explain_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

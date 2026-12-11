@@ -62,9 +62,20 @@ _WATCHLIST = (
 )
 _ALERTS = (
     "F07",
-    "Not one of the four APIs; an alert's stored baseline line will get a record as bets do.",
+    "Not one of the four APIs; an alert's stored baseline line will get a record as bets do. "
+    "F07's build does not explain these; OQ-81 decides which item does.",
 )
-_NOTIFICATIONS = ("F07", "Numbers live inside notification text and untyped data, or are tallies.")
+_NOTIFICATIONS = (
+    "F07",
+    "Numbers live inside notification text and untyped data, or are tallies. F07's build "
+    "does not explain these; OQ-81 decides which item does.",
+)
+_EXPLAIN = (
+    "none",
+    "Explains a provenance object: method versions, call indexes and row counts are "
+    "identifiers and tallies; every input is the recorded one and the value is the recorded "
+    "calls re-run (replay) or the sealed value. No new number.",
+)
 _STAKE = (
     "F23",
     "Its total is an SQL sum that also decides the reminder notification on bet writes and "
@@ -185,6 +196,9 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
         "none",
         "Records pack: the number of statement lines stored, a tally.",
     ),
+    "explain_number": _EXPLAIN,
+    "explain_bet_figure": _EXPLAIN,
+    "list_why_rules": ("none", "Static text and its version numbers."),
 }
 
 BOUND_KINDS = frozenset({"derived", "quoted", "entered", "setting"})
@@ -207,6 +221,10 @@ class Bound:
     stored: bool = False
     #: The request option this number exists for (F06), or ``None``: always bound.
     requested: str | None = None
+    #: For a subject: the path of the model that declares it (``books[*]`` for
+    #: ``books[*].sportsbook.key``), empty at the carrier itself. A subject says what the
+    #: numbers under its owner refer to (F07 reads it).
+    owner: str = ""
 
 
 def is_carrier(model: type[BaseModel]) -> bool:
@@ -284,7 +302,10 @@ def _walk(
         nested_subjects.extend(b for b in found if b.role == "subject")
         methods.update(found_methods)
     own = (
-        [Bound(prefix + p, "subject", frozenset(methods)) for p in (subject_spec(model) or [])]
+        [
+            Bound(prefix + p, "subject", frozenset(methods), owner=prefix.removesuffix("."))
+            for p in (subject_spec(model) or [])
+        ]
         if methods
         else []
     )

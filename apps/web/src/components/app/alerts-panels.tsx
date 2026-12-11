@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Schemas } from "@oddvex/types";
+import { WhyLink } from "@/components/app/explain";
 import { Badge, Button, EmptyState } from "@/components/ui/primitives";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 import { formatAge } from "@/lib/format";
@@ -81,6 +82,7 @@ export function NotificationList({ items, unread, community = false }: { items: 
                   <Badge>{KIND_LABEL[item.kind]}</Badge>
                 </p>
                 <p className="mt-1 max-w-prose text-sm text-muted">{item.body}</p>
+                <WhyLink ruleKey={`notification.${item.kind}`} />
                 <p className="mt-1 text-xs text-muted">
                   <time dateTime={item.created_at} suppressHydrationWarning>
                     {formatAge(item.created_at)}

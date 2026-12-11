@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from ..errors import ApiError
 from . import methods as _methods  # noqa: F401  (registers every method)
 from . import registry
+from . import tag as _tag
 from .bindings import bound_paths
 from .codecs import iso
 from .replay import extract, plain, same
@@ -177,7 +178,14 @@ class Collector:
     enabled = True
 
     def __init__(
-        self, now: datetime, limit: int = MAX_PROVENANCE_BYTES, operation: str | None = None
+        self,
+        now: datetime,
+        limit: int = MAX_PROVENANCE_BYTES,
+        operation: str | None = None,
+        *,
+        tag_key: bytes | None = None,
+        tag_max: int | None = None,
+        data_mode: str | None = None,
     ) -> None:
         self.now = now
         self.limit = limit
@@ -186,6 +194,11 @@ class Collector:
         #: The request options this answer was asked with (F06: ``dollar_view``): the
         #: numbers declared for them are bound, and so checked by ``seal``.
         self.options: frozenset[str] = frozenset()
+        #: F07: with a key, every sealed provenance of at most ``tag_max`` bytes is tagged
+        #: (``provenance.tag``). Without one (every collector but a request's), nothing is.
+        self.tag_key = tag_key
+        self.tag_max = tag_max
+        self.data_mode = data_mode
 
     def carrier(self, as_of: datetime | None = None) -> Carrier:
         """A carrier for one response object. ``as_of`` is the instant its numbers are as
@@ -323,9 +336,27 @@ class Carrier:
                 extra={"model": type(model).__name__, "path": error.path, "reason": error.reason},
             )
             raise
+        self._tag(provenance, type(model).__name__)
         self.collector.charge(_size(provenance))
         model.provenance = provenance  # type: ignore[attr-defined]
         return model
+
+    def _tag(self, provenance: ProvenanceOut, carrier: str) -> None:
+        """F07: mark provenance this API issued, when it is small enough to be posted back.
+        The about 80 bytes are charged to the budget with the rest."""
+        collector = self.collector
+        if collector.tag_key is None or collector.tag_max is None:
+            return
+        text = provenance.__pydantic_serializer__.to_json(provenance)
+        if len(text) > collector.tag_max:
+            # Left untagged; its encoding is the size charged, so it is not encoded again.
+            provenance._size = len(text)
+            return
+        provenance.carrier = carrier
+        provenance.tag = _tag.sign(
+            collector.tag_key, collector.data_mode or "", carrier, json.loads(text)
+        )
+        provenance._size = None
 
     def _verified(self, model: BaseModel) -> ProvenanceOut:
         body = json.loads(model.model_dump_json())

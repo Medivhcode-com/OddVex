@@ -2309,6 +2309,9 @@ EXPECTED_OPERATIONS = {
     ("DELETE", "/v1/records/statements/{statement_id}"): "delete_statement",
     ("GET", "/v1/records/tax-years/{tax_year}"): "get_tax_year_report",
     ("GET", "/v1/records/tax-years/{tax_year}/export"): "export_tax_year",
+    ("POST", "/v1/explain"): "explain_number",
+    ("POST", "/v1/bets/explain"): "explain_bet_figure",
+    ("GET", "/v1/explain/why"): "list_why_rules",
 }
 
 

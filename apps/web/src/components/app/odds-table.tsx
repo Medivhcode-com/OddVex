@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { Freshness, UndatedFreshness } from "@/components/app/freshness";
 import { DollarAmounts, DollarBasis } from "@/components/app/dollar-amounts";
-import { Price, PriceNote } from "@/components/app/odds-format";
+import { Explainable, ExplainablePrice, ExplainablePriceNote, ExplainExempt } from "@/components/app/explain";
 import { formatLine, formatPercent } from "@/lib/format";
 import type { OddsComparison, Outcome } from "@/lib/types";
 
@@ -21,7 +21,7 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
   const columns = odds.consensus.outcomes.length
     ? odds.consensus.outcomes.map((o) => ({ key: o.key, name: o.name }))
     : (odds.books.find((b) => b.outcomes.length)?.outcomes.map((o) => ({ key: o.key, name: o.name })) ?? []);
-  const holds = new Map(odds.holds.map((h) => [h.sportsbook_key, h.hold]));
+  const holds = new Map(odds.holds.map((h, index) => [h.sportsbook_key, { hold: h.hold, index }]));
   const open = odds.books.filter((b) => b.status === "open");
 
   if (columns.length === 0) {
@@ -32,7 +32,7 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
       <table className="w-full min-w-[34rem] border-collapse text-sm">
         <caption className="sr-only">
-          {odds.market} prices by sportsbook. {open.length} of {odds.books.length} books are open.
+          {odds.market} prices by sportsbook. <ExplainExempt reason="count">{open.length} of {odds.books.length} books are open.</ExplainExempt>
         </caption>
         <thead>
           <tr className="text-xs text-muted">
@@ -50,7 +50,7 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
           </tr>
         </thead>
         <tbody>
-          {odds.books.map((book) => {
+          {odds.books.map((book, bookIndex) => {
             const hold = holds.get(book.sportsbook.key);
             return (
               <tr key={book.sportsbook.key} className="border-t border-line">
@@ -72,7 +72,8 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                   </td>
                 ) : (
                   columns.map((column) => {
-                    const outcome = book.outcomes.find((o) => o.key === column.key);
+                    const outcomeIndex = book.outcomes.findIndex((o) => o.key === column.key);
+                    const outcome = outcomeIndex < 0 ? undefined : book.outcomes[outcomeIndex];
                     if (!outcome) {
                       return (
                         <td key={column.key} className="px-2 py-3 text-right text-xs text-muted">
@@ -81,6 +82,8 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                       );
                     }
                     const line = lineText(odds.market, outcome);
+                    const at = `books[${bookIndex}].outcomes[${outcomeIndex}]`;
+                    const name = `${book.sportsbook.name}, ${outcome.name}`;
                     return (
                       <td key={column.key} className="px-2 py-2 text-right">
                         <span
@@ -91,11 +94,15 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                           )}
                         >
                           <span className="flex items-baseline gap-1.5">
-                            {line ? <span className="num text-xs">{line}</span> : null}
-                            <Price price={outcome.price} className="font-medium" />
+                            {line ? (
+                              <Explainable path={`${at}.line`} shown={outcome.line} label={`${name} line`} text={line} className="num text-xs">
+                                {line}
+                              </Explainable>
+                            ) : null}
+                            <ExplainablePrice path={`${at}.price`} price={outcome.price} label={`${name} price`} className="font-medium" />
                           </span>
                           <span className="text-[0.6875rem] leading-4">
-                            <PriceNote price={outcome.price} best={outcome.is_best} />
+                            <ExplainablePriceNote path={`${at}.price`} price={outcome.price} best={outcome.is_best} label={`${name} implied probability`} />
                           </span>
                           <DollarAmounts dollars={outcome.dollars} showBasis={false} className="text-right" />
                         </span>
@@ -103,7 +110,15 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                     );
                   })
                 )}
-                <td className="num px-4 py-3 text-right text-muted sm:px-5">{hold === undefined ? "" : formatPercent(hold)}</td>
+                <td className="num px-4 py-3 text-right text-muted sm:px-5">
+                  {hold === undefined ? (
+                    ""
+                  ) : (
+                    <Explainable path={`holds[${hold.index}].hold`} shown={hold.hold} label={`${book.sportsbook.name} hold`} text={formatPercent(hold.hold)}>
+                      {formatPercent(hold.hold)}
+                    </Explainable>
+                  )}
+                </td>
               </tr>
             );
           })}
@@ -114,13 +129,23 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
               <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-medium sm:px-5">
                 No-vig consensus
                 <span className="block text-xs font-normal text-muted">
-                  {odds.consensus.books_used} {odds.consensus.books_used === 1 ? "book" : "books"}
+                  <Explainable path="consensus.books_used" shown={odds.consensus.books_used} label="Books in the consensus" text={String(odds.consensus.books_used)}>
+                    {odds.consensus.books_used}
+                  </Explainable>{" "}
+                  {odds.consensus.books_used === 1 ? "book" : "books"}
                 </span>
                 <DollarBasis dollars={odds.consensus.outcomes[0]?.fair_dollars} className="font-normal" />
               </th>
-              {odds.consensus.outcomes.map((outcome) => (
+              {odds.consensus.outcomes.map((outcome, index) => (
                 <td key={outcome.key} className="num px-2 py-3 pr-4 text-right font-medium">
-                  {formatPercent(outcome.no_vig_probability)}
+                  <Explainable
+                    path={`consensus.outcomes[${index}].no_vig_probability`}
+                    shown={outcome.no_vig_probability}
+                    label={`No-vig consensus probability, ${outcome.name}`}
+                    text={formatPercent(outcome.no_vig_probability)}
+                  >
+                    {formatPercent(outcome.no_vig_probability)}
+                  </Explainable>
                   <DollarAmounts dollars={outcome.fair_dollars} fairPrice showBasis={false} className="font-normal" />
                 </td>
               ))}

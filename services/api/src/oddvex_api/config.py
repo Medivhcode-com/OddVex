@@ -119,6 +119,14 @@ class Settings(BaseSettings):
     #: Check My Bet (F01): slip checks per minute from one address (off with
     #: ``rate_limit_enabled``). It bounds the work a capped caller can have thrown away.
     rate_limit_check_my_bet_per_minute: int = Field(default=20, ge=1)
+    #: Tap to Explain (F07): explanations per minute from one address (off with
+    #: ``rate_limit_enabled``; the same rate as ``provenance``, because explaining a
+    #: whole-account figure is the same rebuild), and the largest ``POST /v1/explain``
+    #: body (a live line-history chart's provenance can pass 64 KiB by itself).
+    #: ``POST /v1/bets/explain`` also gets its own, larger limit (explain/limits.py);
+    #: every other path keeps ``max_body_bytes``.
+    rate_limit_explain_per_minute: int = Field(default=60, ge=1)
+    max_explain_body_bytes: int = Field(default=128 * 1024, ge=64 * 1024)
 
     #: Minimum seconds between two lazy alert evaluations for one user (triggered by the
     #: notification read routes). 0 evaluates on every request.

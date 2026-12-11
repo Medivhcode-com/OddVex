@@ -268,25 +268,42 @@ export function getEvents(
   return apiGet<EventSummary[]>('/v1/events', { query: { league: filters.league, status: filters.status }, signal });
 }
 
-export function getEvent(eventId: string, signal?: AbortSignal): Promise<EventDetail> {
-  return apiGet<EventDetail>(`/v1/events/${id(eventId)}`, { signal });
+/** `provenance: true` (explanation mode, F07) adds the record behind each number (P0.2). */
+type Explaining = { provenance?: boolean };
+
+export function getEvent(eventId: string, signal?: AbortSignal, explaining: Explaining = {}): Promise<EventDetail> {
+  return apiGet<EventDetail>(`/v1/events/${id(eventId)}`, { query: { provenance: explaining.provenance || undefined }, signal });
 }
 
-export function getEventOdds(eventId: string, market: Market, signal?: AbortSignal): Promise<OddsComparison> {
-  return apiGet<OddsComparison>(`/v1/events/${id(eventId)}/odds`, { query: { market }, signal });
+export function getEventOdds(
+  eventId: string,
+  market: Market,
+  signal?: AbortSignal,
+  explaining: Explaining = {},
+): Promise<OddsComparison> {
+  return apiGet<OddsComparison>(`/v1/events/${id(eventId)}/odds`, {
+    query: { market, provenance: explaining.provenance || undefined },
+    signal,
+  });
 }
 
-export function getProps(league?: string | null, signal?: AbortSignal): Promise<PropBoardRow[]> {
-  return apiGet<PropBoardRow[]>('/v1/props', { query: { league }, signal });
+export function getProps(league?: string | null, signal?: AbortSignal, explaining: Explaining = {}): Promise<PropBoardRow[]> {
+  return apiGet<PropBoardRow[]>('/v1/props', { query: { league, provenance: explaining.provenance || undefined }, signal });
 }
 
 export function getPlayerProps(
   playerId: string,
   filters: { market?: string | null; window?: PropWindow; split?: PropSplit } = {},
   signal?: AbortSignal,
+  explaining: Explaining = {},
 ): Promise<PropAnalysis> {
   return apiGet<PropAnalysis>(`/v1/players/${id(playerId)}/props`, {
-    query: { market: filters.market, window: filters.window, split: filters.split },
+    query: {
+      market: filters.market,
+      window: filters.window,
+      split: filters.split,
+      provenance: explaining.provenance || undefined,
+    },
     signal,
   });
 }
@@ -319,9 +336,15 @@ export async function getFlags(signal?: AbortSignal): Promise<Flags> {
 export function getValueScreen(
   filters: { league?: string | null; market?: Market | null; minEdge?: number | null } = {},
   signal?: AbortSignal,
+  explaining: Explaining = {},
 ): Promise<ValueScreen> {
   return apiGet<ValueScreen>('/v1/value', {
-    query: { league: filters.league, market: filters.market, min_edge: filters.minEdge || undefined },
+    query: {
+      league: filters.league,
+      market: filters.market,
+      min_edge: filters.minEdge || undefined,
+      provenance: explaining.provenance || undefined,
+    },
     signal,
   });
 }

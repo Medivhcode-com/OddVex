@@ -355,6 +355,10 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # The records pack (F05) is behind ``records_pack`` (off) in the same way;
         # ``test_records_access.py`` repeats it with the flag on.
         "/v1/records",
+        # Tap to Explain (F07) is behind ``tap_to_explain`` (off) in the same way;
+        # ``test_explain_checks.py`` checks the bets route's token with the flag on.
+        "/v1/explain",
+        "/v1/bets/explain",
     )
     checked = 0
     for path, item in schema["paths"].items():

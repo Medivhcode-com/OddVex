@@ -16,9 +16,9 @@ export function StatusBadge({ event }: { event: EventSummary }) {
   }
   if (event.status === "final") return <Badge>Final</Badge>;
   return (
-    <span className="text-sm text-muted">
+    <time dateTime={event.start_time} className="text-sm text-muted">
       {formatDay(event.start_time)}, {formatStart(event.start_time)}
-    </span>
+    </time>
   );
 }
 

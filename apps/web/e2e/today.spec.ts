@@ -62,6 +62,12 @@ test.describe("Today", () => {
       await signUp(page, "today-research");
       await page.goto(`/app/props/${player.id}`);
       await expect(page.getByRole("heading", { name: player.name, level: 1 })).toBeVisible();
+      // The player page remembers itself only once it runs in the browser: RememberResearch writes
+      // the ov_last_research cookie after hydration, and the heading shows before that. Leave the
+      // page only when the cookie is there; a reader who leaves before then is not remembered.
+      await expect
+        .poll(async () => (await page.context().cookies()).some((cookie) => cookie.name === "ov_last_research"))
+        .toBe(true);
       await page.goto("/app");
       const panel = page.getByRole("region", { name: "Today", exact: true });
       const card = panel.getByRole("article", { name: "Pick up where you left off" });

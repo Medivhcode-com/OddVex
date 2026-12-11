@@ -336,6 +336,18 @@
             "title": "Overridden",
             "type": "boolean"
           },
+          "reads_off_because": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set when `enabled` is true but the flag reads as off for everyone because a flag it needs is off, for example `Reads as off: needs calculation_provenance`.",
+            "title": "Reads Off Because"
+          },
           "updated_at": {
             "anyOf": [
               {
@@ -3005,6 +3017,56 @@
         "title": "BetDraftOut",
         "type": "object"
       },
+      "BetExplainRequest": {
+        "properties": {
+          "bet_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The bet, when `source` is `bet`.",
+            "title": "Bet Id"
+          },
+          "include_record": {
+            "default": false,
+            "description": "Also return the explanation's own record (the part of the provenance it uses).",
+            "title": "Include Record",
+            "type": "boolean"
+          },
+          "path": {
+            "description": "The figure's path in the object that holds it, with list levels as indexes, for example `holds[1].hold`; the last list level may be `*` for one plotted series.",
+            "maxLength": 300,
+            "title": "Path",
+            "type": "string"
+          },
+          "shown": {
+            "description": "The value the screen shows, exactly as the API returned it.",
+            "title": "Shown"
+          },
+          "source": {
+            "description": "Which of your tracker answers holds the figure.",
+            "enum": [
+              "bet",
+              "summary",
+              "analytics"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "path",
+          "shown"
+        ],
+        "title": "BetExplainRequest",
+        "type": "object"
+      },
       "BetLegIn": {
         "properties": {
           "closing_odds": {
@@ -4310,6 +4372,32 @@
           "sportsbook.key",
           "is_stale"
         ]
+      },
+      "BookOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The book's display name; null for one not listed.",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "BookOut",
+        "type": "object"
       },
       "BookPriceOut": {
         "properties": {
@@ -6701,6 +6789,260 @@
           "status"
         ],
         "title": "EventSummaryOut",
+        "type": "object"
+      },
+      "ExplainRequest": {
+        "properties": {
+          "include_record": {
+            "default": false,
+            "description": "Also return the explanation's own record (the part of the provenance it uses).",
+            "title": "Include Record",
+            "type": "boolean"
+          },
+          "path": {
+            "description": "The figure's path in the object that holds it, with list levels as indexes, for example `holds[1].hold`; the last list level may be `*` for one plotted series.",
+            "maxLength": 300,
+            "title": "Path",
+            "type": "string"
+          },
+          "provenance": {
+            "$ref": "#/components/schemas/ProvenanceOut",
+            "description": "The `provenance` member of the object holding the figure, as received, with its `carrier` and `tag`."
+          },
+          "shown": {
+            "description": "The value the screen shows, exactly as the API returned it.",
+            "title": "Shown"
+          }
+        },
+        "required": [
+          "provenance",
+          "path",
+          "shown"
+        ],
+        "title": "ExplainRequest",
+        "type": "object"
+      },
+      "ExplanationOut": {
+        "description": "How one figure was worked out, generated from its provenance. Every number in it\nis a recorded input written verbatim or the figure itself.",
+        "properties": {
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Arguments",
+            "type": "array"
+          },
+          "as_of": {
+            "description": "The data time: the clock of the figure's calls.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "data_mode": {
+            "description": "Reported by the active data provider.",
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "formula": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula"
+          },
+          "inputs": {
+            "items": {
+              "$ref": "#/components/schemas/InputOut"
+            },
+            "title": "Inputs",
+            "type": "array"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Method id; null for a figure without a record.",
+            "title": "Method"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "record": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The explanation's own record; only with `include_record`."
+          },
+          "source_books": {
+            "description": "Every book whose data the calculation used.",
+            "items": {
+              "$ref": "#/components/schemas/BookOut"
+            },
+            "title": "Source Books",
+            "type": "array"
+          },
+          "steps": {
+            "description": "Earlier calls whose output this one used.",
+            "items": {
+              "$ref": "#/components/schemas/StepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "stored_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When a stored figure was computed and written.",
+            "title": "Stored At"
+          },
+          "subjects": {
+            "description": "What the figure belongs to.",
+            "items": {
+              "$ref": "#/components/schemas/SubjectOut"
+            },
+            "title": "Subjects",
+            "type": "array"
+          },
+          "summary": {
+            "description": "Two plain lines.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "unrecorded": {
+            "anyOf": [
+              {
+                "enum": [
+                  "method_not_recorded",
+                  "stored_value_differs"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for a stored figure whose computation was not recorded.",
+            "title": "Unrecorded"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PriceOut"
+              },
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The figure, re-run from its record (or read from the sealed answer).",
+            "title": "Value"
+          },
+          "value_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The figure written verbatim.",
+            "title": "Value Text"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The method version the figure's call records.",
+            "title": "Version"
+          }
+        },
+        "required": [
+          "path",
+          "method",
+          "version",
+          "output",
+          "name",
+          "summary",
+          "formula",
+          "unrecorded",
+          "value",
+          "value_text",
+          "subjects",
+          "as_of",
+          "stored_at",
+          "steps",
+          "arguments",
+          "inputs",
+          "source_books",
+          "record",
+          "data_mode"
+        ],
+        "title": "ExplanationOut",
         "type": "object"
       },
       "ExportAuditEntryOut": {
@@ -9201,6 +9543,39 @@
           "bets"
         ],
         "title": "InboxSideOut",
+        "type": "object"
+      },
+      "InputOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "more": {
+            "description": "Items of this input not listed (at most 100 rows are).",
+            "title": "More",
+            "type": "integer"
+          },
+          "name": {
+            "description": "The input's name in the record.",
+            "title": "Name",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "rows",
+          "more"
+        ],
+        "title": "InputOut",
         "type": "object"
       },
       "LastResearchCardOut": {
@@ -14597,6 +14972,19 @@
             "title": "Calls",
             "type": "array"
           },
+          "carrier": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The name of the object's schema, set with `tag` on provenance this API issued (F07). Send both back unchanged to `POST /v1/explain`.",
+            "title": "Carrier"
+          },
           "fields": {
             "additionalProperties": {
               "$ref": "#/components/schemas/ProvenanceFieldOut"
@@ -14609,6 +14997,19 @@
             "description": "Every input of the calls, by name, exactly.",
             "title": "Inputs",
             "type": "object"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A check that this API issued the provenance, unchanged (F07). Absent while `tap_to_explain` is off, and on a provenance over 120 KiB (the `POST /v1/explain` body limit less an 8 KiB margin).",
+            "title": "Tag"
           }
         },
         "required": [
@@ -15536,6 +15937,25 @@
           "reports_closed"
         ],
         "title": "RestoredContentOut",
+        "type": "object"
+      },
+      "RowOut": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "description": "The recorded value as text, written verbatim.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "title": "RowOut",
         "type": "object"
       },
       "ScoreOut": {
@@ -16660,6 +17080,67 @@
         "title": "StatusCoverageOut",
         "type": "object"
       },
+      "StepOut": {
+        "properties": {
+          "arguments": {
+            "items": {
+              "$ref": "#/components/schemas/RowOut"
+            },
+            "title": "Arguments",
+            "type": "array"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "output": {
+            "title": "Output",
+            "type": "string"
+          },
+          "stored_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stored At"
+          },
+          "summary": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "method",
+          "version",
+          "output",
+          "name",
+          "summary",
+          "formula",
+          "arguments"
+        ],
+        "title": "StepOut",
+        "type": "object"
+      },
       "StoredRecordsOut": {
         "description": "The records stored with a bet's numbers (P0.2), copied verbatim from its row.",
         "properties": {
@@ -16691,6 +17172,41 @@
           }
         },
         "title": "StoredRecordsOut",
+        "type": "object"
+      },
+      "SubjectOut": {
+        "properties": {
+          "path": {
+            "description": "What the figure belongs to: a label's pattern.",
+            "title": "Path",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "path",
+          "value"
+        ],
+        "title": "SubjectOut",
         "type": "object"
       },
       "SuspendUserRequest": {
@@ -18008,6 +18524,57 @@
           "items"
         ],
         "title": "WatchlistOut",
+        "type": "object"
+      },
+      "WhyCatalogOut": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/WhyRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rules"
+        ],
+        "title": "WhyCatalogOut",
+        "type": "object"
+      },
+      "WhyRuleOut": {
+        "properties": {
+          "key": {
+            "examples": [
+              "value.row"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "summary": {
+            "description": "Two plain lines.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version",
+          "title",
+          "summary"
+        ],
+        "title": "WhyRuleOut",
         "type": "object"
       },
       "WinRateIntervalOut": {
@@ -21916,6 +22483,104 @@
         ]
       }
     },
+    "/v1/bets/explain": {
+      "post": {
+        "description": "Explains a figure of one of your bets (`source: bet` with `bet_id`), of the bet summary or of the analytics. The server rebuilds that answer from your account with the builder of the route that shows it, and the answer is 409 `explanation_mismatch` when the figure there differs from `shown` (your account changed since the screen loaded). At most 100 rows per input are listed. With `include_record` the answer's `record` is the figure's whole record and is not capped: for the summary or the analytics it holds one fact per bet, megabytes for a large account (the clients never ask for it). The body limit fits a whole plotted series of an account at the bet limit as `shown`. Behind the `tap_to_explain` flag; rate limited per address.",
+        "operationId": "explain_bet_figure",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplanationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not signed in"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include this feature"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`explanation_mismatch`: the figure does not match its record; `suppressed`: the record holds current market data and Quiet Mode is on."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited` or `provenance_busy`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Explain one figure of your bets",
+        "tags": [
+          "explain",
+          "bets"
+        ]
+      }
+    },
     "/v1/bets/summary": {
       "get": {
         "operationId": "get_bet_summary",
@@ -24985,6 +25650,138 @@
           "events"
         ],
         "x-oddvex-surface": "odds"
+      }
+    },
+    "/v1/explain": {
+      "post": {
+        "description": "Send the `provenance` member of the object holding a figure, exactly as this API returned it with `provenance=true` (its `carrier` and `tag` included), the figure's `path` and the value the screen shows. The answer gives the method, version, two plain lines, the formula, the recorded inputs written verbatim, the data time and the source books. Its figure is the record re-run, and the answer is 409 `explanation_mismatch` unless it equals `shown` exactly. A record the API left untagged because it is too large to post back is 422 `record_too_large`. Public; behind the `tap_to_explain` flag (which needs `calculation_provenance`); rate limited per address; at most 128 KiB of body.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, explanations of your own records and of calculator answers as usual; an explanation whose inputs hold current market data (book quotes, prop offers, line history) answers 409 `suppressed`. The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "explain_number",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplainRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExplanationOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include this feature"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`explanation_mismatch`: the figure does not match its record; `suppressed`: the record holds current market data and Quiet Mode is on."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`rate_limited` or `provenance_busy`"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Explain one figure from its provenance",
+        "tags": [
+          "explain"
+        ],
+        "x-oddvex-surface": "explain"
+      }
+    },
+    "/v1/explain/why": {
+      "get": {
+        "description": "The reviewed static text behind each 'why is this here' link: `value.row` and `notification.<kind>`. Behind the `tap_to_explain` flag.",
+        "operationId": "list_why_rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhyCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          }
+        },
+        "summary": "The 'why is this here' rules",
+        "tags": [
+          "explain"
+        ]
       }
     },
     "/v1/flags": {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Schemas } from "@oddvex/types";
 import { AlertRuleList, NotificationList } from "@/components/app/alerts-panels";
+import { ExplainRoot } from "@/components/app/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink, EmptyState, Panel, PanelHeader } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
@@ -52,7 +53,9 @@ export default async function AlertsPage() {
             title="Notifications"
             description={notifications.unread_count ? `${notifications.unread_count} unread` : "All read"}
           />
-          <NotificationList items={notifications.items} unread={notifications.unread_count} community={flagOn(await getFlags(), "community")} />
+          <ExplainRoot enabled={flagOn(await getFlags(), "tap_to_explain")} open={null} base="/app/alerts">
+            <NotificationList items={notifications.items} unread={notifications.unread_count} community={flagOn(await getFlags(), "community")} />
+          </ExplainRoot>
         </Panel>
         <Panel aria-labelledby="rules-heading">
           <PanelHeader id="rules-heading" title="Your alerts" description={`${rules.filter((rule) => rule.state === "active").length} active`} />

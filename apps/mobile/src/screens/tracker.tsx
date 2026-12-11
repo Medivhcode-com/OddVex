@@ -6,11 +6,12 @@ import { mayUse } from '@/api/entitlements';
 import type { Bet, League } from '@/api/types';
 import { AutoSettleButton } from '@/components/auto-settle';
 import { BetCard } from '@/components/bet-card';
+import { ExplainExempt, ExplainRoot, ExplainScope, ExplainStat, useExplainEnabled } from '@/components/explain';
 import { HelpLine } from '@/components/help-link';
 import { StakeReminderNotice } from '@/components/notification-settings';
 import { Screen } from '@/components/screen';
 import { carriesDollars, DollarCaption } from '@/components/dollar-amounts';
-import { Button, EmptyState, ErrorState, Notice, Panel, PanelHeading, SkeletonCards, Stat, StatGrid } from '@/components/states';
+import { Button, EmptyState, ErrorState, Notice, Panel, PanelHeading, SkeletonCards, StatGrid } from '@/components/states';
 import { LeakReportEntry } from '@/components/leak-report-entry';
 import { SyncInboxEntry } from '@/components/sync-inbox-entry';
 import { SyncPanel } from '@/components/sync-panel';
@@ -71,9 +72,11 @@ function SectionTitle({ title, detail }: { title: string; detail: string }) {
   return (
     <View style={styles.section} accessibilityRole="header">
       <Txt variant="heading">{title}</Txt>
-      <Txt variant="caption" tone="muted">
-        {detail}
-      </Txt>
+      <ExplainExempt reason="count">
+        <Txt variant="caption" tone="muted">
+          {detail}
+        </Txt>
+      </ExplainExempt>
     </View>
   );
 }
@@ -126,10 +129,17 @@ function SignedIn({ userId }: { userId: string }) {
   // A full page with nothing behind it (exactly 50 settled bets, say) offers no "Show more".
   const moreSettled = settledBets.hasMore && (!totals || settled.length < settledCount);
   const leagueList = leagues.data ?? [];
+  const explain = useExplainEnabled();
 
   return (
     <Screen refreshing={lists.some((list) => list.refreshing)} onRefresh={refresh}>
-      {reminder.data ? <StakeReminderNotice reminder={reminder.data} /> : null}
+      <ExplainRoot state={explain}>
+      {reminder.data ? (
+        // The week's total is an SQL sum P0.2 left outside its records for F23: no explanation yet.
+        <ExplainExempt reason="outside" item="F23">
+          <StakeReminderNotice reminder={reminder.data} />
+        </ExplainExempt>
+      ) : null}
       <Txt variant="secondary" tone="muted">
         Results you enter yourself are self-reported. Past results don&apos;t predict future ones.
       </Txt>
@@ -147,22 +157,49 @@ function SignedIn({ userId }: { userId: string }) {
           <DollarCaption shown={carriesDollars(open) || carriesDollars(settled)} />
 
           {totals ? (
+            <ExplainScope carrier="summary" source={{ kind: 'summary' }}>
             <Panel>
               <View style={styles.block}>
-                <PanelHeading title="Performance" description={`${totals.settled_count} settled ${totals.settled_count === 1 ? 'bet' : 'bets'}`} />
+                <ExplainExempt reason="count">
+                  <PanelHeading title="Performance" description={`${totals.settled_count} settled ${totals.settled_count === 1 ? 'bet' : 'bets'}`} />
+                </ExplainExempt>
                 <StatGrid>
-                  <Stat
+                  <ExplainStat
                     label="Profit"
-                    value={formatMoney(totals.profit, { signed: true })}
+                    figures={[{ path: 'totals.profit', shown: totals.profit, text: formatMoney(totals.profit, { signed: true }), label: 'Profit' }]}
                     tone={totals.profit > 0 ? 'accent' : totals.profit < 0 ? 'error' : undefined}
                   />
-                  <Stat label="ROI" value={formatPercent(totals.roi)} hint={`${formatMoney(totals.staked)} staked`} />
-                  <Stat label="Record" value={`${totals.wins}-${totals.losses}-${totals.pushes}`} hint="Won, lost, push" />
-                  <Stat label="Closing line value" value={formatSignedPercent(totals.avg_clv)} hint="Average, where a closing price was recorded" />
-                  <Stat label="Open bets" value={String(totals.pending_count)} hint={`${formatMoney(totals.pending_exposure)} at risk`} />
+                  <ExplainStat
+                    label="ROI"
+                    figures={[{ path: 'totals.roi', shown: totals.roi, text: formatPercent(totals.roi), label: 'ROI' }]}
+                    hint={{ figure: { path: 'totals.staked', shown: totals.staked, text: formatMoney(totals.staked), label: 'Staked' }, words: 'staked' }}
+                  />
+                  <ExplainStat
+                    label="Record"
+                    figures={[
+                      { path: 'totals.wins', shown: totals.wins, text: String(totals.wins), label: 'Won' },
+                      { path: 'totals.losses', shown: totals.losses, text: String(totals.losses), label: 'Lost' },
+                      { path: 'totals.pushes', shown: totals.pushes, text: String(totals.pushes), label: 'Push' },
+                    ]}
+                    hint={{ words: 'Won, lost, push' }}
+                  />
+                  <ExplainStat
+                    label="Closing line value"
+                    figures={[{ path: 'totals.avg_clv', shown: totals.avg_clv, text: formatSignedPercent(totals.avg_clv), label: 'Closing line value' }]}
+                    hint={{ words: 'Average, where a closing price was recorded' }}
+                  />
+                  <ExplainStat
+                    label="Open bets"
+                    figures={[{ path: 'totals.pending_count', shown: totals.pending_count, text: String(totals.pending_count), label: 'Open bets' }]}
+                    hint={{
+                      figure: { path: 'totals.pending_exposure', shown: totals.pending_exposure, text: formatMoney(totals.pending_exposure), label: 'At risk' },
+                      words: 'at risk',
+                    }}
+                  />
                 </StatGrid>
               </View>
             </Panel>
+            </ExplainScope>
           ) : null}
 
           {analyticsOn ? (
@@ -251,6 +288,7 @@ function SignedIn({ userId }: { userId: string }) {
           </Panel>
         </>
       )}
+      </ExplainRoot>
     </Screen>
   );
 }

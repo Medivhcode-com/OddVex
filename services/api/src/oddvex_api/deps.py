@@ -263,6 +263,37 @@ def get_optional_user(
 OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]
 
 
+def get_quiet_optional_user(
+    db: DbDep,
+    settings: SettingsDep,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> User | None:
+    """The user a valid token names, or ``None`` (a visitor) for no token or a token that
+    is invalid, expired, of an old token version or of a suspended or inactive account.
+
+    For a public read that must not start failing for a stale token but decides
+    something by account (F07's entitlement check): the token is checked exactly as
+    :func:`get_optional_user` checks it, never leniently as :func:`_viewer_id` does, and
+    nothing is written (no ``sync_admin_role``)."""
+    if credentials is None:
+        return None
+    claims = decode_access_token(credentials.credentials, settings.jwt_secret)
+    if claims is None:
+        return None
+    user = db.get(User, str(claims["sub"]))
+    if (
+        user is None
+        or not user.is_active
+        or claims.get("ver", 0) != user.token_version
+        or user.status == "suspended"
+    ):
+        return None
+    return user
+
+
+QuietOptionalUserDep = Annotated[User | None, Depends(get_quiet_optional_user)]
+
+
 def not_authenticated() -> ApiError:
     return ApiError(
         401,

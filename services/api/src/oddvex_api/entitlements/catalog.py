@@ -125,4 +125,5 @@ CATALOG: dict[str, Feature] = {
     ),
     # F06 Dollar View. Tier: free (an honesty feature): every plan and every visitor.
     "dollar_view": _same_for_everyone(Entitlement(True)),
+    "tap_to_explain": _same_for_everyone(Entitlement(True)),
 }

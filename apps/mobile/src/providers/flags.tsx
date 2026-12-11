@@ -19,7 +19,8 @@ export type FlagKey =
   | 'sync_inbox'
   | 'leak_report'
   | 'today'
-  | 'records_pack';
+  | 'records_pack'
+  | 'tap_to_explain';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

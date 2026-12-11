@@ -300,6 +300,9 @@ describe('TrackerScreen with more settled bets than one page', () => {
   // (measured at the base commit and with F06), so under a full parallel run they could pass Jest's default 5 s and
   // fail on time alone. They get MANY_CARDS; no assertion changes.
   const MANY_CARDS = 15_000;
+  // Up to 120 bet cards render here, each with its explainable figures (F07). Alone this file passes (15 tests, 7 s);
+  // with every suite at once on a shared machine one test passed the default 5 s. The assertions are unchanged.
+  jest.setTimeout(20_000);
   const all = settledBets(120);
   const pages = {
     [settledPage(0)]: () => jsonResponse(all.slice(0, 50)),

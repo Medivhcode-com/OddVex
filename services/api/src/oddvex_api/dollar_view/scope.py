@@ -43,6 +43,12 @@ _DATA_RIGHTS = (
     "The account export is a copy of the stored records, the same whatever the profile says.",
 )
 _ARCHIVE = ("F34", "Archive reads keep the odds format (OQ-77).")
+_EXPLAIN = (
+    "none",
+    "Tap to Explain (F07) explains one figure as its record gives it: a price in an explanation "
+    "is a recorded input or the figure re-run, never restated in dollars. A figure's dollars are "
+    "explained from the answer that carries them.",
+)
 
 #: Operations whose answer can hold a price but that are not Dollar View screens: the
 #: backlog item that may pick them up (or "none") and why.
@@ -90,4 +96,7 @@ DOLLAR_EXEMPT_OPERATIONS: dict[str, tuple[str, str]] = {
         "Today is not one of the five screens; its cards embed event summaries and bets "
         "without the parameter, as the watchlist does (OQ-77).",
     ),
+    # F07, merged after F06.
+    "explain_number": _EXPLAIN,
+    "explain_bet_figure": _EXPLAIN,
 }

@@ -130,7 +130,7 @@ export function LineHistoryChart({
         {ticks.map((tick, i) => (
           <g key={i}>
             <line x1={padL} x2={width - padR} y1={y(tick)} y2={y(tick)} stroke="var(--ov-grid)" strokeWidth="1" />
-            <text x={padL - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num" data-axis="value">
+            <text x={padL - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num" data-axis="value" data-chart-axis="y">
               {formatValue(tick)}
             </text>
           </g>
@@ -143,6 +143,7 @@ export function LineHistoryChart({
             textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
             fontSize="11"
             fill="var(--ov-muted)"
+            data-chart-axis="x"
           >
             {formatTime(tick)}
           </text>
@@ -221,11 +222,13 @@ export function GameLogBars({
   const barW = Math.min(34, band * 0.62);
   const y = (v: number) => padT + (1 - v / max) * (height - padT - padB);
   return (
+    // Chart labels carry `data-chart-axis` (F07): the axis ticks, the game labels, and the bar and
+    // line labels, whose values the page explains through "Explain these bars" and the line figure.
     <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={summary}>
       {[0, max / 2, max].map((tick) => (
         <g key={tick}>
           <line x1={padL} x2={width} y1={y(tick)} y2={y(tick)} stroke="var(--ov-grid)" />
-          <text x={padL - 6} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num">
+          <text x={padL - 6} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num" data-chart-axis="y">
             {Math.round(tick)}
           </text>
         </g>
@@ -246,10 +249,10 @@ export function GameLogBars({
               fill={over ? "var(--ov-accent)" : push ? "var(--ov-warn)" : "var(--ov-raised)"}
               stroke={over || push ? "none" : "var(--ov-border-strong)"}
             />
-            <text x={cx} y={y(g.value) - 5} textAnchor="middle" fontSize="11" fill="var(--ov-text)" className="num">
+            <text x={cx} y={y(g.value) - 5} textAnchor="middle" fontSize="11" fill="var(--ov-text)" className="num" data-chart-axis="series">
               {g.value}
             </text>
-            <text x={cx} y={height - 22} textAnchor="middle" fontSize="10.5" fill="var(--ov-muted)">
+            <text x={cx} y={height - 22} textAnchor="middle" fontSize="10.5" fill="var(--ov-muted)" data-chart-axis="x">
               {g.label}
             </text>
             <text x={cx} y={height - 8} textAnchor="middle" fontSize="10.5" fill={over ? "var(--ov-accent)" : "var(--ov-muted)"}>
@@ -259,7 +262,7 @@ export function GameLogBars({
         );
       })}
       <line x1={padL} x2={width} y1={y(line)} y2={y(line)} stroke="var(--ov-second)" strokeWidth="1.5" strokeDasharray="6 4" />
-      <text x={width - 4} y={y(line) - 6} textAnchor="end" fontSize="11" fill="var(--ov-second)" className="num">
+      <text x={width - 4} y={y(line) - 6} textAnchor="end" fontSize="11" fill="var(--ov-second)" className="num" data-chart-axis="line">
         Line {line}
       </text>
     </svg>
@@ -288,20 +291,20 @@ export function ProfitChart({ points, summary, height = 220 }: { points: { t: nu
   return (
     <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full" role="img" aria-label={summary}>
       {[v0, v1].map((tick) => (
-        <text key={tick} x={padL - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num">
+        <text key={tick} x={padL - 8} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num" data-chart-axis="y">
           {fmt(tick)}
         </text>
       ))}
       <line x1={padL} x2={width - padR} y1={y(0)} y2={y(0)} stroke="var(--ov-border-strong)" strokeDasharray="3 4" />
-      <text x={padL - 8} y={y(0) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num">
+      <text x={padL - 8} y={y(0) + 4} textAnchor="end" fontSize="11" fill="var(--ov-muted)" className="num" data-chart-axis="y">
         {v0 < 0 && v1 > 0 ? "$0" : ""}
       </text>
       <path d={`${d} L${x(t1)} ${y(0)} L${x(t0)} ${y(0)} Z`} fill={color} opacity="0.1" />
       <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" />
-      <text x={padL} y={height - 6} fontSize="11" fill="var(--ov-muted)">
+      <text x={padL} y={height - 6} fontSize="11" fill="var(--ov-muted)" data-chart-axis="x">
         {day(t0)}
       </text>
-      <text x={width - padR} y={height - 6} textAnchor="end" fontSize="11" fill="var(--ov-muted)">
+      <text x={width - padR} y={height - 6} textAnchor="end" fontSize="11" fill="var(--ov-muted)" data-chart-axis="x">
         {day(t1)}
       </text>
     </svg>

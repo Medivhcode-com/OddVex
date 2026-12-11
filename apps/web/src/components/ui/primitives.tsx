@@ -107,7 +107,7 @@ export function Stat({
   hint,
   tone,
 }: {
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   hint?: ReactNode;
   tone?: "accent" | "error";
@@ -250,7 +250,8 @@ export function Segmented({
   current: string;
 }) {
   return (
-    <nav aria-label={label} className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 py-1">
+    // A filter is a choice the reader makes, not a figure: exempt from Tap to Explain as `input`.
+    <nav aria-label={label} data-explain-exempt="input" className="-mx-1 flex max-w-full gap-1 overflow-x-auto px-1 py-1">
       {options.map((option) => {
         const active = option.value === current;
         return (

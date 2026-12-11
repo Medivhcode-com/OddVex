@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { deleteNotification, describeError, getNotifications, markAllNotificationsRead, markNotificationRead } from '@/api/client';
 import type { Notification, NotificationKind } from '@/api/types';
 import { Badge } from '@/components/badge';
+import { WhyLink } from '@/components/explain';
 import { Screen } from '@/components/screen';
 import { Button, EmptyState, ErrorState, Notice, Panel, SkeletonCards } from '@/components/states';
 import { Txt } from '@/components/text';
@@ -80,6 +81,7 @@ function NotificationRow({
           onPress={onDelete}
         />
       </View>
+      <WhyLink ruleKey={`notification.${item.kind}`} />
     </Panel>
   );
 }

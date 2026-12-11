@@ -5,15 +5,17 @@ import { deleteBet, describeError, settleBet, updateBet } from '@/api/client';
 import type { Bet, BetResult, BetSettle, BetUpdate, LegResult } from '@/api/types';
 import { Badge } from '@/components/badge';
 import { stakeError } from '@/components/bet-form';
+import { ExplainExempt, Explainable, ExplainScope, useExplainOn } from '@/components/explain';
 import { Choice, Field } from '@/components/form';
 import { DollarAmounts } from '@/components/dollar-amounts';
 import { Price } from '@/components/price';
 import { Button, Notice } from '@/components/states';
 import { Num, Txt } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
+import { useOddsFormat } from '@/providers/odds-format';
 import { DRAFT_KEPT, useDraft, useDraftKept } from '@/session/drafts';
 import { fontSize, radius, space } from '@/theme';
-import { cleanOdds, formatDay, formatMoney, formatSignedPercent } from '@/utils/format';
+import { cleanOdds, formatDay, formatMoney, formatPrice, formatSignedPercent } from '@/utils/format';
 
 const RESULTS: readonly { value: BetResult; label: string }[] = [
   { value: 'won', label: 'Won' },
@@ -155,29 +157,43 @@ export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?:
   };
 
   const profit = bet.profit ?? 0;
+  const { format } = useOddsFormat();
+  const explainOn = useExplainOn();
   const meta = [multi ? null : bet.legs[0]?.event_label, leagueName, bet.sportsbook, formatDay(bet.placed_at)].filter(Boolean).join(', ');
   const closingPrice = bet.legs[0]?.closing_price;
 
   return (
+    <ExplainScope carrier={`bet:${bet.id}`} source={explainOn ? { kind: 'bet', betId: bet.id } : null}>
     <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <View style={styles.block}>
-        <Txt weight="semibold">{title}</Txt>
+        {/* The bet's own words (its selection, or the number of legs): not a calculation. */}
+        <ExplainExempt reason="echo">
+          <Txt weight="semibold">{title}</Txt>
+        </ExplainExempt>
         {multi
-          ? bet.legs.map((leg) => (
+          ? bet.legs.map((leg, index) => (
               <View key={leg.id}>
                 <View style={styles.legLine}>
-                  <Txt variant="secondary" tone="muted" style={styles.grow}>
-                    {leg.selection}
-                  </Txt>
-                  <Price price={leg.price} size={fontSize.secondary} tone="muted" />
+                  <View style={styles.grow}>
+                    <ExplainExempt reason="echo">
+                      <Txt variant="secondary" tone="muted">
+                        {leg.selection}
+                      </Txt>
+                    </ExplainExempt>
+                  </View>
+                  <Explainable path={`legs[${index}].price`} shown={leg.price} label={`${leg.selection} price`} text={formatPrice(leg.price, format)}>
+                    <Price price={leg.price} size={fontSize.secondary} tone="muted" />
+                  </Explainable>
                 </View>
                 <DollarAmounts dollars={leg.dollars} />
               </View>
             ))
           : null}
-        <Txt variant="secondary" tone="muted">
-          {meta}
-        </Txt>
+        <ExplainExempt reason="time">
+          <Txt variant="secondary" tone="muted">
+            {meta}
+          </Txt>
+        </ExplainExempt>
         {bet.notes ? (
           <Txt variant="secondary" tone="muted">
             Note: {bet.notes}
@@ -188,25 +204,35 @@ export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?:
       <DollarAmounts dollars={bet.combined_price_dollars} />
       <View style={styles.figures}>
         <Figure label="Odds">
-          <Price price={bet.combined_price} />
+          <Explainable path="combined_price" shown={bet.combined_price} label="Odds" text={formatPrice(bet.combined_price, format)}>
+            <Price price={bet.combined_price} />
+          </Explainable>
         </Figure>
         <Figure label="Stake">
-          <Num>{formatMoney(bet.stake)}</Num>
+          <Explainable path="stake" shown={bet.stake} label="Stake" text={formatMoney(bet.stake)}>
+            <Num>{formatMoney(bet.stake)}</Num>
+          </Explainable>
         </Figure>
         {bet.clv !== null && bet.clv !== undefined ? (
           <Figure label="CLV">
-            <Num>{formatSignedPercent(bet.clv)}</Num>
+            <Explainable path="clv" shown={bet.clv} label="Closing line value" text={formatSignedPercent(bet.clv)}>
+              <Num>{formatSignedPercent(bet.clv)}</Num>
+            </Explainable>
           </Figure>
         ) : null}
         {open ? (
           <Figure label="To return">
-            <Num>{formatMoney(bet.potential_payout)}</Num>
+            <Explainable path="potential_payout" shown={bet.potential_payout} label="To return" text={formatMoney(bet.potential_payout)}>
+              <Num>{formatMoney(bet.potential_payout)}</Num>
+            </Explainable>
           </Figure>
         ) : (
           <Figure label="Profit">
-            <Num tone={profit > 0 ? 'accent' : profit < 0 ? 'error' : 'text'} weight="semibold">
-              {formatMoney(profit, { signed: true })}
-            </Num>
+            <Explainable path="profit" shown={bet.profit} label="Profit" text={formatMoney(profit, { signed: true })}>
+              <Num tone={profit > 0 ? 'accent' : profit < 0 ? 'error' : 'text'} weight="semibold">
+                {formatMoney(profit, { signed: true })}
+              </Num>
+            </Explainable>
           </Figure>
         )}
       </View>
@@ -317,6 +343,7 @@ export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?:
         </Txt>
       ) : null}
     </View>
+    </ExplainScope>
   );
 }
 

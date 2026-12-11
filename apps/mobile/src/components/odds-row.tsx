@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { BookRow, ConsensusOutcome, Outcome } from '@/api/types';
 import { Mark } from '@/components/badge';
 import { DollarAmounts } from '@/components/dollar-amounts';
+import { Explainable, useExplainOn } from '@/components/explain';
 import { Freshness } from '@/components/freshness';
 import { Price } from '@/components/price';
 import { Num, Txt } from '@/components/text';
@@ -27,9 +28,26 @@ const closedCopy = {
   unavailable: { status: 'Not offered', detail: 'Not offered by this book' },
 } as const;
 
-function PriceCell({ market, column, outcome, stale }: { market: string; column: OddsColumn; outcome?: Outcome; stale: boolean }) {
+function PriceCell({
+  market,
+  column,
+  outcome,
+  stale,
+  at,
+  book,
+}: {
+  market: string;
+  column: OddsColumn;
+  outcome?: Outcome;
+  stale: boolean;
+  /** The outcome's P0.2 path in its carrier (`books[0].outcomes[1]`). */
+  at: string;
+  book: string;
+}) {
   const theme = useTheme();
   const { format } = useOddsFormat();
+  // With explanations on, each figure is its own button, so the cell is not read as one element.
+  const grouped = !useExplainOn();
 
   if (!outcome) {
     return (
@@ -62,8 +80,8 @@ function PriceCell({ market, column, outcome, stale }: { market: string; column:
 
   return (
     <View
-      accessible
-      accessibilityLabel={label}
+      accessible={grouped}
+      accessibilityLabel={grouped ? label : undefined}
       style={[
         styles.cell,
         { borderLeftColor: best ? theme.accent : 'transparent' },
@@ -74,20 +92,26 @@ function PriceCell({ market, column, outcome, stale }: { market: string; column:
       </Txt>
       <View style={styles.priceLine}>
         {line ? (
-          <Num size={fontSize.caption} tone={best ? 'accent' : 'muted'} weight="regular">
-            {line}
-          </Num>
+          <Explainable path={`${at}.line`} shown={outcome.line} label={`${book}, ${outcome.name} line`} text={line}>
+            <Num size={fontSize.caption} tone={best ? 'accent' : 'muted'} weight="regular">
+              {line}
+            </Num>
+          </Explainable>
         ) : null}
-        <Price price={outcome.price} tone={tone} />
+        <Explainable path={`${at}.price`} shown={outcome.price} label={`${book}, ${outcome.name} price`} text={formatPrice(outcome.price, format)}>
+          <Price price={outcome.price} tone={tone} />
+        </Explainable>
       </View>
       {best ? (
         <Txt variant="caption" tone="accent" weight="semibold">
           Best
         </Txt>
       ) : priceIsImplied ? null : (
-        <Num size={fontSize.caption} tone="muted" weight="regular">
-          {implied}
-        </Num>
+        <Explainable path={`${at}.price`} shown={outcome.price} label={`${book}, ${outcome.name} implied probability`} text={implied} idSuffix=":note">
+          <Num size={fontSize.caption} tone="muted" weight="regular">
+            {implied}
+          </Num>
+        </Explainable>
       )}
       <DollarAmounts dollars={outcome.dollars} showBasis={false} />
     </View>
@@ -104,14 +128,21 @@ export function OddsRow({
   columns,
   hold,
   now,
+  bookIndex = 0,
+  holdIndex = 0,
 }: {
   book: BookRow;
   market: string;
   columns: readonly OddsColumn[];
   hold?: number;
   now: Date;
+  /** The book's index in the odds answer's `books`, for the explanation paths. */
+  bookIndex?: number;
+  /** The index of this book's hold in the answer's `holds`. */
+  holdIndex?: number;
 }) {
   const theme = useTheme();
+  const grouped = !useExplainOn();
   const open = book.status === 'open';
   // Anything that is not open and not explicitly suspended is treated as not offered.
   const closed = book.status === 'suspended' ? closedCopy.suspended : closedCopy.unavailable;
@@ -140,27 +171,34 @@ export function OddsRow({
           ) : null}
         </View>
         {open && hold !== undefined ? (
-          <View style={styles.hold} accessible accessibilityLabel={`Hold ${formatPercent(hold)}`}>
+          <View style={styles.hold} accessible={grouped} accessibilityLabel={grouped ? `Hold ${formatPercent(hold)}` : undefined}>
             <Txt variant="caption" tone="muted">
               Hold
             </Txt>
-            <Num size={fontSize.secondary} tone="muted">
-              {formatPercent(hold)}
-            </Num>
+            <Explainable path={`holds[${holdIndex}].hold`} shown={hold} label={`${book.sportsbook.name} hold`} text={formatPercent(hold)}>
+              <Num size={fontSize.secondary} tone="muted">
+                {formatPercent(hold)}
+              </Num>
+            </Explainable>
           </View>
         ) : null}
       </View>
       {open ? (
         <View style={styles.cells}>
-          {columns.map((column) => (
-            <PriceCell
-              key={column.key}
-              market={market}
-              column={column}
-              outcome={book.outcomes.find((outcome) => outcome.key === column.key)}
-              stale={book.is_stale}
-            />
-          ))}
+          {columns.map((column) => {
+            const outcomeIndex = book.outcomes.findIndex((outcome) => outcome.key === column.key);
+            return (
+              <PriceCell
+                key={column.key}
+                market={market}
+                column={column}
+                outcome={outcomeIndex < 0 ? undefined : book.outcomes[outcomeIndex]}
+                stale={book.is_stale}
+                at={`books[${bookIndex}].outcomes[${outcomeIndex}]`}
+                book={book.sportsbook.name}
+              />
+            );
+          })}
         </View>
       ) : (
         <Txt variant="secondary" tone="muted">
@@ -177,13 +215,27 @@ export function ConsensusRow({ outcomes, booksUsed }: { outcomes: readonly Conse
   // Dollar View (F06): what the fair price is, said once for the row.
   const first = outcomes[0]?.fair_dollars;
   const basis = first ? dollarLines(first).basis : null;
+  const grouped = !useExplainOn();
   return (
     <View style={[styles.row, { borderTopColor: theme.borderStrong }]}>
       <View style={styles.book}>
         <Txt variant="heading">No-vig consensus</Txt>
-        <Txt variant="caption" tone="muted">
-          {booksUsed} {booksUsed === 1 ? 'book' : 'books'}
-        </Txt>
+        {grouped ? (
+          <Txt variant="caption" tone="muted">
+            {booksUsed} {booksUsed === 1 ? 'book' : 'books'}
+          </Txt>
+        ) : (
+          <View style={styles.booksUsed}>
+            <Explainable path="consensus.books_used" shown={booksUsed} label="Books in the consensus" text={String(booksUsed)}>
+              <Txt variant="caption" tone="muted">
+                {booksUsed}
+              </Txt>
+            </Explainable>
+            <Txt variant="caption" tone="muted">
+              {booksUsed === 1 ? 'book' : 'books'}
+            </Txt>
+          </View>
+        )}
         {basis ? (
           <Txt variant="caption" tone="muted">
             {basis}
@@ -191,18 +243,28 @@ export function ConsensusRow({ outcomes, booksUsed }: { outcomes: readonly Conse
         ) : null}
       </View>
       <View style={styles.cells}>
-        {outcomes.map((outcome) => (
+        {outcomes.map((outcome, index) => (
           <View
             key={outcome.key}
-            accessible
-            accessibilityLabel={[`${outcome.name}, no-vig probability ${formatPercent(outcome.no_vig_probability)}`, dollarSentence(outcome.fair_dollars, { fairPrice: true, basis: false })]
-              .filter(Boolean)
-              .join('. ')}
+            accessible={grouped}
+            accessibilityLabel={
+              grouped
+                ? [`${outcome.name}, no-vig probability ${formatPercent(outcome.no_vig_probability)}`, dollarSentence(outcome.fair_dollars, { fairPrice: true, basis: false })]
+                    .filter(Boolean)
+                    .join('. ')
+                : undefined
+            }
             style={[styles.cell, { borderLeftColor: 'transparent' }]}>
             <Txt variant="caption" tone="muted" numberOfLines={1}>
               {outcome.name}
             </Txt>
-            <Num>{formatPercent(outcome.no_vig_probability)}</Num>
+            <Explainable
+              path={`consensus.outcomes[${index}].no_vig_probability`}
+              shown={outcome.no_vig_probability}
+              label={`No-vig consensus probability, ${outcome.name}`}
+              text={formatPercent(outcome.no_vig_probability)}>
+              <Num>{formatPercent(outcome.no_vig_probability)}</Num>
+            </Explainable>
             <DollarAmounts dollars={outcome.fair_dollars} fairPrice showBasis={false} />
           </View>
         ))}
@@ -228,5 +290,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.cell,
     borderLeftWidth: 3,
   },
+  booksUsed: { flexDirection: 'row', gap: space[1] },
   priceLine: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: space[1] + 2 },
 });

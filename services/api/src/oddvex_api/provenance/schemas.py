@@ -70,6 +70,23 @@ class ProvenanceOut(_Compact):
     inputs: dict[str, Any] = Field(description="Every input of the calls, by name, exactly.")
     calls: list[ProvenanceCallOut]
     fields: dict[str, ProvenanceFieldOut]
+    carrier: str | None = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "The name of the object's schema, set with `tag` on provenance this API issued "
+            "(F07). Send both back unchanged to `POST /v1/explain`."
+        ),
+    )
+    tag: str | None = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "A check that this API issued the provenance, unchanged (F07). Absent while "
+            "`tap_to_explain` is off, and on a provenance over 120 KiB (the "
+            "`POST /v1/explain` body limit less an 8 KiB margin)."
+        ),
+    )
 
     _size: int | None = PrivateAttr(default=None)
 

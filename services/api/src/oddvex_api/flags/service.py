@@ -41,19 +41,71 @@ def flag_states(db: Session, settings: Settings | None = None) -> dict[str, bool
         row.key: row.enabled
         for row in db.scalars(select(FeatureFlag).where(FeatureFlag.key.in_(KNOWN_FLAGS)))
     }
-    return {
+    own = {
         key: stored.get(key, default_of(key, settings)) and settings_problem(key, settings) is None
         for key in KNOWN_FLAGS
     }
+    return {key: _with_required(key, own) for key in KNOWN_FLAGS}
+
+
+def _with_required(key: str, own: dict[str, bool]) -> bool:
+    """``own[key]``, and off while a flag it ``requires`` (transitively) is off."""
+    return own[key] and all(_with_required(r, own) for r in KNOWN_FLAGS[key].requires)
+
+
+def _required_closure(keys: tuple[str, ...]) -> list[str]:
+    """``keys`` and every flag they ``require``, transitively, each once."""
+    seen: list[str] = []
+    pending = list(keys)
+    while pending:
+        key = pending.pop()
+        if key not in seen:
+            seen.append(key)
+            pending.extend(KNOWN_FLAGS[key].requires)
+    return seen
+
+
+def flags_on(
+    db: Session, keys: tuple[str, ...], settings: Settings | None = None
+) -> dict[str, bool]:
+    """Whether each of ``keys`` is on, exactly as :func:`is_enabled` answers it, read with
+    one query for the keys and every flag they ``require`` (F07: P0.2's provenance
+    parameter reads its own flag and ``tap_to_explain`` in the one statement it ran)."""
+    wanted = _required_closure(keys)
+    rows = db.execute(
+        select(FeatureFlag.key, FeatureFlag.enabled).where(FeatureFlag.key.in_(wanted))
+    )
+    stored = dict(rows.tuples().all())
+    own = {
+        key: bool(stored.get(key, default_of(key, settings)))
+        and settings_problem(key, settings) is None
+        for key in wanted
+    }
+    return {key: _with_required(key, own) for key in keys}
 
 
 def is_enabled(db: Session, key: str, settings: Settings | None = None) -> bool:
     """Whether a flag is on: the stored override if there is one, else the default; off,
-    whatever either says, while the settings its feature needs cannot work together."""
+    whatever either says, while the settings its feature needs cannot work together or a
+    flag it ``requires`` is off. A flag without ``requires`` runs one query, as before."""
     if settings_problem(key, settings) is not None:
         return False
     stored = db.scalar(select(FeatureFlag.enabled).where(FeatureFlag.key == key))
-    return default_of(key, settings) if stored is None else bool(stored)
+    own = default_of(key, settings) if stored is None else bool(stored)
+    if not own:
+        return False
+    return all(is_enabled(db, required, settings) for required in KNOWN_FLAGS[key].requires)
+
+
+def reads_off_because(key: str, own: bool, states: dict[str, bool]) -> str | None:
+    """Why a flag whose own state is ``own`` reads as off although that state is on: the
+    first flag it ``requires`` that reads as off (``states`` is :func:`flag_states`)."""
+    if not own:
+        return None
+    for required in KNOWN_FLAGS[key].requires:
+        if not states[required]:
+            return f"Reads as off: needs {required}"
+    return None
 
 
 def set_flag(
