@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Locator } from "@playwright/test";
 import { expect, test, type Page } from "./fixtures";
-import { API, logIn, PASSWORD, setFlag, signUp } from "./helpers";
+import { API, bodyShown, logIn, PASSWORD, setFlag, signUp } from "./helpers";
 
 /**
  * F08 Clear Mode on the web.
@@ -71,8 +71,12 @@ function described(violations: { id: string; impact?: string | null; nodes: { ta
   return violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s), e.g. ${v.nodes[0]?.target.join(" ")}`);
 }
 
-/** The audit of one page in Clear Mode: the mode is applied, then the WCAG 2.2 A/AA rules, then enhanced contrast. */
+/**
+ * The audit of one page in Clear Mode, once its body is on screen (axe skips the hidden, still streaming body): the
+ * mode is applied, then the WCAG 2.2 A/AA rules, then enhanced contrast.
+ */
 async function auditClear(page: Page, path: string) {
+  await bodyShown(page);
   await expect(page.locator("html"), `${path}: Clear Mode is applied`).toHaveAttribute("data-display", "clear");
   await expect(page.locator('div[data-display="clear"]'), path).toHaveCount(1);
   await settleAnimations(page);
@@ -258,11 +262,13 @@ test.describe("Clear Mode", () => {
     // `minimum`: the synthetic value screen can have no rows for a while (no price above the consensus), so it is
     // compared as it is; the game page and the board always have best prices, so there it must be at least one.
     const checkLabels = async (selector: string, expected: () => Promise<number>, text: string, minimum = 1) => {
-      // The synthetic board moves with time, so the page and the API are read again until they agree.
+      // The synthetic board moves with time, so the page and the API are read again until they agree. After each reload
+      // the labels are counted once the page body is on screen: until then they are in the document but hidden.
       await expect
         .poll(
           async () => {
             await page.reload();
+            await bodyShown(page);
             const shown = await page.locator(`${selector}:visible`).count();
             const wanted = await expected();
             const mode = await page.locator("html").getAttribute("data-display");
@@ -335,6 +341,8 @@ test.describe("Clear Mode", () => {
     try {
       for (const path of [`/app/games/${await firstGame(request)}`, "/app/odds", "/app/value", "/app/settings"]) {
         await page.goto(path);
+        // The checks below read the page body, and the last one (no Clear Mode switch in Settings) looks for an absence.
+        await bodyShown(page);
         await expect(page.locator("h1")).toHaveCount(1);
         await expect(page.locator("[data-display]")).toHaveCount(0);
         await expect(page.locator("[data-clear-announcer]")).toHaveCount(0);

@@ -29,6 +29,23 @@ export async function logIn(page: Page, email: string, password: string, next = 
 }
 
 /**
+ * Waits until the body of the screen that `goto` or `reload` loaded is on screen.
+ *
+ * Both return on the load event, but every /app screen streams in. Next renders it behind the loading skeleton
+ * (`src/app/app/loading.tsx`), and React moves the streamed body into <main> from a timer that can run after the load
+ * event: the next frame, or up to 300 ms after its previous move. Until then the body is in the document but hidden.
+ * A count of what is visible, an axe run or a layout read sees only the skeleton, and a check that something is absent
+ * passes without looking.
+ *
+ * The screen's h1 streams in the same Suspense boundary as the rest of its body, so the body is shown once the h1 is
+ * visible in <main>. The skeleton is not a good signal: the game page has a boundary of its own, with no skeleton. A
+ * screen that streams part of its body in a separate boundary needs a wait on an element inside that boundary.
+ */
+export async function bodyShown(page: Page) {
+  await expect(page.getByRole("main").getByRole("heading", { level: 1 }), "the screen's body is on screen").toBeVisible();
+}
+
+/**
  * Makes sure the configured administrator exists and has the role, and returns an API token.
  *
  * The API grants the role from configuration (`ODDVEX_ADMIN_EMAILS`), never through the
