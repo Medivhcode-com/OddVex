@@ -292,22 +292,42 @@ def _callee(node: ast.Call) -> str | None:
     return func.id if isinstance(func, ast.Name) else getattr(func, "attr", None)
 
 
+_BUILDERS = {"model_validate", "model_validate_json", "model_construct", "model_copy"}
+
+
+def _built(node: ast.Call) -> str | None:
+    """The model a call builds: by its name, or through one of pydantic's ``model_*``
+    constructors on it, as F09's one-place test reads them."""
+    name = _callee(node)
+    if name in ("TrendStressOut", "PlayerPropsOut"):
+        return name
+    func = node.func
+    if name in _BUILDERS and isinstance(func, ast.Attribute):
+        owner = func.value
+        model = owner.id if isinstance(owner, ast.Name) else getattr(owner, "attr", None)
+        if model in ("TrendStressOut", "PlayerPropsOut"):
+            return model
+    return None
+
+
 def test_built_in_one_place() -> None:
     """Only ``Board._trend_stress`` runs ``prop.trend_stress`` or builds ``TrendStressOut``,
-    and only ``Board.player_props`` builds ``PlayerPropsOut``."""
+    and only ``Board.player_props`` builds ``PlayerPropsOut``, in any function, ``async``
+    or not, by name or through a ``model_*`` constructor."""
     found: dict[str, set[str]] = {"calc": set(), "TrendStressOut": set(), "PlayerPropsOut": set()}
     for path in sorted(SRC.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for scope in ast.walk(tree):
-            if not isinstance(scope, ast.FunctionDef):
+            if not isinstance(scope, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
             where = f"{path.relative_to(SRC).as_posix()}:{scope.name}"
             for node in ast.walk(scope):
                 if not isinstance(node, ast.Call):
                     continue
                 name = _callee(node)
-                if name in ("TrendStressOut", "PlayerPropsOut"):
-                    found[name].add(where)
+                model = _built(node)
+                if model is not None:
+                    found[model].add(where)
                 if name in ("calc", "run") and any(
                     isinstance(a, ast.Constant) and a.value == "prop.trend_stress"
                     for a in node.args
@@ -574,7 +594,7 @@ def test_one_gate_for_flagged_members() -> None:
         tree = ast.parse(path.read_text(encoding="utf-8"))
         relative = path.relative_to(SRC).as_posix()
         for scope in ast.walk(tree):
-            if not isinstance(scope, ast.FunctionDef):
+            if not isinstance(scope, ast.FunctionDef | ast.AsyncFunctionDef):
                 continue
             calls = [n for n in ast.walk(scope) if isinstance(n, ast.Call)]
             names = {_callee(n) for n in calls}
