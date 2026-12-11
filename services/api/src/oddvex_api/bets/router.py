@@ -18,6 +18,9 @@ from sqlalchemy.orm import Session, sessionmaker, undefer
 
 from ..db import Bet, BetLeg, User
 from ..deps import CurrentUserDep, DbDep, NowDep, ProviderDep, SettingsDep, write_audit
+from ..dollar_view.deps import DollarViewDep
+from ..dollar_view.verify import DollarViewIncomplete, verified
+from ..dollar_view.view import DOLLARS_OFF, DollarView
 from ..errors import (
     AUTH_ERROR_RESPONSES,
     NOT_FOUND_RESPONSE,
@@ -83,6 +86,7 @@ def _batch_json(
     user_id: str,
     ids: Sequence[str],
     prov: Provenance = NO_PROVENANCE,
+    dollars: DollarView = DOLLARS_OFF,
 ) -> bytes:
     """The user's bets with these ids as JSON texts joined by commas, in the order given.
 
@@ -96,9 +100,11 @@ def _batch_json(
                 _with_records(select(Bet).where(Bet.user_id == user_id, Bet.id.in_(ids)), prov)
             )
         }
-        if not prov.enabled:
+        if not prov.enabled and not dollars.on:
             return b",".join(service.bet_json(rows[bet_id]) for bet_id in ids if bet_id in rows)
-        return b",".join(service.bet_json(rows[bet_id], prov) for bet_id in ids if bet_id in rows)
+        return b",".join(
+            service.bet_json(rows[bet_id], prov, dollars) for bet_id in ids if bet_id in rows
+        )
 
 
 def page_chunks(
@@ -106,15 +112,26 @@ def page_chunks(
     user_id: str,
     ids: Sequence[str],
     prov: Provenance = NO_PROVENANCE,
+    dollars: DollarView = DOLLARS_OFF,
 ) -> Iterator[bytes]:
     """A JSON array of the user's bets with these ids, :data:`LIST_BATCH` bets per chunk.
 
     While a chunk is on its way to the client this holds that chunk and no database
     connection, so a page of 1,000 large bets costs one batch of memory, not the page.
+
+    With Dollar View on (F06) each batch passes the boundary check before it is sent. The
+    answer has started by then and cannot become a 500, so a batch that fails it ends the
+    stream there, without the closing bracket (logged by the check): the client gets a
+    body it cannot parse, never one with some prices restated and others not.
     """
     opened = False
     for start in range(0, len(ids), LIST_BATCH):
-        chunk = _batch_json(session_factory, user_id, ids[start : start + LIST_BATCH], prov)
+        try:
+            chunk = _batch_json(
+                session_factory, user_id, ids[start : start + LIST_BATCH], prov, dollars
+            )
+        except DollarViewIncomplete:
+            return
         if chunk:
             yield (b"," if opened else b"[") + chunk
             opened = True
@@ -145,6 +162,7 @@ def list_bets(
     db: DbDep,
     request: Request,
     prov: ProvDep,
+    dollars: DollarViewDep,
     status: Annotated[
         BetStatusFilter | None,
         Query(description="pending, settled, or a specific result such as won"),
@@ -191,7 +209,7 @@ def list_bets(
     db.close()
     release = take_user_stream_slot(request, user_id)
     return UserStreamResponse(
-        page_chunks(request.app.state.session_factory, user_id, ids, prov),
+        page_chunks(request.app.state.session_factory, user_id, ids, prov, dollars),
         release,
         media_type="application/json",
     )
@@ -255,6 +273,7 @@ def create_bet(
     now: NowDep,
     settings: SettingsDep,
     prov: ProvBuildDep,
+    dollars: DollarViewDep,
 ) -> BetOut:
     user_id = user.id
     request_id = body.client_request_id
@@ -268,7 +287,7 @@ def create_bet(
         if existing is None:
             return None
         response.status_code = 200
-        return checked(prov, service.bet_out(existing, prov))
+        return verified(dollars, checked(prov, service.bet_out(existing, prov, dollars)))
 
     # Looked up before anything else, so a repeat is answered whatever its body says
     # and however full the account is.
@@ -298,7 +317,7 @@ def create_bet(
         if (repeat := stored_earlier()) is None:
             raise
         return repeat
-    out = checked(prov, service.bet_out(bet, prov))
+    out = verified(dollars, checked(prov, service.bet_out(bet, prov, dollars)))
     write_audit(db, request, "bet.create", user_id=user_id, entity_type="bet", entity_id=bet.id)
     notifications.check_stake_reminder(db, user_id, staked_before, now, request)
     db.commit()
@@ -365,10 +384,11 @@ def auto_settle_bets(
     now: NowDep,
     settings: SettingsDep,
     prov: ProvBuildDep,
+    dollars: DollarViewDep,
 ) -> Response:
     record = record_for(db, now, settings)
     with user_exclusive(request, "auto_settle", user.id):
-        return _auto_settle(user.id, db, request, provider, record, prov)
+        return _auto_settle(user.id, db, request, provider, record, prov, dollars)
 
 
 def _auto_settle(
@@ -378,6 +398,7 @@ def _auto_settle(
     provider: SportsDataProvider,
     record: Recorder,
     prov: Provenance,
+    dollars: DollarView = DOLLARS_OFF,
 ) -> Response:
     examined, settled, skipped, has_more = service.auto_settle(db, user_id, provider, record=record)
     now = provider.now()
@@ -408,12 +429,12 @@ def _auto_settle(
         notifications.trim(db, user_id)
     out = AutoSettleOut(
         checked=examined,
-        settled=[service.bet_out(bet, prov) for bet in settled],
+        settled=[service.bet_out(bet, prov, dollars) for bet in settled],
         skipped=[AutoSettleSkipOut(bet_id=bet_id, reason=reason) for bet_id, reason in skipped],  # type: ignore[arg-type]
         has_more=has_more,
     )
     # Serialised before the commit, so an error here saves nothing.
-    body = checked(prov, out).model_dump_json()
+    body = verified(dollars, checked(prov, out)).model_dump_json()
     db.commit()
     return Response(body, media_type="application/json")
 
@@ -425,8 +446,11 @@ def _auto_settle(
     summary="One bet",
     responses=NOT_FOUND_RESPONSE,
 )
-def get_bet(bet_id: str, user: CurrentUserDep, db: DbDep, prov: ProvBuildDep) -> BetOut:
-    return checked(prov, service.bet_out(_owned_bet(db, user.id, bet_id, prov), prov))
+def get_bet(
+    bet_id: str, user: CurrentUserDep, db: DbDep, prov: ProvBuildDep, dollars: DollarViewDep
+) -> BetOut:
+    bet = _owned_bet(db, user.id, bet_id, prov)
+    return verified(dollars, checked(prov, service.bet_out(bet, prov, dollars)))
 
 
 @router.patch(
@@ -454,6 +478,7 @@ def update_bet(
     now: NowDep,
     settings: SettingsDep,
     prov: ProvBuildDep,
+    dollars: DollarViewDep,
 ) -> BetOut:
     record = record_for(db, now, settings)
     bet = _owned_bet(db, user.id, bet_id, prov)
@@ -462,7 +487,7 @@ def update_bet(
     service.update_bet(bet, body, record=record)
     db.flush()
     db.refresh(bet)
-    out = checked(prov, service.bet_out(bet, prov))
+    out = verified(dollars, checked(prov, service.bet_out(bet, prov, dollars)))
     db.commit()
     return out
 
@@ -507,6 +532,7 @@ def settle_bet(
     now: NowDep,
     settings: SettingsDep,
     prov: ProvBuildDep,
+    dollars: DollarViewDep,
 ) -> BetOut:
     record = record_for(db, now, settings)
     bet = _owned_bet(db, user.id, bet_id, prov)
@@ -522,6 +548,6 @@ def settle_bet(
         details={"result": bet.result, "previous_result": previous},
     )
     db.flush()
-    out = checked(prov, service.bet_out(bet, prov))
+    out = verified(dollars, checked(prov, service.bet_out(bet, prov, dollars)))
     db.commit()
     return out

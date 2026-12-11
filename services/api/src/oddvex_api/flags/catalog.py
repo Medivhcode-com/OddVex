@@ -154,6 +154,14 @@ _SPECS = (
         "records pack (needs `records_pack` too). Off until a lawyer has reviewed the "
         "wording (OQ-70).",
     ),
+    FlagSpec(
+        "dollar_view",
+        False,
+        "Dollar View (F06): a profile setting that restates every price on the odds, value, "
+        "prop, tracker and calculator screens as dollars risked, dollars won and the "
+        "expected cost per $100 against a consensus estimate. While off, the profile has "
+        "no such setting and `dollar_view=true` is ignored.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

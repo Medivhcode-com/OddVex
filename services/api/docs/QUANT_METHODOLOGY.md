@@ -289,6 +289,54 @@ Limitation: these describe a history; they do not estimate skill or future resul
 fewer than 30 settled bets the API says so in `sample_note`: a win rate or ROI from a sample
 that small is mostly noise, and even a few hundred bets leave wide uncertainty.
 
+## Dollar View: a price per $100 (F06)
+
+For a price with exact decimal odds `d` and a fair probability `p`:
+
+| Amount | Formula |
+| --- | --- |
+| Won (profit on $100 if it wins) | `100 x (d - 1)` |
+| Fair won (profit on $100 at the fair price) | `100 x (1/p - 1)` |
+| Expected cost per $100 | `100 x (1 - p x d)`; negative when the price pays more than fair |
+
+- Exact arithmetic: `d` is a fraction (`1 + A/100` or `1 + 100/|A|` for an American price
+  `A`, an entered decimal or fraction digit for digit, a stored tracker price as stored) and
+  `p` is the exact value of the fair probability the screen works with, never a figure
+  rounded for print and then used again. On the calculators that is the unrounded value: the
+  no-vig calculator's fair price is restated from the decimal it is built from
+  (`probability_to_decimal` of the unrounded no-vig probability, so `p` = 1 / that decimal),
+  the CLV calculator's no-vig closing probability unrounded, a parlay's combined probability
+  as the exact product of the probabilities entered for its counted legs, an entered
+  probability as typed. On the board screens the consensus estimate is defined at 6 places by
+  its method and shown, and no other fair price is shown, so it is used as printed
+  (`Fraction(repr(p))`). `fair_probability` is always the printed figure. Each amount is
+  rounded once, half up (a tie away from zero), to the cent; `-0.00` is written `0.0`. So
+  -150 against 0.59997 costs exactly 0.005, shown 0.01, and against 0.30003 exactly 49.995,
+  shown 50.00. Four parlay legs at +400 and 0.15 cost exactly 68.359375 against
+  0.15^4 = 0.00050625, shown 68.36 (the printed 0.000506 would give 68.38), and the no-vig
+  calculator's fair price of +88736/-100000 is +88747, decimal 888.4725: its dollars are
+  88747.25 (the printed 0.001126 would give 88709.95).
+- The fair price is a consensus estimate (the mean no-vig probability of the compared
+  sportsbooks, at least 2: the quoted book itself is one of them on the odds screen, the
+  other books on the value screen), or the no-vig probability of the prices entered, or the
+  win probability entered. It is never a prediction.
+- No cost is given (`cannot_price`) for a consensus of fewer than 2 books
+  (`thin_consensus`), a quote outside the comparison (`not_compared`: stale, suspended or off
+  the consensus line), a price with no fair price (`no_fair_price`), a tracker bet
+  (`not_kept`: Dollar View does not compare a tracked bet with a placement-time consensus;
+  the snapshot archive's as-of read could give one for a structured leg captured while
+  `snapshot_archive` was on, see OQ-75), a fair probability that is 0 or 1 or
+  whose fair price 1/p is longer than decimal 9999999999.999999 (`probability_out_of_range`:
+  a consensus printed as 0 or 1, or a win probability under about 1e-10 typed into a
+  calculator, alone or as a parlay's product) and a price not above even or longer than
+  that bound (`price_out_of_range`). The bound is the one every calculator price already has
+  (`odds.MAX_DECIMAL_ODDS`); inside it every amount is a finite number of at most about
+  10^12 dollars. A calculator's fair probability inside the bound is priced from its exact
+  value: a 10-leg parlay at 0.2 a leg, whose combined probability prints as 0.0, costs
+  exactly 0.00 (0.2^10 x 5^10 = 1). The functions never raise for a value they are given.
+- A prop consensus is new: the mean multiplicative no-vig over and under probability, 6
+  places, of the open, non-stale offers on the consensus line that price both sides.
+
 ## Registered methods (calculation provenance)
 
 Every number the odds, value, prop, tracker and calculator routes show is the output of one
@@ -310,6 +358,17 @@ removed.
 | `check.leg@1` | quotes, clock, books | no | One bet slip leg (F01) against the open, non-stale books quoting its exact line: the mean multiplicative no-vig probability of the outcome over at least 3 books, rounded to 6 places, and its price; the best price overall and at the user's books (the first book in provider order wins a tie); and the cost of the offered price per $100, 100 x (1 - offered decimal x that probability), to the cent. Not priced, with the reason, below 3 books or when the line is not offered. |
 | `check.slip@1` | legs, clock | no | A parlay (F01) of legs in different games: the product of the legs' fair probabilities, rounded to 6 places, and its price; its sample size (`min_books_used`, the fewest books behind any leg's fair probability) and its time (`as_of`, the oldest of the legs' times: a leg's archive capture time `captured_at` when it was priced from the snapshot archive, else the instant it is priced at); the offered price (the slip's total, or the product of the legs' prices); and the cost per $100 as for a leg. Not priced when two legs may share a game or a leg is not priced, or when the legs read are not the slip it states (`legs_differ`: a header states another leg count, or one leg read on a slip that says it is a parlay: a total line with a parlay word, or a header with a parlay word or a count of 2 or more; the parser decides this and passes it in as `parlay_stated`). |
 | `check.unpriced_leg@1` | (none) | no | A bet slip leg (F01) that is not priced: its offered price in four notations and its selection as read; every other output is null. |
+| `dollars.best_moneyline@1` | event, quotes, clock | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for each side's best moneyline price against the moneyline consensus of the same quotes (at least 2 books); null for a final event. |
+| `dollars.bet_legs@1` | bet | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for each leg's price and closing price as entered; no cost: Dollar View does not compare a tracked bet with a placement-time consensus (OQ-75). |
+| `dollars.bet_price@1` | price | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for a bet's shown price; no cost: Dollar View does not compare a tracked bet with a placement-time consensus (OQ-75). |
+| `dollars.book_rows@1` | quotes, clock | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for every quoted price, each consensus fair price and each best price against the consensus of the compared books (at least 2); a quote outside the comparison is not compared. |
+| `dollars.calc_clv@1` | request | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for the price taken and the closing price against the unrounded no-vig closing probability. |
+| `dollars.calc_convert@1` | request | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for the price typed; there is no fair price to compare. |
+| `dollars.calc_ev@1` | request | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for the price typed against the win probability entered. |
+| `dollars.calc_no_vig@1` | request | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for each fair price shown, from the exact decimal it is built from (p = 1/that decimal), and for each price typed against it. |
+| `dollars.calc_parlay@1` | request | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for each leg against its entered win probability and for the exact product of the counted legs against the exact product of their entered probabilities. |
+| `dollars.prop_offers@1` | offers, clock | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for each prop over and under and the best of each against the mean no-vig probability, 6 places, of the compared offers pricing both sides (at least 2). |
+| `dollars.value_row@1` | quotes, clock | no | Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x d), exact arithmetic rounded once half up to the cent, for a value row's best price against its consensus of the other books. |
 | `event.score@1` | event | no | The provider's score of the event, shown as given; null for both sides before it starts. |
 | `history.points@1` | series | no | Each recorded price and line of each book and outcome, shown as given. |
 | `leak.week@1` | bets, book_ids, sportsbooks | no | One week of the Leak Report (F03): per single bet the dollars paid above the best price at your books at placement, stake x (1 - price / best), floored at 0 and rounded half up to the cent (counted at or above the best price when price >= best, before the dollars are rounded), and the CLV against the best price at your books at the last pregame capture (6 places; +0, never -0); every archive price compared with the bet's (best at placement, best close) is first taken to the bet's recorded precision, 6 places half up, so a bet entered at exactly the best price is at it; results by bet type; each rate a ratio estimate with a 95% delta-method interval from 10 bets, clamped to its range. |

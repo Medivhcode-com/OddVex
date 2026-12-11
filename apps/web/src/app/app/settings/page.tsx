@@ -6,6 +6,7 @@ import { DeleteAccountForm } from "@/components/app/delete-account";
 import { NotificationPreferences, StakeReminderForm } from "@/components/app/notification-settings";
 import { api } from "@/lib/api";
 import type { Schemas } from "@oddvex/types";
+import { DollarViewSwitch } from "@/components/app/dollar-view-switch";
 import { AdoptProfile, OddsFormatToggle } from "@/components/app/odds-format";
 import { PageHeader } from "@/components/app/page-header";
 import { IMPLIED_NOTE, PROFILE_SYNC_NOTE, ProfileSettingsForm } from "@/components/app/profile-settings";
@@ -15,6 +16,7 @@ import { titleCase } from "@/lib/format";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { logoutEverywhereAction } from "@/lib/auth-actions";
 import { flagOn, getFlags } from "@/lib/flags";
+import { mayUse } from "@/lib/may-use";
 import { PROFILE_FLAG } from "@/lib/profile";
 import { getProfile, getProfileOptions } from "@/lib/profile-server";
 import { currentUser } from "@/lib/session";
@@ -53,6 +55,8 @@ export default async function SettingsPage() {
               <OddsFormatToggle />
             </div>
             {profileFlag ? <p className="text-sm text-muted">{IMPLIED_NOTE}</p> : null}
+            {/* Dollar View (F06): only while the account's document holds the setting and the server allows it. */}
+            {profileOn && mayUse(entitlements, "dollar_view") ? <DollarViewSwitch /> : null}
             <div className="flex items-center justify-between gap-4">
               <span>Theme</span>
               <ThemeToggle />

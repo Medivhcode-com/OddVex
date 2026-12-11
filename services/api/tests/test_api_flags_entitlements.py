@@ -45,6 +45,7 @@ DEFAULTS = {
     "today": False,
     "records_pack": False,
     "tax_estimate": False,
+    "dollar_view": False,
 }
 
 
@@ -171,6 +172,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "leak_report.history": {"enabled": True, "limit": 52},
             "today.live_refresh": {"enabled": True, "limit": None},
             "records_pack": {"enabled": True, "limit": None},
+            "dollar_view": {"enabled": True, "limit": None},
         },
     }
 

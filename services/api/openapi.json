@@ -2442,6 +2442,25 @@
       },
       "BestOutcomeOut": {
         "properties": {
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.book_rows"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
+          },
           "line": {
             "anyOf": [
               {
@@ -2492,6 +2511,26 @@
       "BestPriceOut": {
         "description": "The best available price for one side and the sportsbook offering it.",
         "properties": {
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.best_moneyline",
+                "dollars.prop_offers"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
+          },
           "price": {
             "$ref": "#/components/schemas/PriceOut",
             "x-oddvex-number": {
@@ -3142,6 +3181,25 @@
               ]
             }
           },
+          "closing_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `closing_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.bet_legs"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "closing_price"
+          },
           "clv": {
             "anyOf": [
               {
@@ -3159,6 +3217,25 @@
                 "tracker.leg_clv"
               ]
             }
+          },
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.bet_legs"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
           },
           "event_id": {
             "anyOf": [
@@ -3346,6 +3423,26 @@
               ],
               "stored": true
             }
+          },
+          "combined_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `combined_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.bet_price"
+              ],
+              "requested": "dollar_view",
+              "stored": true
+            },
+            "x-oddvex-restates": "combined_price"
           },
           "created_at": {
             "format": "date-time",
@@ -4416,6 +4513,25 @@
               ]
             }
           },
+          "closing_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `closing_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_clv"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "closing_price"
+          },
           "clv": {
             "description": "decimal_taken / decimal_closing - 1, as a fraction.",
             "title": "Clv",
@@ -4436,6 +4552,25 @@
                 "calc.clv"
               ]
             }
+          },
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_clv"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
           },
           "ev_at_close_percent": {
             "anyOf": [
@@ -5422,6 +5557,25 @@
       },
       "ConsensusOutcomeOut": {
         "properties": {
+          "fair_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `no_vig_probability` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.book_rows"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "no_vig_probability"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -5491,6 +5645,25 @@
       },
       "ConvertResponse": {
         "properties": {
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_convert"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
+          },
           "price": {
             "$ref": "#/components/schemas/PriceOut",
             "x-oddvex-number": {
@@ -5717,6 +5890,157 @@
         "title": "DevEmailOut",
         "type": "object"
       },
+      "DollarsOut": {
+        "description": "One price restated per $100 risked (Dollar View, F06), computed by the server.\n\n`won` is the profit on $100 if the bet wins. `cost` is the expected cost per $100 if the\nfair probability were the true one: positive when the price pays less than the fair\nprice, negative when it pays more. The fair price is an estimate (a consensus of\nsportsbooks, or what the user entered), not a prediction. Every amount is exact\narithmetic rounded once, half up, to the cent. When `cannot_price` is set, `fair_won`,\n`cost` and `fair_probability` are null; `fair_books`, `fair_basis` and `fair_as_of`\nstill say which fair price was looked for (null when there is none).",
+        "properties": {
+          "cannot_price": {
+            "anyOf": [
+              {
+                "enum": [
+                  "thin_consensus",
+                  "not_compared",
+                  "no_fair_price",
+                  "not_kept",
+                  "probability_out_of_range",
+                  "price_out_of_range"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why no cost is given: `thin_consensus` (fewer than 2 sportsbooks), `not_compared` (a stale, suspended or off-line quote is not compared), `no_fair_price`, `not_kept` (a tracked bet: Dollar View does not compare it with a placement-time consensus), `probability_out_of_range` (the fair probability is 0 or 1, or its fair price is longer than decimal 9999999999.999999), `price_out_of_range` (not above decimal 1.0, or longer than that bound). Null when the cost is given.",
+            "title": "Cannot Price"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Expected cost per $100 at this price against the fair price: 100 x (1 - p x decimal price). Negative when the price pays more than the fair price.",
+            "title": "Cost",
+            "x-oddvex-number": {
+              "kind": "dollars_member"
+            }
+          },
+          "fair_as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the quotes behind a consensus estimate were judged; never later than the answer's `as_of`. Null for an entered fair price.",
+            "title": "Fair As Of"
+          },
+          "fair_basis": {
+            "anyOf": [
+              {
+                "enum": [
+                  "consensus",
+                  "entered_prices",
+                  "entered_probability"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`consensus`: the mean no-vig probability of the compared sportsbooks, a consensus estimate. `entered_prices`: the no-vig probability of the prices entered. `entered_probability`: the win probability entered. Null when there is no fair price.",
+            "title": "Fair Basis"
+          },
+          "fair_books": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Sportsbooks in the consensus estimate; null for an entered fair price.",
+            "title": "Fair Books",
+            "x-oddvex-number": {
+              "kind": "dollars_member"
+            }
+          },
+          "fair_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The fair probability, as the answer prints it (6 places where the screen rounds it). The amounts are computed from its exact value: on the calculators the unrounded figure (the no-vig calculator's fair price, the product of a parlay's entered probabilities), on the board screens the consensus as printed.",
+            "title": "Fair Probability",
+            "x-oddvex-number": {
+              "kind": "dollars_member"
+            }
+          },
+          "fair_won": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Profit on $100 at the fair price.",
+            "title": "Fair Won",
+            "x-oddvex-number": {
+              "kind": "dollars_member"
+            }
+          },
+          "risked": {
+            "description": "Always 100: the amounts are per $100 risked.",
+            "title": "Risked",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "dollars_member"
+            }
+          },
+          "won": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Profit on $100 at this price. Null only when the price is not above even (`price_out_of_range`) or, for a fair price, when it cannot be priced.",
+            "title": "Won",
+            "x-oddvex-number": {
+              "kind": "dollars_member"
+            }
+          }
+        },
+        "required": [
+          "risked",
+          "won",
+          "fair_won",
+          "cost",
+          "fair_probability",
+          "fair_books",
+          "fair_basis",
+          "fair_as_of",
+          "cannot_price"
+        ],
+        "title": "DollarsOut",
+        "type": "object"
+      },
       "EVRequest": {
         "properties": {
           "odds": {
@@ -5781,6 +6105,25 @@
           "caveat": {
             "title": "Caveat",
             "type": "string"
+          },
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_ev"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
           },
           "edge": {
             "description": "win_probability - breakeven_probability.",
@@ -6832,6 +7175,26 @@
               ],
               "stored": true
             }
+          },
+          "combined_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `combined_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.bet_price"
+              ],
+              "requested": "dollar_view",
+              "stored": true
+            },
+            "x-oddvex-restates": "combined_price"
           },
           "created_at": {
             "format": "date-time",
@@ -11279,6 +11642,25 @@
       },
       "NoVigOutcomeOut": {
         "properties": {
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_no_vig"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
+          },
           "fair_price": {
             "$ref": "#/components/schemas/PriceOut",
             "description": "The price with the margin removed.",
@@ -11288,6 +11670,25 @@
                 "calc.no_vig"
               ]
             }
+          },
+          "fair_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `fair_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_no_vig"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "fair_price"
           },
           "implied_probability": {
             "title": "Implied Probability",
@@ -11597,6 +11998,25 @@
       },
       "OddsOutcomeOut": {
         "properties": {
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.book_rows"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
+          },
           "is_best": {
             "description": "Best price for this outcome among open, non-stale books. For spread and total only books quoting the consensus line are compared.",
             "title": "Is Best",
@@ -12048,6 +12468,25 @@
             "title": "Counted",
             "type": "boolean"
           },
+          "dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_parlay"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "price"
+          },
           "event_id": {
             "anyOf": [
               {
@@ -12159,6 +12598,25 @@
                 "calc.parlay"
               ]
             }
+          },
+          "combined_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `combined_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.calc_parlay"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "combined_price"
           },
           "combined_probability": {
             "anyOf": [
@@ -13183,6 +13641,18 @@
             "title": "Display Mode",
             "type": "string"
           },
+          "dollar_view": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only when the stored Dollar View setting is true (F06).",
+            "title": "Dollar View"
+          },
           "odds_format": {
             "anyOf": [
               {
@@ -13384,6 +13854,18 @@
             "title": "Display Mode",
             "type": "string"
           },
+          "dollar_view": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View (F06): whether this account wants prices restated as dollars risked, dollars won and the expected cost per $100 against a consensus estimate. A client that reads `true` adds `dollar_view=true` to the requests of the odds, value, prop, tracker and calculator screens. Present only while the `dollar_view` flag is on; `false` until the user turns it on.",
+            "title": "Dollar View"
+          },
           "odds_format": {
             "anyOf": [
               {
@@ -13519,7 +14001,7 @@
       },
       "ProfileSettingsUpdate": {
         "additionalProperties": false,
-        "description": "Only the fields that are sent change; at least one is required. Send the fields\nthe user changed, not the whole document: a field sent with a stale value overwrites\na newer one. ``null`` is accepted for ``unit_size`` only (it clears it).",
+        "description": "Only the fields that are sent change; at least one is required. Send the fields\nthe user changed, not the whole document: a field sent with a stale value overwrites\na newer one. ``null`` is accepted for ``unit_size`` only (it clears it).\n``dollar_view`` is accepted only while the ``dollar_view`` flag is on; while it is off\nthe key is refused like any unknown key.",
         "properties": {
           "books_held": {
             "description": "Sportsbook keys of the data provider, at most 20, in the provider's order. The list replaces the stored one as a whole. A key the provider does not have is a 422 `unknown_sportsbook`.",
@@ -13537,6 +14019,11 @@
             "description": "`standard` is the only mode for now.",
             "title": "Display Mode",
             "type": "string"
+          },
+          "dollar_view": {
+            "description": "Dollar View (F06): `true` to see prices restated as dollars per $100. Only while the `dollar_view` flag is on; otherwise a 422 like any unknown key.",
+            "title": "Dollar View",
+            "type": "boolean"
           },
           "odds_format": {
             "description": "`american`, `decimal` or `implied_probability`. Implied probability is 1 divided by the decimal price; it includes the sportsbook's margin, so it is not the chance of winning. Every price in the API already carries all three; nothing is converted here.",
@@ -13834,6 +14321,25 @@
               ]
             }
           },
+          "over_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `over` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.prop_offers"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "over"
+          },
           "sportsbook": {
             "$ref": "#/components/schemas/SportsbookRef"
           },
@@ -13861,6 +14367,25 @@
                 "prop.offer_rows"
               ]
             }
+          },
+          "under_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `under` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.prop_offers"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "under"
           }
         },
         "required": [
@@ -17093,6 +17618,25 @@
                 "value.best_vs_consensus"
               ]
             }
+          },
+          "best_price_dollars": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DollarsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollar View: `best_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "dollars.value_row"
+              ],
+              "requested": "dollar_view"
+            },
+            "x-oddvex-restates": "best_price"
           },
           "books_in_consensus": {
             "description": "Books in that mean (at least 2).",
@@ -21042,6 +21586,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -21113,6 +21667,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -21285,6 +21849,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -21494,6 +22068,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -21570,6 +22154,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -21789,6 +22383,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -24022,6 +24626,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -24097,6 +24711,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -24293,6 +24917,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -25869,6 +26503,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -26001,6 +26645,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -26117,6 +26771,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -26184,6 +26848,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "requestBody": {
@@ -26237,6 +26911,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -26294,6 +26978,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "requestBody": {
@@ -26349,6 +27043,16 @@
               "title": "Provenance",
               "type": "boolean"
             }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
+              "type": "boolean"
+            }
           }
         ],
         "requestBody": {
@@ -26402,6 +27106,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }
@@ -28042,6 +28756,16 @@
               "default": false,
               "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
               "title": "Provenance",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it.",
+            "in": "query",
+            "name": "dollar_view",
+            "required": false,
+            "schema": {
+              "title": "Dollar View",
               "type": "boolean"
             }
           }

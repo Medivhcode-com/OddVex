@@ -43,6 +43,7 @@ from .api.schemas import (
 )
 from .cache import Cache, cache_key, cached
 from .config import Settings
+from .dollar_view.view import DOLLARS_OFF, DollarView
 from .errors import ApiError
 from .provenance import codecs
 from .provenance.collector import NO_PROVENANCE, Calc, Out, Provenance, ProvenanceIncomplete
@@ -59,7 +60,7 @@ from .quant import market as _market
 from .quant.market import consensus_line
 from .quant.props import BOARD_WINDOW, select_games
 from .quant.value import MIN_CONSENSUS_BOOKS
-from .schemas import BestPriceOut, PriceOut, SportsbookRef, TeamRef
+from .schemas import BestPriceOut, DollarsOut, PriceOut, SportsbookRef, TeamRef
 from .suppression.verdict import (
     HEADER,
     NOT_SUPPRESSED,
@@ -157,6 +158,18 @@ def _value_order(
     return (-edge, start_time, event_id, market, outcome_key)
 
 
+def _dollars(restated: Out | None, output: str, *index: int) -> DollarsOut | None:
+    """The Dollar View member at ``output`` (and list positions ``index``) of a
+    ``dollars.*`` call, or ``None`` when the answer has no dollars (F06). Every builder
+    passes it in the same constructor call as the price it restates."""
+    if restated is None:
+        return None
+    value: Any = restated[output]
+    for position in index:
+        value = value[position]
+    return DollarsOut(**value) if value is not None else None
+
+
 class Board:
     """Per-request facade over a :class:`SportsDataProvider`.
 
@@ -184,8 +197,13 @@ class Board:
         *,
         viewer: Verdict = NOT_SUPPRESSED,
         now: datetime | None = None,
+        dollars: DollarView = DOLLARS_OFF,
     ) -> None:
         self.viewer = viewer
+        #: Dollar View (F06): when on, every price this Board builds carries its
+        #: restatement per $100, built in the same constructor call from the same inputs.
+        #: Off by default, so the worker, seeds, archive and export build what they did.
+        self.dollars = dollars
         if viewer.suppressed:
             provider, cache = WithheldMarket(provider), NoCache()
         self.provider = provider
@@ -248,6 +266,12 @@ class Board:
                 headers={HEADER: self.viewer.source or "user"},
             )
 
+    def _dollar_key(self) -> tuple[str, ...]:
+        """The last part of a cache key of a builder whose rows carry dollars (F06): a
+        cached answer without dollars is never served to a dollar request, nor the reverse,
+        and the keys used without dollars are the ones used before F06."""
+        return ("dollars",) if self.dollars.on else ()
+
     # -------------------------------------------------------------- freshness
     def freshness_status(self, event: Event) -> str:
         """The event status whose stale threshold applies to the event's quotes: the
@@ -296,11 +320,17 @@ class Board:
         return _market.api_status(provider_status)
 
     # ----------------------------------------------------------------- events
-    def _side(self, out: dict[str, Any], side: str) -> BestPriceOut | None:
+    def _side(
+        self, out: dict[str, Any], side: str, dollars: DollarsOut | None = None
+    ) -> BestPriceOut | None:
         price = out[side]
         if price is None:
             return None
-        return BestPriceOut(price=PriceOut(**price), sportsbook=self.book_ref(out[f"{side}_book"]))
+        return BestPriceOut(
+            price=PriceOut(**price),
+            sportsbook=self.book_ref(out[f"{side}_book"]),
+            dollars=dollars,
+        )
 
     def event_summary(self, event: Event) -> EventSummaryOut:
         hit = self._summaries.get(event.id)
@@ -313,22 +343,38 @@ class Board:
         )
         # A final event shows no best moneyline, and the method reads no quotes for one,
         # so none are fetched (or recorded), as before this item.
+        best_quotes = (
+            []
+            if event.status == "final"
+            else codecs.quotes(self.provider.get_odds(event.id, "moneyline"))
+        )
+        clock = self.clock(event)
         best = c.calc(
             "odds.best_moneyline",
             event=state,
-            quotes=(
-                []
-                if event.status == "final"
-                else codecs.quotes(self.provider.get_odds(event.id, "moneyline"))
-            ),
-            clock=self.clock(event),
+            quotes=best_quotes,
+            clock=clock,
             bind={
                 f"best_moneyline.{side}.{leaf}": side + suffix
                 for side in ("home", "away", "draw")
                 for leaf, suffix in (("price", ""), ("sportsbook.key", "_book"))
             },
         )
-        sides = {side: self._side(best, side) for side in ("home", "away", "draw")}
+        restated = (
+            c.calc(
+                "dollars.best_moneyline",
+                event=state,
+                quotes=best_quotes,
+                clock=clock,
+                bind={f"best_moneyline.{side}.dollars": side for side in ("home", "away", "draw")},
+            )
+            if self.dollars.on
+            else None
+        )
+        sides = {
+            side: self._side(best, side, _dollars(restated, side))
+            for side in ("home", "away", "draw")
+        }
         summary = EventSummaryOut(
             id=event.id,
             league=event.league,  # type: ignore[arg-type]
@@ -482,6 +528,21 @@ class Board:
                 "best[*].line": "lines",
             },
         )
+        restated = (
+            c.calc(
+                "dollars.book_rows",
+                quotes=quotes,
+                clock=clock,
+                market=market,
+                bind={
+                    "books[*].outcomes[*].dollars": "rows",
+                    "consensus.outcomes[*].fair_dollars": "consensus",
+                    "best[*].dollars": "best",
+                },
+            )
+            if self.dollars.on
+            else None
+        )
         # Outcome names are the provider's labels of the keys: the first compared book's.
         names: dict[str, str] = {}
         for index in _market.comparable_books(quotes, clock, market):
@@ -503,6 +564,7 @@ class Board:
                             line=rows["lines"][i][j],
                             price=PriceOut(**rows["prices"][i][j]),
                             is_best=rows["is_best"][i][j],
+                            dollars=_dollars(restated, "rows", i, j),
                         )
                         for j, (key, outcome) in enumerate(
                             zip(rows["outcome_keys"][i], snap.outcomes, strict=False)
@@ -519,9 +581,14 @@ class Board:
             books=books,
             consensus=ConsensusOut(
                 outcomes=[
-                    ConsensusOutcomeOut(key=key, name=names[key], no_vig_probability=probability)
-                    for key, probability in zip(
-                        consensus["outcome_keys"], consensus["probabilities"], strict=True
+                    ConsensusOutcomeOut(
+                        key=key,
+                        name=names[key],
+                        no_vig_probability=probability,
+                        fair_dollars=_dollars(restated, "consensus", k),
+                    )
+                    for k, (key, probability) in enumerate(
+                        zip(consensus["outcome_keys"], consensus["probabilities"], strict=True)
                     )
                 ],
                 books_used=consensus["books_used"],
@@ -533,14 +600,20 @@ class Board:
             ],
             best=[
                 BestOutcomeOut(
-                    outcome_key=key, sportsbook_key=book, price=PriceOut(**price), line=best_line
+                    outcome_key=key,
+                    sportsbook_key=book,
+                    price=PriceOut(**price),
+                    line=best_line,
+                    dollars=_dollars(restated, "best", k),
                 )
-                for key, book, price, best_line in zip(
-                    best["outcome_keys"],
-                    best["book_keys"],
-                    best["prices"],
-                    best["lines"],
-                    strict=True,
+                for k, (key, book, price, best_line) in enumerate(
+                    zip(
+                        best["outcome_keys"],
+                        best["book_keys"],
+                        best["prices"],
+                        best["lines"],
+                        strict=True,
+                    )
                 )
             ],
         )
@@ -566,7 +639,7 @@ class Board:
             else:
                 rows = cached(
                     self.cache,
-                    cache_key("value", league, market),
+                    cache_key("value", league, market, *self._dollar_key()),
                     _BOARD_TTL_SECONDS,
                     lambda: self._value_rows(league, market),
                 )
@@ -681,6 +754,15 @@ class Board:
         )
         if expected is not None and not same(plain(found), plain(expected)):
             raise ProvenanceIncomplete("rows", "a value row differs when recorded")
+        restated = (
+            c.calc(
+                "dollars.value_row",
+                **_value_args(read, candidate),
+                bind={"best_price_dollars": "best_price"},
+            )
+            if self.dollars.on
+            else None
+        )
         snap = {s.sportsbook_id: s for s in read.snaps}[found["book_key"]]
         outcome = next(o for o in snap.outcomes if o.key == candidate[2])
         return c.seal(
@@ -691,6 +773,7 @@ class Board:
                 outcome_name=outcome.name,
                 line=found["line"],
                 best_price=PriceOut(**found["best_price"]),
+                best_price_dollars=_dollars(restated, "best_price"),
                 sportsbook=self.book_ref(found["book_key"]),
                 consensus_probability=found["consensus_probability"],
                 books_in_consensus=found["books_in_consensus"],
@@ -825,6 +908,16 @@ class Board:
         line = c.calc(
             "prop.consensus_line", offers=offers, clock=clock, bind={"consensus_line": "line"}
         )
+        restated = (
+            c.calc(
+                "dollars.prop_offers",
+                offers=offers,
+                clock=clock,
+                bind={"offers[*].over_dollars": "over", "offers[*].under_dollars": "under"},
+            )
+            if self.dollars.on
+            else None
+        )
         games = c.calc(
             "prop.game_log",
             log=log,
@@ -871,6 +964,8 @@ class Board:
                 is_stale=rows["stale"][i],
                 is_best_over=rows["best_over_marks"][i],
                 is_best_under=rows["best_under_marks"][i],
+                over_dollars=_dollars(restated, "over", i),
+                under_dollars=_dollars(restated, "under", i),
             )
             for i, offer in enumerate(found)
         ]
@@ -938,7 +1033,7 @@ class Board:
             return self._props_board(league, market)
         return cached(
             self.cache,
-            cache_key("propsboard", league, market),
+            cache_key("propsboard", league, market, *self._dollar_key()),
             _BOARD_TTL_SECONDS,
             lambda: self._props_board(league, market),
         )
@@ -981,6 +1076,16 @@ class Board:
                         "best_under.sportsbook.key": "under_book",
                     },
                 )
+                restated = (
+                    c.calc(
+                        "dollars.prop_offers",
+                        offers=market_offers,
+                        clock=clock,
+                        bind={"best_over.dollars": "best_over", "best_under.dollars": "best_under"},
+                    )
+                    if self.dollars.on
+                    else None
+                )
                 rate = c.calc(
                     "prop.board_hit_rate",
                     offers=market_offers,
@@ -1000,10 +1105,14 @@ class Board:
                             market=prop_market,
                             consensus_line=line["line"],
                             best_over=self._side(
-                                {"over": best["over"], "over_book": best["over_book"]}, "over"
+                                {"over": best["over"], "over_book": best["over_book"]},
+                                "over",
+                                _dollars(restated, "best_over"),
                             ),
                             best_under=self._side(
-                                {"under": best["under"], "under_book": best["under_book"]}, "under"
+                                {"under": best["under"], "under_book": best["under_book"]},
+                                "under",
+                                _dollars(restated, "best_under"),
                             ),
                             l10_hit_rate=rate["rate"],
                             l10_over_count=rate["over_count"],

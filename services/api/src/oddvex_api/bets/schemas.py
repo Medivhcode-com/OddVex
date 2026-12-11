@@ -15,7 +15,7 @@ from pydantic import (
 )
 
 from ..provenance.schemas import CarrierModel, ProvenanceOut, number, subjects
-from ..schemas import OddsFormatIn, OddsValue, PriceOut
+from ..schemas import DollarsOut, OddsFormatIn, OddsValue, PriceOut, dollars_field
 
 BetType = Literal["straight", "parlay", "sgp", "future"]
 BetStatus = Literal["pending", "settled"]
@@ -220,6 +220,8 @@ class BetLegOut(BaseModel):
         default=False,
         description="True when the leg has event_id, a gradeable market, outcome_key and line.",
     )
+    dollars: DollarsOut | None = dollars_field("price", "dollars.bet_legs")
+    closing_price_dollars: DollarsOut | None = dollars_field("closing_price", "dollars.bet_legs")
 
 
 _SHOWN = number("derived", "tracker.shown_price", stored=True)
@@ -238,6 +240,9 @@ class BetOut(CarrierModel):
     sportsbook: str
     stake: float = Field(json_schema_extra=_ENTERED)
     combined_price: PriceOut = Field(json_schema_extra=_SHOWN)
+    combined_price_dollars: DollarsOut | None = dollars_field(
+        "combined_price", "dollars.bet_price", stored=True
+    )
     combined_decimal_odds: float = Field(json_schema_extra=_SHOWN)
     odds_source: Literal["legs", "override"] = Field(
         description="legs: product of the leg prices. override: a price supplied for the bet."

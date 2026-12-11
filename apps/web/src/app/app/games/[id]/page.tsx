@@ -12,6 +12,7 @@ import { ButtonLink } from "@/components/ui/primitives";
 import { currentUser } from "@/lib/session";
 import { getWatchlist, watchId } from "@/lib/watchlist";
 import { Freshness } from "@/components/app/freshness";
+import { DollarCaption } from "@/components/app/dollar-amounts";
 import { OddsTable } from "@/components/app/odds-table";
 import { LineHistoryChart } from "@/components/ui/charts";
 import { Notice, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
@@ -116,6 +117,7 @@ export default async function GamePage({ params, searchParams }: Props) {
               description="Best price is marked per outcome. Other cells show the price's implied probability."
               action={<Freshness at={odds.as_of} />}
             />
+            <DollarCaption answer={odds} className="px-4 pt-3 sm:px-5" />
             <OddsTable odds={odds} />
             <p className="border-t border-line px-4 py-2.5 text-xs text-muted sm:px-5">
               Stale and suspended prices are excluded from best price and from the consensus.{" "}

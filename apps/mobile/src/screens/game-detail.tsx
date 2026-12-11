@@ -7,6 +7,7 @@ import { MARKETS, type EventSummary, type Market, type OddsComparison } from '@/
 import { AlertForm } from '@/components/alert-form';
 import { Segmented } from '@/components/choice';
 import { EventStatus } from '@/components/game-card';
+import { carriesDollars, DollarCaption } from '@/components/dollar-amounts';
 import { ConsensusRow, OddsRow, type OddsColumn } from '@/components/odds-row';
 import { QuickBet, quickBetOptions } from '@/components/quick-bet';
 import { SharePick } from '@/components/share-pick';
@@ -70,6 +71,7 @@ function OddsBoard({ odds, now }: { odds: OddsComparison; now: Date }) {
       <Txt variant="caption" tone="muted" style={styles.summary}>
         {open} of {odds.books.length} sportsbooks open. Prices as of {formatAge(odds.as_of, now)}.
       </Txt>
+      <DollarCaption shown={carriesDollars(odds.books) || carriesDollars(odds.consensus)} />
       {odds.books.map((book) => (
         <OddsRow
           key={book.sportsbook.key}

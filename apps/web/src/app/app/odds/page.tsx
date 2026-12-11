@@ -3,6 +3,7 @@ import Link from "next/link";
 import { StatusBadge } from "@/components/app/event-bits";
 import { Price } from "@/components/app/odds-format";
 import { AutoRefresh } from "@/components/app/auto-refresh";
+import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Panel, Segmented } from "@/components/ui/primitives";
 import { api, withQuery } from "@/lib/api";
@@ -47,6 +48,7 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
         </p>
       ) : null}
 
+      <DollarCaption answer={boards} className="mb-3" />
       {shown.length === 0 ? (
         <Panel>
           <EmptyState title="No live or upcoming games in this league">Pick another league to see open markets.</EmptyState>
@@ -95,6 +97,11 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                                   </span>
                                 ) : null}
                               </dd>
+                              {best.dollars ? (
+                                <dd>
+                                  <DollarAmounts dollars={best.dollars} />
+                                </dd>
+                              ) : null}
                             </div>
                           );
                         })}

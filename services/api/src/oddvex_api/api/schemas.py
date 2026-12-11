@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from ..provenance.schemas import CarrierModel, ProvenanceOut, number, subjects
-from ..schemas import BestPriceOut, PriceOut, SportsbookRef, TeamRef
+from ..schemas import BestPriceOut, DollarsOut, PriceOut, SportsbookRef, TeamRef, dollars_field
 
 LeagueKey = Literal["nba", "nfl", "mlb", "nhl", "soccer"]
 EventStatus = Literal["live", "upcoming", "final"]
@@ -127,6 +127,7 @@ class OddsOutcomeOut(BaseModel):
             "only books quoting the consensus line are compared."
         )
     )
+    dollars: DollarsOut | None = dollars_field("price", "dollars.book_rows")
 
 
 class BookOddsOut(BaseModel):
@@ -155,6 +156,7 @@ class ConsensusOutcomeOut(BaseModel):
         description="Mean of each book's no-vig (proportional) probability. Not a prediction.",
         json_schema_extra=number("derived", "odds.consensus_probability"),
     )
+    fair_dollars: DollarsOut | None = dollars_field("no_vig_probability", "dollars.book_rows")
 
 
 class ConsensusOut(BaseModel):
@@ -189,6 +191,7 @@ class BestOutcomeOut(BaseModel):
     sportsbook_key: str
     price: PriceOut = Field(json_schema_extra=number("derived", "odds.best_prices"))
     line: float | None = Field(default=None, json_schema_extra=number("quoted", "odds.best_prices"))
+    dollars: DollarsOut | None = dollars_field("price", "dollars.book_rows")
 
 
 class EventOddsOut(CarrierModel):
@@ -268,6 +271,8 @@ class PropOfferOut(BaseModel):
     )
     is_best_over: bool
     is_best_under: bool
+    over_dollars: DollarsOut | None = dollars_field("over", "dollars.prop_offers")
+    under_dollars: DollarsOut | None = dollars_field("under", "dollars.prop_offers")
 
 
 class GameLogEntryOut(BaseModel):
@@ -405,6 +410,7 @@ class ValueRowOut(CarrierModel):
         description="Best open, non-stale price for the outcome.",
         json_schema_extra=number("derived", _VALUE),
     )
+    best_price_dollars: DollarsOut | None = dollars_field("best_price", "dollars.value_row")
     sportsbook: SportsbookRef = Field(description="The sportsbook offering that price.")
     consensus_probability: float = Field(
         description=(

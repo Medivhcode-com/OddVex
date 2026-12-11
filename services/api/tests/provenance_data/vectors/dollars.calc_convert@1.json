@@ -1,0 +1,12 @@
+{"method":"dollars.calc_convert","version":1,
+"curated":[
+{"inputs":{"request":{"odds":"+250","odds_format":"american"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":250.0}}},
+{"inputs":{"request":{"odds":"+150","odds_format":"american"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":150.0}}},
+{"inputs":{"request":{"odds":-110,"odds_format":"american"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":90.91}}},
+{"inputs":{"request":{"odds":"10/11","odds_format":"fractional"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":90.91}}},
+{"inputs":{"request":{"odds":1.001,"odds_format":"decimal"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":0.1}}}
+],
+"harvested":[
+{"inputs":{"request":{"odds":"5/2","odds_format":"fractional"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":250.0}}},
+{"inputs":{"request":{"odds":"+150","odds_format":"american"}},"outputs":{"price":{"cannot_price":"no_fair_price","cost":null,"fair_as_of":null,"fair_basis":null,"fair_books":null,"fair_probability":null,"fair_won":null,"risked":100.0,"won":150.0}}}
+]}

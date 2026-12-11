@@ -500,6 +500,9 @@ class ProfileSettings(Base):
     quiet_plan_until: Mapped[datetime | None] = mapped_column(UTCDateTime)
     #: off | on. Plan Mode (F23) is switched on for the user.
     plan_mode: Mapped[str] = mapped_column(String(8), default="off", server_default="off")
+    #: Dollar View (F06): restate prices as dollars per $100. Set only while the
+    #: ``dollar_view`` flag is on; kept (and exported) after it is turned off.
+    dollar_view: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     #: Plus 1 on every write that changes something; clients keep the newer document.
     version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime)

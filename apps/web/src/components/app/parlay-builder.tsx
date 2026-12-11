@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Button, Field, Notice, Panel, PanelHeader, SelectField, Stat } from "@/components/ui/primitives";
+import { DollarAmounts } from "@/components/app/dollar-amounts";
 import { Price } from "@/components/app/odds-format";
+import type { Dollars } from "@/lib/dollar-view";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 import { formatAmerican, formatMoney, formatPercent } from "@/lib/format";
 import type { Schemas } from "@oddvex/types";
@@ -11,8 +13,9 @@ import type { PriceT } from "@/lib/types";
 export type LegOption = { id: string; eventId: string; eventLabel: string; label: string; price: PriceT; book: string };
 type Leg = { key: string; label: string; odds: string; eventId: string | null; detail: string };
 export type ParlayResult = {
-  legs: { label: string; price: PriceT; counted: boolean }[];
+  legs: { label: string; price: PriceT; counted: boolean; dollars?: Dollars | null }[];
   combined_price: PriceT | null;
+  combined_price_dollars?: Dollars | null;
   combined_decimal: number;
   active_legs: number;
   stake?: number | null;
@@ -168,6 +171,20 @@ export function ParlayResultView({ result }: { result: ParlayResult }) {
         <Stat label="Break-even" value={result.combined_price ? formatPercent(result.combined_price.implied_probability, 2) : "n/a"} hint="How often it must win" />
         {computed ? <Stat label="Combined probability" value={formatPercent(result.combined_probability, 2)} hint="Assumes the legs are independent" /> : null}
       </dl>
+      {result.combined_price_dollars ? (
+        <div className="text-sm">
+          <p className="text-xs text-muted">Combined odds per $100</p>
+          <DollarAmounts dollars={result.combined_price_dollars} />
+          <ul className="mt-2 space-y-1">
+            {result.legs.map((leg, i) => (
+              <li key={i}>
+                <span className="text-xs">{leg.label}</span>
+                <DollarAmounts dollars={leg.dollars} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {notice ? (
         <Notice tone={notice.tone} title={notice.title}>
           {notice.text}

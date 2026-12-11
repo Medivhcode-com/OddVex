@@ -182,6 +182,22 @@ def test_longest_possible_bet_provenance_is_under_4000_bytes() -> None:
     assert collector.MAX_PROVENANCE_BYTES > 1000 * 4000
 
 
+def test_longest_possible_bet_provenance_with_dollar_view_is_under_4000_bytes() -> None:
+    """F06: with Dollar View the bet's provenance gains two calls and three field entries
+    (3,552 B becomes 3,868 B), still under the 4,000 B a streamed page is bounded by."""
+    from oddvex_api.bets.service import bet_out
+    from oddvex_api.dollar_view.view import DollarView
+
+    prov = Collector(FROZEN_NOW)
+    prov.options = frozenset({"dollar_view"})
+    out = bet_out(_longest_bet(), prov, DollarView(on=True))
+    assert out.provenance is not None and out.combined_price_dollars is not None
+    assert {"combined_price_dollars", "legs[*].dollars", "legs[*].closing_price_dollars"} <= set(
+        out.provenance.fields
+    )
+    assert _size(out.provenance) < 4000
+
+
 def test_no_accepted_character_takes_more_json_than_the_widest() -> None:
     from pydantic_core import to_json
 

@@ -5,6 +5,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { getLeagues, getProps } from '@/api/client';
 import type { BestSide, PropBoardRow } from '@/api/types';
 import { FilterChips } from '@/components/choice';
+import { carriesDollars, DollarAmounts, DollarCaption } from '@/components/dollar-amounts';
 import { Price } from '@/components/price';
 import { EmptyState, ErrorState, Notice, SkeletonCards } from '@/components/states';
 import { Num, Txt } from '@/components/text';
@@ -13,6 +14,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useOddsFormat } from '@/providers/odds-format';
 import { leagueLabel } from '@/screens/games';
 import { fontSize, radius, space, touchTarget } from '@/theme';
+import { dollarSentence } from '@/utils/dollars';
 import { formatLine, formatPercent, formatPrice, titleCase, type OddsFormat } from '@/utils/format';
 
 /** "5 of 10" from the API's counts; nothing is recomputed. */
@@ -25,7 +27,9 @@ function overRate(row: PropBoardRow): { text: string; spoken: string } {
 }
 
 function bestSpoken(side: 'over' | 'under', best: BestSide, format: OddsFormat): string {
-  return best ? `best ${side} ${formatPrice(best.price, format)} at ${best.sportsbook.name}` : `no ${side} open`;
+  if (!best) return `no ${side} open`;
+  const dollars = dollarSentence(best.dollars);
+  return `best ${side} ${formatPrice(best.price, format)} at ${best.sportsbook.name}${dollars ? `, ${dollars}` : ''}`;
 }
 
 function Best({ label, best }: { label: string; best: BestSide }) {
@@ -40,6 +44,7 @@ function Best({ label, best }: { label: string; best: BestSide }) {
           <Txt variant="caption" tone="muted" numberOfLines={1}>
             {best.sportsbook.name}
           </Txt>
+          <DollarAmounts dollars={best.dollars} />
         </>
       ) : (
         <Txt variant="caption" tone="muted">
@@ -157,6 +162,7 @@ export function PropsScreen() {
             tone="neutral"
             text="Over rate is how often the player went over this line in recent games. It is a record of the past, not a prediction."
           />
+          <DollarCaption shown={carriesDollars(board.data)} />
           {board.data && board.error !== undefined ? <Notice text="Couldn't refresh. Showing the last props loaded." /> : null}
         </View>
       }

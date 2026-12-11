@@ -76,6 +76,7 @@ DEFAULTS: dict[str, Any] = {
     "quiet_plan_since": None,
     "quiet_plan_until": None,
     "plan_mode": "off",
+    "dollar_view": False,
 }
 
 Stored = Mapping[str, Any]
@@ -248,9 +249,14 @@ def set_plan_mode(
 
 # ------------------------------------------------------------------------- shapes
 def profile_out(
-    row: ProfileSettings | None, provider: SportsDataProvider, now: datetime
+    row: ProfileSettings | None,
+    provider: SportsDataProvider,
+    now: datetime,
+    *,
+    dollar_view_flag: bool = False,
 ) -> ProfileSettingsOut:
-    """The document both routes answer with; ``None`` is a user who has set nothing."""
+    """The document both routes answer with; ``None`` is a user who has set nothing.
+    ``dollar_view`` is in it only while the ``dollar_view`` flag is on (F06)."""
     stored = _stored(row)
     state = state_of(row, now)
     return ProfileSettingsOut(
@@ -275,6 +281,7 @@ def profile_out(
             until=state.quiet_until,
         ),
         plan_mode=state.plan_mode,
+        dollar_view=bool(stored["dollar_view"]) if dollar_view_flag else None,
     )
 
 
@@ -301,7 +308,10 @@ def export_out(session: Session, user_id: str) -> ProfileSettingsExportOut | Non
         **{
             name: getattr(row, name)
             for name in ProfileSettingsExportOut.model_fields
-            if name != "unit_size"
+            if name not in ("unit_size", "dollar_view")
         },
         unit_size=float(row.unit_size) if row.unit_size is not None else None,
+        # Only a stored ``true`` is exported: it can only have been set while the flag was
+        # on, so an account that never used the setting exports exactly as before F06.
+        dollar_view=True if row.dollar_view else None,
     )

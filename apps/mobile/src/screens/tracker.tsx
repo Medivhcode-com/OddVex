@@ -9,6 +9,7 @@ import { BetCard } from '@/components/bet-card';
 import { HelpLine } from '@/components/help-link';
 import { StakeReminderNotice } from '@/components/notification-settings';
 import { Screen } from '@/components/screen';
+import { carriesDollars, DollarCaption } from '@/components/dollar-amounts';
 import { Button, EmptyState, ErrorState, Notice, Panel, PanelHeading, SkeletonCards, Stat, StatGrid } from '@/components/states';
 import { LeakReportEntry } from '@/components/leak-report-entry';
 import { SyncInboxEntry } from '@/components/sync-inbox-entry';
@@ -143,6 +144,7 @@ function SignedIn({ userId }: { userId: string }) {
           {lists.some((list) => list.error !== undefined) ? (
             <Notice text="Couldn't refresh. Showing the last results loaded." />
           ) : null}
+          <DollarCaption shown={carriesDollars(open) || carriesDollars(settled)} />
 
           {totals ? (
             <Panel>

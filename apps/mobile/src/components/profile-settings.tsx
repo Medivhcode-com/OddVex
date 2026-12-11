@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { getProfileOptions } from '@/api/client';
+import { getEntitlements, getProfileOptions } from '@/api/client';
+import { mayUse } from '@/api/entitlements';
 import type { ProfileOptions, ProfileState } from '@/api/types';
 import { Choice, Field, SwitchRow } from '@/components/form';
 import { Button, Notice } from '@/components/states';
@@ -19,6 +20,8 @@ export const STATE_NOTE =
 export const NO_STATE_NOTE = 'No state is set, so features that depend on state rules stay hidden.';
 export const IMPLIED_NOTE = "Implied % is 1 divided by the decimal price. It includes the sportsbook's margin, so it is not the chance of winning.";
 export const UNIT_SIZE_NOTE = 'Your usual stake, in US dollars. It is not a limit, and OddVex never places a bet.';
+export const DOLLAR_VIEW_NOTE =
+  'Shows every price on the odds, value, prop, tracker and calculator screens as dollars risked and won per $100, and the expected cost against a fair price. The fair price is a consensus estimate of the sportsbooks, or the figures you enter, not a prediction.';
 
 function stateName(options: ProfileOptions | undefined, code: ProfileState): string {
   if (code === 'unknown') return 'Not set';
@@ -36,6 +39,13 @@ export function ProfileSettingsForm({ userId }: { userId: string }) {
   const [amount, setAmount] = useState('');
   const [amountError, setAmountError] = useState<string | null>(null);
   const doc = profile.profile;
+  // Dollar View (F06) is offered only when the server allows it (the document the account panel reads). It is asked
+  // only while the profile holds the setting, which it does only while the `dollar_view` flag is on, so with the flag
+  // off this screen sends nothing new.
+  const offered = typeof doc?.dollar_view === 'boolean';
+  const entitlements = useResource(`entitlements:${userId}:${offered ? 'dollar-view' : 'off'}`, (signal) =>
+    offered ? getEntitlements(signal) : Promise.resolve(null),
+  );
 
   if (!doc) {
     return profile.status === 'error' ? (
@@ -94,6 +104,15 @@ export function ProfileSettingsForm({ userId }: { userId: string }) {
           />
         ) : null}
       </View>
+
+      {typeof doc.dollar_view === 'boolean' && mayUse(entitlements.data, 'dollar_view') ? (
+        <View>
+          <SwitchRow label="Dollar View" value={doc.dollar_view} onChange={(on) => profile.update({ dollar_view: on })} />
+          <Txt variant="caption" tone="muted">
+            {DOLLAR_VIEW_NOTE}
+          </Txt>
+        </View>
+      ) : null}
 
       <View>
         <Txt variant="secondary" weight="medium" accessibilityRole="header">

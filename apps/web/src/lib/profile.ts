@@ -11,7 +11,7 @@ export const PROFILE_FLAG = "profile_settings";
 export type Profile = Schemas["ProfileSettingsOut"];
 export type ProfileOptions = Schemas["ProfileSettingsOptionsOut"];
 /** Only the fields the user changed: a field sent with a stale value would overwrite a newer one. */
-export type ProfileUpdate = Partial<Pick<Schemas["ProfileSettingsUpdate"], "state" | "books_held" | "odds_format" | "unit_size">>;
+export type ProfileUpdate = Partial<Pick<Schemas["ProfileSettingsUpdate"], "state" | "books_held" | "odds_format" | "unit_size" | "dollar_view">>;
 
 /**
  * What the app shell read for the signed-in user. `off`: the flag is off or nobody is signed in, so nothing was read.

@@ -39,7 +39,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | F03 | Leak Report | 1 | P0.1, F02 | [MED-81](https://linear.app/medivh-code-team/issue/MED-81/f03-leak-report) | Merged | [#36](https://github.com/Medivhcode-com/OddVex/pull/36) |
 | F04 | Today | 1 | — | [MED-79](https://linear.app/medivh-code-team/issue/MED-79/f04-today) | Merged | [#37](https://github.com/Medivhcode-com/OddVex/pull/37) |
 | F05 | Records Pack & Tax Center | 1 | — | [MED-82](https://linear.app/medivh-code-team/issue/MED-82/f05-records-pack-and-tax-center) | Merged | [#38](https://github.com/Medivhcode-com/OddVex/pull/38) |
-| F06 | Dollar View | 1 | — | [MED-83](https://linear.app/medivh-code-team/issue/MED-83/f06-dollar-view) | Not started | — |
+| F06 | Dollar View | 1 | — | [MED-83](https://linear.app/medivh-code-team/issue/MED-83/f06-dollar-view) | Merged | [#39](https://github.com/Medivhcode-com/OddVex/pull/39) |
 | F07 | Tap to Explain | 1 | P0.2 | [MED-84](https://linear.app/medivh-code-team/issue/MED-84/f07-tap-to-explain) | Not started | — |
 | F08 | Clear Mode | 1 | — | [MED-85](https://linear.app/medivh-code-team/issue/MED-85/f08-clear-mode) | Not started | — |
 | F09 | Consensus Stress Test | 1 | — | [MED-86](https://linear.app/medivh-code-team/issue/MED-86/f09-consensus-stress-test) | Not started | — |

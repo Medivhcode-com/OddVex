@@ -81,6 +81,7 @@ import type {
   WatchKind,
 } from '@/api/types';
 
+import { isDollarRequest, withDollarView } from '@/api/dollar-view';
 import { isSurfacePath } from '@/api/surface-paths';
 
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000').replace(/\/+$/, '');
@@ -134,6 +135,14 @@ export function setAuthToken(token: string | null): void {
 
 export function getAuthToken(): string | null {
   return authToken;
+}
+
+// Dollar View (F06): set by the profile provider from the document it holds, as it renders, so the requests of the
+// screens below it (which refetch when the setting changes, see `useResource`) already carry it.
+let dollarView = false;
+
+export function setDollarView(on: boolean): void {
+  dollarView = on;
 }
 
 /**
@@ -197,10 +206,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   if (options.body !== undefined) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
 
+  const method = options.method ?? (options.body === undefined ? 'GET' : 'POST');
+  // One of the 18 Dollar View requests asks for the amounts while the account's profile holds `dollar_view: true`.
+  let url = withQuery(path, options.query);
+  if (dollarView && isDollarRequest(method, path)) url = withDollarView(url);
+
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${withQuery(path, options.query)}`, {
-      method: options.method ?? (options.body === undefined ? 'GET' : 'POST'),
+    response = await fetch(`${API_URL}${url}`, {
+      method,
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       signal: controller.signal,

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { Freshness, UndatedFreshness } from "@/components/app/freshness";
+import { DollarAmounts, DollarBasis } from "@/components/app/dollar-amounts";
 import { Price, PriceNote } from "@/components/app/odds-format";
 import { formatLine, formatPercent } from "@/lib/format";
 import type { OddsComparison, Outcome } from "@/lib/types";
@@ -96,6 +97,7 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                           <span className="text-[0.6875rem] leading-4">
                             <PriceNote price={outcome.price} best={outcome.is_best} />
                           </span>
+                          <DollarAmounts dollars={outcome.dollars} showBasis={false} className="text-right" />
                         </span>
                       </td>
                     );
@@ -114,10 +116,12 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                 <span className="block text-xs font-normal text-muted">
                   {odds.consensus.books_used} {odds.consensus.books_used === 1 ? "book" : "books"}
                 </span>
+                <DollarBasis dollars={odds.consensus.outcomes[0]?.fair_dollars} className="font-normal" />
               </th>
               {odds.consensus.outcomes.map((outcome) => (
                 <td key={outcome.key} className="num px-2 py-3 pr-4 text-right font-medium">
                   {formatPercent(outcome.no_vig_probability)}
+                  <DollarAmounts dollars={outcome.fair_dollars} fairPrice showBasis={false} className="font-normal" />
                 </td>
               ))}
               <td />

@@ -1,0 +1,104 @@
+[
+ {
+  "body": {
+   "dollar_view": true
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "dollar_view": false
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "dollar_view": "yes"
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "dollar_view": null
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "dollar_view": 1
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "state": "ZZ",
+   "dollar_view": true
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"state\"],\"message\":\"Input should be 'unknown', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI' or 'WY'\",\"type\":\"literal_error\"},{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "state": "ZZ",
+   "dollar_view": "yes"
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"state\"],\"message\":\"Input should be 'unknown', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI' or 'WY'\",\"type\":\"literal_error\"},{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "state": "ZZ",
+   "dollar_view": null
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"state\"],\"message\":\"Input should be 'unknown', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI' or 'WY'\",\"type\":\"literal_error\"},{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "state": "NJ",
+   "dollar_view": true
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "unit_size": null,
+   "dollar_view": false
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {
+   "dollar_view": true,
+   "plan_mode": "on"
+  },
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\",\"dollar_view\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"},{\"loc\":[\"body\",\"plan_mode\"],\"message\":\"Extra inputs are not permitted\",\"type\":\"extra_forbidden\"}]}}"
+ },
+ {
+  "body": {},
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\"],\"message\":\"Value error, send at least one field\",\"type\":\"value_error\"}]}}"
+ },
+ {
+  "body": [
+   {
+    "dollar_view": true
+   }
+  ],
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\"],\"message\":\"Input should be a valid dictionary or object to extract fields from\",\"type\":\"model_attributes_type\"}]}}"
+ },
+ {
+  "body": "dollar_view",
+  "status": 422,
+  "answer": "{\"error\":{\"code\":\"validation_error\",\"message\":\"Request validation failed\",\"details\":[{\"loc\":[\"body\"],\"message\":\"Input should be a valid dictionary or object to extract fields from\",\"type\":\"model_attributes_type\"}]}}"
+ }
+]

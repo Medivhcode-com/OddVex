@@ -287,6 +287,57 @@ def _week(bets: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+# ------------------------------------------------------------ Dollar View (F06)
+def dv(
+    won: float | None,
+    fair_won: float | None = None,
+    cost: float | None = None,
+    p: float | None = None,
+    books: int | None = None,
+    basis: str | None = None,
+    as_of: str | None = None,
+    reason: str | None = None,
+) -> dict[str, Any]:
+    """One restatement per $100, written out by hand."""
+    return {
+        "risked": 100.0,
+        "won": won,
+        "fair_won": fair_won,
+        "cost": cost,
+        "fair_probability": p,
+        "fair_books": books,
+        "fair_basis": basis,
+        "fair_as_of": as_of,
+        "cannot_price": reason,
+    }
+
+
+def vs(won: float, fair_won: float, cost: float, p: float, books: int = 2) -> dict[str, Any]:
+    """Priced against a consensus of ``books`` sportsbooks at ``NOW``."""
+    return dv(won, fair_won, cost, p, books, "consensus", NOW)
+
+
+def unpriced(won: float | None, reason: str, books: int = 2) -> dict[str, Any]:
+    """Against a consensus that cannot price this quote."""
+    return dv(won, books=books, basis="consensus", as_of=NOW, reason=reason)
+
+
+#: The design note's example 1: Northline -120/+100 and Cardinal -110/-110 make a consensus
+#: of 0.51087/0.48913 from 2 books; Summit (-105/-115) is stale and is not compared.
+DOLLAR_ODDS = [
+    ml("northline", -120, 100),
+    ml("cardinal", -110, -110),
+    ml("summit", -105, -115, at=OLD),
+]
+#: Example 2: +105 against a consensus of 0.5 from two other books.
+DOLLAR_VALUE = [ml("a", -125, 105), ml("b", -110, -110), ml("c", -110, -110)]
+UPCOMING = {"status": "upcoming", "score": None}
+
+
+def _calc(odds: Any, fmt: str = "american") -> dict[str, Any]:
+    return {"request": {"odds": odds, "odds_format": fmt}}
+
+
 CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
     "event.score": [
         ({"event": {"status": "upcoming", "score": None}}, {"home": None, "away": None}),
@@ -1593,6 +1644,612 @@ CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
                 "sportsbooks": [["sb_northline", "northline"], ["sb_summit", "summit"]],
             },
             {"bet_best_book_keys": ["summit"], "bet_best_overall_book_keys": ["northline"]},
+        ),
+    ],
+    # ------------------------------------------------------------ Dollar View (F06)
+    "dollars.best_moneyline": [
+        (
+            {"event": UPCOMING, "quotes": MIXED, "clock": UP},
+            {
+                "home": vs(130.0, 135.56, 2.36, 0.424526),
+                "away": vs(68.97, 73.77, 2.76, 0.575474),
+                "draw": None,
+            },
+        ),
+        (
+            {"event": UPCOMING, "quotes": SOCCER, "clock": UP},
+            {
+                "home": vs(155.0, 168.68, 5.09, 0.372192),
+                "away": vs(180.0, 195.31, 5.18, 0.338631),
+                "draw": vs(230.0, 245.81, 4.57, 0.289177),
+            },
+        ),
+        (
+            {"event": UPCOMING, "quotes": DOLLAR_ODDS, "clock": UP},
+            {
+                "home": vs(90.91, 95.74, 2.47, 0.51087),
+                "away": vs(100.0, 104.44, 2.17, 0.48913),
+                "draw": None,
+            },
+        ),
+        (
+            {"event": {"status": "final", "score": [101, 99]}, "quotes": [], "clock": FINAL},
+            {"home": None, "away": None, "draw": None},
+        ),
+        (
+            {"event": UPCOMING, "quotes": [ml("a", -110, -110)], "clock": UP},
+            {"home": unpriced(90.91, "thin_consensus", books=1)},
+        ),
+    ],
+    "dollars.book_rows": [
+        (
+            {"quotes": TIE, "clock": UP, "market": "moneyline"},
+            {"best": [vs(143.0, 151.58, 3.41, 0.39749, 3), vs(60.61, 65.97, 3.23, 0.60251, 3)]},
+        ),
+        (
+            {"quotes": EVEN, "clock": UP, "market": "moneyline"},
+            {"best": [vs(90.91, 100.0, 4.55, 0.5), vs(90.91, 100.0, 4.55, 0.5)]},
+        ),
+        (
+            {"quotes": DOLLAR_ODDS, "clock": UP, "market": "moneyline"},
+            {
+                "rows": [
+                    [vs(83.33, 95.74, 6.34, 0.51087), vs(100.0, 104.44, 2.17, 0.48913)],
+                    [vs(90.91, 95.74, 2.47, 0.51087), vs(90.91, 104.44, 6.62, 0.48913)],
+                    [unpriced(95.24, "not_compared"), unpriced(86.96, "not_compared")],
+                ],
+                "consensus": [
+                    vs(95.74, 95.74, 0.0, 0.51087),
+                    vs(104.44, 104.44, 0.0, 0.48913),
+                ],
+                "best": [vs(90.91, 95.74, 2.47, 0.51087), vs(100.0, 104.44, 2.17, 0.48913)],
+            },
+        ),
+        (
+            {
+                "quotes": [ml("a", -110, -110), ml("b", -120, 100, at=OLD)],
+                "clock": UP,
+                "market": "moneyline",
+            },
+            {
+                "rows": [
+                    [unpriced(90.91, "thin_consensus", 1), unpriced(90.91, "thin_consensus", 1)],
+                    [unpriced(83.33, "thin_consensus", 1), unpriced(100.0, "thin_consensus", 1)],
+                ],
+                "consensus": [
+                    unpriced(None, "thin_consensus", 1),
+                    unpriced(None, "thin_consensus", 1),
+                ],
+            },
+        ),
+        (
+            {"quotes": MIXED, "clock": UP, "market": "moneyline"},
+            {"consensus": [vs(135.56, 135.56, 0.0, 0.424526), vs(73.77, 73.77, 0.0, 0.575474)]},
+        ),
+    ],
+    "dollars.value_row": [
+        (
+            {
+                "quotes": [ml("a", 130, -150), ml("b", -110, -110), ml("c", -105, -105)],
+                "clock": UP,
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"best_price": vs(130.0, 100.0, -15.0, 0.5)},
+        ),
+        (
+            {
+                "quotes": [
+                    ml("a", 130, -150),
+                    ml("b", 130, -150),
+                    ml("c", -110, -110),
+                    ml("d", -110, -110),
+                ],
+                "clock": UP,
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"best_price": vs(130.0, 111.24, -8.88, 0.473389, 3)},
+        ),
+        (
+            {
+                "quotes": SPREAD,
+                "clock": UP,
+                "market": "spread",
+                "line": 3.5,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"best_price": vs(94.34, 101.62, 3.61, 0.495987, 3)},
+        ),
+        (
+            {
+                "quotes": SPREAD,
+                "clock": UP,
+                "market": "spread",
+                "line": 3.5,
+                "keys": "home|away",
+                "outcome": "away",
+            },
+            {"best_price": vs(92.59, 97.18, 2.33, 0.507152, 3)},
+        ),
+        (
+            {
+                "quotes": DOLLAR_VALUE,
+                "clock": UP,
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away",
+                "outcome": "away",
+            },
+            {"best_price": vs(105.0, 100.0, -2.5, 0.5)},
+        ),
+        (
+            # Book a quotes the spread on two lines; its -3.5 quote (listed first) must not
+            # lend its home price (-150) to the -4.5 row, whose best price is a's +130.
+            {
+                "quotes": [
+                    spread("a", -3.5, -150, 120),
+                    spread("a", -4.5, 130, -150),
+                    spread("b", -4.5, -110, -110),
+                    spread("c", -4.5, -105, -105),
+                ],
+                "clock": UP,
+                "market": "spread",
+                "line": -4.5,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {"best_price": vs(130.0, 100.0, -15.0, 0.5)},
+        ),
+    ],
+    "dollars.prop_offers": [
+        # One open offer on the line: a consensus of 1 is too thin to price.
+        (
+            {
+                "offers": [offer("a", 18.5, -110, -110), offer("b", 19.5, 100, -120, at=OLD)],
+                "clock": UP,
+            },
+            {
+                "best_over": unpriced(90.91, "thin_consensus", 1),
+                "under": [
+                    unpriced(90.91, "thin_consensus", 1),
+                    unpriced(83.33, "thin_consensus", 1),
+                ],
+            },
+        ),
+        # Two offers on the line, one with no under: the consensus needs both sides, so it
+        # has 1 book; the offer with both sides is still too thin.
+        (
+            {"offers": [offer("a", 18.5, -110, -110), offer("b", 18.5, 100, None)], "clock": UP},
+            {
+                "over": [
+                    unpriced(90.91, "thin_consensus", 1),
+                    unpriced(100.0, "thin_consensus", 1),
+                ],
+                "under": [unpriced(90.91, "thin_consensus", 1), None],
+            },
+        ),
+        (
+            {"offers": [offer("a", 18.5, -110, -110), offer("b", 18.5, 100, -120)], "clock": UP},
+            {
+                "best_over": vs(100.0, 104.44, 2.17, 0.48913),
+                "best_under": vs(90.91, 95.74, 2.47, 0.51087),
+            },
+        ),
+        (
+            {"offers": OFFERS, "clock": UP},
+            {
+                "over": [
+                    vs(90.91, 108.39, 8.39, 0.479878, 3),
+                    vs(105.0, 108.39, 1.63, 0.479878, 3),
+                    unpriced(120.0, "not_compared", 3),
+                    vs(105.0, 108.39, 1.63, 0.479878, 3),
+                    None,
+                ],
+                "under": [
+                    vs(90.91, 92.26, 0.7, 0.520122, 3),
+                    vs(80.0, 92.26, 6.38, 0.520122, 3),
+                    unpriced(66.67, "not_compared", 3),
+                    vs(83.33, 92.26, 4.64, 0.520122, 3),
+                    None,
+                ],
+                "best_over": vs(105.0, 108.39, 1.63, 0.479878, 3),
+                "best_under": vs(90.91, 92.26, 0.7, 0.520122, 3),
+            },
+        ),
+        (
+            {"offers": OFFERS_NO_LINE, "clock": UP},
+            {
+                "over": [None, unpriced(90.91, "thin_consensus", 0)],
+                "under": [None, unpriced(90.91, "thin_consensus", 0)],
+                "best_over": None,
+                "best_under": None,
+            },
+        ),
+    ],
+    "dollars.bet_price": [
+        ({"price": "2.500000"}, {"price": dv(150.0, reason="not_kept")}),
+        ({"price": "9999999999.999999"}, {"price": dv(999999999900.0, reason="not_kept")}),
+        ({"price": "4.772728"}, {"price": dv(377.27, reason="not_kept")}),
+        ({"price": "1.909091"}, {"price": dv(90.91, reason="not_kept")}),
+        # A row from before the storage checks reads as 1.000001: 0.0001 dollars, 0.00.
+        ({"price": "1.000000"}, {"price": dv(0.0, reason="not_kept")}),
+    ],
+    "dollars.bet_legs": [
+        # A row from before the storage checks: 1.000000 reads as 1.000001.
+        (
+            {"bet": OLD_ROW},
+            {"legs": [dv(0.0, reason="not_kept")], "closing_legs": [dv(0.0, reason="not_kept")]},
+        ),
+        ({"bet": bet("10.00", "3.000000", [])}, {"legs": [], "closing_legs": []}),
+        (
+            {"bet": bet("5.00", "1.952381", [[0, "1.952381", "2.050000", "-3.50", None]])},
+            {
+                "legs": [dv(95.24, reason="not_kept")],
+                "closing_legs": [dv(105.0, reason="not_kept")],
+            },
+        ),
+        (
+            {"bet": PARLAY},
+            {
+                "legs": [dv(90.91, reason="not_kept"), dv(150.0, reason="not_kept")],
+                "closing_legs": [dv(83.33, reason="not_kept"), dv(140.0, reason="not_kept")],
+            },
+        ),
+        ({"bet": SINGLE}, {"legs": [dv(150.0, reason="not_kept")], "closing_legs": [None]}),
+    ],
+    "dollars.calc_convert": [
+        (_calc("+250"), {"price": dv(250.0, reason="no_fair_price")}),
+        (_calc("+150"), {"price": dv(150.0, reason="no_fair_price")}),
+        (_calc(-110), {"price": dv(90.91, reason="no_fair_price")}),
+        (_calc("10/11", "fractional"), {"price": dv(90.91, reason="no_fair_price")}),
+        (_calc(1.001, "decimal"), {"price": dv(0.1, reason="no_fair_price")}),
+    ],
+    "dollars.calc_no_vig": [
+        (
+            {"request": {"odds": [2.0, 2.0], "odds_format": "decimal", "labels": ["A", "B"]}},
+            {
+                "prices": [
+                    dv(100.0, 100.0, 0.0, 0.5, basis="entered_prices"),
+                    dv(100.0, 100.0, 0.0, 0.5, basis="entered_prices"),
+                ]
+            },
+        ),
+        (
+            {"request": {"odds": ["1/1", "4/5"], "odds_format": "fractional", "labels": None}},
+            {
+                "fair_prices": [
+                    dv(111.11, 111.11, 0.0, 0.473684, basis="entered_prices"),
+                    dv(90.0, 90.0, 0.0, 0.526316, basis="entered_prices"),
+                ]
+            },
+        ),
+        (
+            {"request": {"odds": [-200, 170], "odds_format": "american", "labels": None}},
+            {
+                "prices": [
+                    dv(50.0, 55.56, 3.57, 0.642857, basis="entered_prices"),
+                    dv(170.0, 180.0, 3.57, 0.357143, basis="entered_prices"),
+                ]
+            },
+        ),
+        (
+            {"request": {"odds": [-110, -110], "odds_format": "american", "labels": None}},
+            {
+                "prices": [
+                    dv(90.91, 100.0, 4.55, 0.5, basis="entered_prices"),
+                    dv(90.91, 100.0, 4.55, 0.5, basis="entered_prices"),
+                ],
+                "fair_prices": [
+                    dv(100.0, 100.0, 0.0, 0.5, basis="entered_prices"),
+                    dv(100.0, 100.0, 0.0, 0.5, basis="entered_prices"),
+                ],
+            },
+        ),
+        (
+            {"request": {"odds": [150, 240, 190], "odds_format": "american", "labels": None}},
+            {
+                "prices": [
+                    dv(150.0, 159.74, 3.75, 0.385006, basis="entered_prices"),
+                    dv(240.0, 253.24, 3.75, 0.283093, basis="entered_prices"),
+                    dv(190.0, 201.29, 3.75, 0.331902, basis="entered_prices"),
+                ]
+            },
+        ),
+        # Long shots (review round 1): the fair price shown is +88747 (decimal 888.4725), so
+        # its dollars are 88747.25, not 100 x (1/0.001126 - 1) = 88709.95 from the printed
+        # probability. Exact no-vig: q = (1/887.36... ) share = 0.00112552720...
+        (
+            {
+                "request": {
+                    "odds": ["+88736", "-100000"],
+                    "odds_format": "american",
+                    "labels": None,
+                }
+            },
+            {
+                "prices": [
+                    dv(88736.0, 88747.25, 0.01, 0.001126, basis="entered_prices"),
+                    dv(0.1, 0.11, 0.01, 0.998874, basis="entered_prices"),
+                ],
+                "fair_prices": [
+                    dv(88747.25, 88747.25, 0.0, 0.001126, basis="entered_prices"),
+                    dv(0.11, 0.11, 0.0, 0.998874, basis="entered_prices"),
+                ],
+            },
+        ),
+        (
+            {"request": {"odds": ["900", "1.001"], "odds_format": "decimal", "labels": None}},
+            {
+                "prices": [
+                    dv(89900.0, 89910.09, 0.01, 0.001111, basis="entered_prices"),
+                    dv(0.1, 0.11, 0.01, 0.998889, basis="entered_prices"),
+                ],
+                "fair_prices": [
+                    dv(89910.09, 89910.09, 0.0, 0.001111, basis="entered_prices"),
+                    dv(0.11, 0.11, 0.0, 0.998889, basis="entered_prices"),
+                ],
+            },
+        ),
+    ],
+    "dollars.calc_ev": [
+        (
+            {
+                "request": {
+                    "odds": 2.0,
+                    "odds_format": "decimal",
+                    "win_probability": 0.5,
+                    "stake": 1.0,
+                }
+            },
+            {"price": dv(100.0, 100.0, 0.0, 0.5, basis="entered_probability")},
+        ),
+        (
+            {
+                "request": {
+                    "odds": "1/4",
+                    "odds_format": "fractional",
+                    "win_probability": 0.9,
+                    "stake": 1.0,
+                }
+            },
+            {"price": dv(25.0, 11.11, -12.5, 0.9, basis="entered_probability")},
+        ),
+        (
+            {
+                "request": {
+                    "odds": "+150",
+                    "odds_format": "american",
+                    "win_probability": 0.45,
+                    "stake": 1.0,
+                }
+            },
+            {"price": dv(150.0, 122.22, -12.5, 0.45, basis="entered_probability")},
+        ),
+        # Ties at the half cent, in exact arithmetic: 0.005 and 49.995.
+        (
+            {
+                "request": {
+                    "odds": -150,
+                    "odds_format": "american",
+                    "win_probability": 0.59997,
+                    "stake": 1.0,
+                }
+            },
+            {"price": dv(66.67, 66.68, 0.01, 0.59997, basis="entered_probability")},
+        ),
+        (
+            {
+                "request": {
+                    "odds": -150,
+                    "odds_format": "american",
+                    "win_probability": 0.30003,
+                    "stake": 1.0,
+                }
+            },
+            {"price": dv(66.67, 233.3, 50.0, 0.30003, basis="entered_probability")},
+        ),
+        # The bound (review round 2): the fair price 1/p may be at most MAX_DECIMAL_ODDS
+        # (9999999999.999999), like every calculator price. 1/1.0000001e-10 = 9999999000.0001
+        # is inside it: fair_won 100 x 9999998999.0001 = 999999899900.01, cost
+        # 100 x (1 - 2 x 1.0000001e-10) = 99.99999998 -> 100.00.
+        (
+            {
+                "request": {
+                    "odds": 2.0,
+                    "odds_format": "decimal",
+                    "win_probability": 1.0000001e-10,
+                    "stake": 1.0,
+                }
+            },
+            {
+                "price": dv(
+                    100.0, 999999899900.01, 100.0, 1.0000001e-10, basis="entered_probability"
+                )
+            },
+        ),
+        # 1/1e-310 is far beyond it (and beyond the largest float): not priced, never inf.
+        (
+            {
+                "request": {
+                    "odds": "+150",
+                    "odds_format": "american",
+                    "win_probability": 1e-310,
+                    "stake": 100.0,
+                }
+            },
+            {"price": dv(150.0, basis="entered_probability", reason="probability_out_of_range")},
+        ),
+    ],
+    "dollars.calc_parlay": [
+        (
+            {
+                "request": {
+                    "legs": [_leg(200, None, 0.3), _leg(-200, None, None, "push")],
+                    "stake": 5.0,
+                }
+            },
+            {
+                "legs": [
+                    dv(200.0, 233.33, 10.0, 0.3, basis="entered_probability"),
+                    dv(50.0, reason="no_fair_price"),
+                ],
+                "combined": dv(200.0, 233.33, 10.0, 0.3, basis="entered_probability"),
+            },
+        ),
+        (
+            {"request": {"legs": [_leg(-110, "e1", 0.55), _leg(150, "e2", 0.42)], "stake": 20.0}},
+            {
+                "legs": [
+                    dv(90.91, 81.82, -5.0, 0.55, basis="entered_probability"),
+                    dv(150.0, 138.1, -5.0, 0.42, basis="entered_probability"),
+                ],
+                "combined": dv(377.27, 332.9, -10.25, 0.231, basis="entered_probability"),
+            },
+        ),
+        (
+            # The combined probability 1.024e-7 prints as 0.0; the amounts use the exact
+            # product of the probabilities entered: 0.2**10 x 5**10 = 1, so the cost is 0.
+            {"request": {"legs": [_leg(400, f"e{i}", 0.2) for i in range(10)], "stake": None}},
+            {"combined": dv(976562400.0, 976562400.0, 0.0, 0.0, basis="entered_probability")},
+        ),
+        (
+            # 0.15**4 = 0.00050625 exactly (printed 0.000506): 625 x 0.00050625 = 0.31640625,
+            # cost 68.359375 -> 68.36; fair_won 100 x (1/0.00050625 - 1) = 197430.864... .
+            {"request": {"legs": [_leg(400, f"e{i}", 0.15) for i in range(4)], "stake": None}},
+            {
+                "legs": [dv(400.0, 566.67, 25.0, 0.15, basis="entered_probability")] * 4,
+                "combined": dv(62400.0, 197430.86, 68.36, 0.000506, basis="entered_probability"),
+            },
+        ),
+        (
+            {"request": {"legs": [_leg(-110, None, None, "void")], "stake": 10.0}},
+            {"legs": [dv(90.91, reason="no_fair_price")], "combined": None},
+        ),
+        # The bound: each leg's fair price 1/1e-5 is priced (fair_won 100 x 99999 = 9999900,
+        # cost 100 x (1 - 2.5e-5) = 99.9975 -> 100.00), the product 1e-10 is not (1/1e-10 =
+        # 10^10 is longer than MAX_DECIMAL_ODDS); the combined price 2.5 x 2.5 is.
+        (
+            {"request": {"legs": [_leg(150, "e1", 1e-5), _leg(150, "e2", 1e-5)], "stake": None}},
+            {
+                "legs": [dv(150.0, 9999900.0, 100.0, 1e-5, basis="entered_probability")] * 2,
+                "combined": dv(
+                    525.0, basis="entered_probability", reason="probability_out_of_range"
+                ),
+            },
+        ),
+        # Review round 2's case: 1e-200 x 1e-200 used to restate at an infinite fair_won.
+        (
+            {
+                "request": {
+                    "legs": [_leg(150, "e1", 1e-200), _leg(150, "e2", 1e-200)],
+                    "stake": None,
+                }
+            },
+            {
+                "legs": [dv(150.0, basis="entered_probability", reason="probability_out_of_range")]
+                * 2,
+                "combined": dv(
+                    525.0, basis="entered_probability", reason="probability_out_of_range"
+                ),
+            },
+        ),
+        (
+            {"request": {"legs": [_leg(-110, None, None), _leg(150, None, None)], "stake": None}},
+            {"combined": dv(377.27, reason="no_fair_price")},
+        ),
+    ],
+    "dollars.calc_clv": [
+        (
+            {
+                "request": {
+                    "odds": 2.0,
+                    "closing_odds": 2.0,
+                    "closing_opposite_odds": 2.0,
+                    "odds_format": "decimal",
+                }
+            },
+            {
+                "price": dv(100.0, 100.0, 0.0, 0.5, basis="entered_prices"),
+                "closing_price": dv(100.0, 100.0, 0.0, 0.5, basis="entered_prices"),
+            },
+        ),
+        (
+            {
+                "request": {
+                    "odds": "1/1",
+                    "closing_odds": "4/5",
+                    "closing_opposite_odds": "1/1",
+                    "odds_format": "fractional",
+                }
+            },
+            {
+                "price": dv(100.0, 90.0, -5.26, 0.526316, basis="entered_prices"),
+                "closing_price": dv(80.0, 90.0, 5.26, 0.526316, basis="entered_prices"),
+            },
+        ),
+        (
+            {
+                "request": {
+                    "odds": 1.8,
+                    "closing_odds": 2.0,
+                    "closing_opposite_odds": None,
+                    "odds_format": "decimal",
+                }
+            },
+            {
+                "price": dv(80.0, reason="no_fair_price"),
+                "closing_price": dv(100.0, reason="no_fair_price"),
+            },
+        ),
+        (
+            {
+                "request": {
+                    "odds": -105,
+                    "closing_odds": -120,
+                    "closing_opposite_odds": 100,
+                    "odds_format": "american",
+                }
+            },
+            {
+                "price": dv(95.24, 91.67, -1.86, 0.521739, basis="entered_prices"),
+                "closing_price": dv(83.33, 91.67, 4.35, 0.521739, basis="entered_prices"),
+            },
+        ),
+        (
+            # A long-shot close: the unrounded no-vig closing probability (0.0011109865...),
+            # not the printed 0.001111, prices the cost: 1/0.001111 would give 89909.0.
+            {
+                "request": {
+                    "odds": 1000,
+                    "closing_odds": 900,
+                    "closing_opposite_odds": 1.001,
+                    "odds_format": "decimal",
+                }
+            },
+            {
+                "price": dv(99900.0, 89910.09, -11.1, 0.001111, basis="entered_prices"),
+                "closing_price": dv(89900.0, 89910.09, 0.01, 0.001111, basis="entered_prices"),
+            },
+        ),
+        (
+            {
+                "request": {
+                    "odds": 2.2,
+                    "closing_odds": 2.0,
+                    "closing_opposite_odds": None,
+                    "odds_format": "decimal",
+                }
+            },
+            {
+                "price": dv(120.0, reason="no_fair_price"),
+                "closing_price": dv(100.0, reason="no_fair_price"),
+            },
         ),
     ],
 }

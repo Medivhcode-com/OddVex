@@ -190,6 +190,13 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
 BOUND_KINDS = frozenset({"derived", "quoted", "entered", "setting"})
 EXEMPT_KINDS = frozenset({"identifier", "tally", "echo"})
 
+#: Object-valued numbers, bound as a whole, and the kind their members declare: a price in
+#: four notations, and (F06) a price restated in dollars per $100.
+OBJECT_NUMBERS: dict[str, str] = {"PriceOut": "price_member", "DollarsOut": "dollars_member"}
+
+#: Every request option a declaration may depend on (F06: ``dollar_view``).
+REQUEST_OPTIONS: frozenset[str] = frozenset({"dollar_view"})
+
 
 @dataclass(frozen=True, slots=True)
 class Bound:
@@ -198,6 +205,8 @@ class Bound:
     role: str
     methods: frozenset[str]
     stored: bool = False
+    #: The request option this number exists for (F06), or ``None``: always bound.
+    requested: str | None = None
 
 
 def is_carrier(model: type[BaseModel]) -> bool:
@@ -238,7 +247,9 @@ def subject_spec(model: type[BaseModel]) -> list[str] | None:
     return [str(path) for path in found] if isinstance(found, list) else None
 
 
-def _walk(model: type[BaseModel], prefix: str, top: bool) -> tuple[list[Bound], set[str]]:
+def _walk(
+    model: type[BaseModel], prefix: str, top: bool, options: frozenset[str] = frozenset()
+) -> tuple[list[Bound], set[str]]:
     numbers: list[Bound] = []
     nested_subjects: list[Bound] = []
     methods: set[str] = set()
@@ -249,16 +260,26 @@ def _walk(model: type[BaseModel], prefix: str, top: bool) -> tuple[list[Bound], 
         path = prefix + name + "[*]" * levels
         spec = number_spec(info)
         if spec is not None:
-            if spec["kind"] in BOUND_KINDS:
+            requested = spec.get("requested")
+            if spec["kind"] in BOUND_KINDS and (requested is None or requested in options):
                 numbers.append(
-                    Bound(path, "number", frozenset(spec["methods"]), bool(spec.get("stored")))
+                    Bound(
+                        path,
+                        "number",
+                        frozenset(spec["methods"]),
+                        bool(spec.get("stored")),
+                        requested,
+                    )
                 )
-                methods.update(spec["methods"])
+                if requested is None:
+                    # A label says what the always-bound numbers refer to; the methods of
+                    # an optional number never bind one, so the labels do not change.
+                    methods.update(spec["methods"])
             continue
         sub = _model(inner)
         if sub is None or is_carrier(sub):
             continue
-        found, found_methods = _walk(sub, path + ".", False)
+        found, found_methods = _walk(sub, path + ".", False, options)
         numbers.extend(b for b in found if b.role == "number")
         nested_subjects.extend(b for b in found if b.role == "subject")
         methods.update(found_methods)
@@ -271,7 +292,8 @@ def _walk(model: type[BaseModel], prefix: str, top: bool) -> tuple[list[Bound], 
 
 
 @functools.cache
-def bound_paths(model: type[BaseModel]) -> tuple[Bound, ...]:
-    """Every bound path of a carrier, numbers and subjects."""
-    found, _ = _walk(model, "", True)
+def bound_paths(model: type[BaseModel], options: frozenset[str] = frozenset()) -> tuple[Bound, ...]:
+    """Every bound path of a carrier, numbers and subjects, for a request that asked for
+    ``options`` (F06): a number declared for an option is bound only when it is there."""
+    found, _ = _walk(model, "", True, options)
     return tuple(found)

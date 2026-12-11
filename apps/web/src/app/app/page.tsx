@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { EventCard } from "@/components/app/event-bits";
+import { DollarAmounts } from "@/components/app/dollar-amounts";
 import { Price } from "@/components/app/odds-format";
 import { TodayPanel, TodayUnavailable } from "@/components/app/today-panel";
 import { ButtonLink, EmptyState, Panel, PanelHeader, Stat } from "@/components/ui/primitives";
@@ -198,6 +199,7 @@ export default async function DashboardPage() {
                       {row.best_over ? (
                         <>
                           <Price price={row.best_over.price} className="font-medium" /> <span className="text-muted">over, {row.best_over.sportsbook.name}</span>
+                          <DollarAmounts dollars={row.best_over.dollars} />
                         </>
                       ) : null}
                     </span>

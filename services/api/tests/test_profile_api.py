@@ -26,7 +26,8 @@ from oddvex_api.profile.catalog import (
     StateCode,
 )
 from oddvex_api.profile.reader import user_state
-from oddvex_api.profile.schemas import ProfileSettingsExportOut, ProfileSettingsUpdate
+from oddvex_api.profile.schemas import ProfileSettingsExportOut
+from oddvex_api.profile.update import ProfileSettingsUpdate  # the published body (F06)
 
 from .conftest import (
     FROZEN_NOW,

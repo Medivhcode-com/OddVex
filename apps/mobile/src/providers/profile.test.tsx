@@ -8,8 +8,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AppState, Pressable, Text, View } from 'react-native';
 
-import { setAuthToken } from '@/api/client';
+import { getEventOdds, setAuthToken } from '@/api/client';
 import type { Profile } from '@/api/types';
+import { useResource } from '@/hooks/use-resource';
+import { useDollarView } from '@/providers/dollar-view';
 import { ODDS_FORMAT_KEY, OddsFormatProvider, useOddsFormat } from '@/providers/odds-format';
 import { ProfileProvider, useProfile } from '@/providers/profile';
 import { errorResponse } from '@/test/api';
@@ -106,6 +108,46 @@ describe('ProfileProvider: a change on one client appears on the other', () => {
       </>,
     );
     await waitFor(() => expect(shown('tablet')).toBe('implied_probability|50.0%|unknown|false|off|v2|available'));
+  });
+});
+
+/** One screen of the odds: what Dollar View says, and the odds request it makes (F06). */
+function DollarProbe() {
+  const dollarView = useDollarView();
+  useResource('odds:e1', (signal) => getEventOdds('e1', 'moneyline', signal));
+  return <Text testID="dollar-view">{dollarView ? 'on' : 'off'}</Text>;
+}
+
+describe('ProfileProvider: Dollar View (F06)', () => {
+  it('shows Dollar View set on another client when the app returns to the foreground, and asks for the amounts', async () => {
+    const { server, sent } = fakeServer({ ...NOTHING_SET, version: 2, dollar_view: false });
+    const oddsCalls = () => sent().filter((r) => r.path.startsWith('/v1/events/e1/odds')).map((r) => r.path);
+    await render(
+      <WithSession value={fakeSession()}>
+        <WithFlags flags={{ ...flagsAllOn, profile_settings: true }}>
+          <OddsFormatProvider>
+            <ProfileProvider>
+              <DollarProbe />
+            </ProfileProvider>
+          </OddsFormatProvider>
+        </WithFlags>
+      </WithSession>,
+    );
+    await waitFor(() => expect(oddsCalls().length).toBeGreaterThan(0));
+    expect(screen.getByTestId('dollar-view').props.children).toBe('off');
+    expect(oddsCalls().every((path) => !path.includes('dollar_view'))).toBe(true);
+
+    // The web turns it on.
+    server.doc = { ...server.doc, version: 3, dollar_view: true };
+    await act(async () => foreground());
+    await waitFor(() => expect(screen.getByTestId('dollar-view').props.children).toBe('on'));
+    // The screen loads again, this time asking for the amounts.
+    await waitFor(() => expect(oddsCalls().at(-1)).toBe('/v1/events/e1/odds?market=moneyline&dollar_view=true'));
+
+    server.doc = { ...server.doc, version: 4, dollar_view: false };
+    await act(async () => foreground());
+    await waitFor(() => expect(screen.getByTestId('dollar-view').props.children).toBe('off'));
+    await waitFor(() => expect(oddsCalls().at(-1)).toBe('/v1/events/e1/odds?market=moneyline'));
   });
 });
 

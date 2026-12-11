@@ -12,6 +12,8 @@ from sqlalchemy import text
 from .. import __version__
 from ..board import SYNTHETIC_NOTICE
 from ..deps import BoardDep, ProviderDep
+from ..dollar_view.deps import DollarBoardDep
+from ..dollar_view.verify import verified
 from ..errors import ERROR_RESPONSES, NOT_FOUND_RESPONSE, ApiError, ErrorResponse, not_found
 from ..flags.service import require_flag
 from ..provenance.deps import ProvBoardDep, checked
@@ -141,13 +143,15 @@ def _check_market(event: Event, market: str) -> None:
     responses=ERROR_RESPONSES,
 )
 def list_events(
-    board: ProvBoardDep,
+    board: DollarBoardDep,
     league: Annotated[LeagueKey | None, Query()] = None,
     status: Annotated[EventStatus | None, Query()] = None,
     on_date: Annotated[date | None, Query(alias="date", description="UTC date, YYYY-MM-DD")] = None,
 ) -> list[EventSummaryOut]:
     events = board.provider.list_events(league=league, status=status, on_date=on_date)
-    return checked(board.prov, [board.event_summary(event) for event in events])
+    return verified(
+        board.dollars, checked(board.prov, [board.event_summary(event) for event in events])
+    )
 
 
 @router.get(
@@ -158,8 +162,11 @@ def list_events(
     summary="One event with its available markets",
     responses={**NOT_FOUND_RESPONSE, **ERROR_RESPONSES},
 )
-def get_event(event_id: str, board: ProvBoardDep) -> EventDetailOut:
-    return checked(board.prov, board.event_detail(_event_or_404(board.provider, event_id)))
+def get_event(event_id: str, board: DollarBoardDep) -> EventDetailOut:
+    return verified(
+        board.dollars,
+        checked(board.prov, board.event_detail(_event_or_404(board.provider, event_id))),
+    )
 
 
 @router.get(
@@ -181,11 +188,11 @@ def get_event(event_id: str, board: ProvBoardDep) -> EventDetailOut:
     responses={**NOT_FOUND_RESPONSE, **ERROR_RESPONSES},
 )
 def get_event_odds(
-    event_id: str, board: ProvBoardDep, market: Annotated[EventMarket, Query()] = "moneyline"
+    event_id: str, board: DollarBoardDep, market: Annotated[EventMarket, Query()] = "moneyline"
 ) -> EventOddsOut:
     event = _event_or_404(board.provider, event_id)
     _check_market(event, market)
-    return checked(board.prov, board.event_odds(event, market))
+    return verified(board.dollars, checked(board.prov, board.event_odds(event, market)))
 
 
 @router.get(
@@ -237,8 +244,11 @@ def list_players(
     summary="One player and their next event",
     responses={**NOT_FOUND_RESPONSE, **ERROR_RESPONSES},
 )
-def get_player(player_id: str, board: ProvBoardDep) -> PlayerDetailOut:
-    return checked(board.prov, board.player_detail(_player_or_404(board.provider, player_id)))
+def get_player(player_id: str, board: DollarBoardDep) -> PlayerDetailOut:
+    return verified(
+        board.dollars,
+        checked(board.prov, board.player_detail(_player_or_404(board.provider, player_id))),
+    )
 
 
 @router.get(
@@ -256,7 +266,7 @@ def get_player(player_id: str, board: ProvBoardDep) -> PlayerDetailOut:
 )
 def get_player_props(
     player_id: str,
-    board: ProvBoardDep,
+    board: DollarBoardDep,
     market: Annotated[str | None, Query(max_length=40)] = None,
     window: Annotated[PropWindow, Query()] = "10",
     split: Annotated[PropSplit, Query()] = "all",
@@ -270,7 +280,9 @@ def get_player_props(
             f"Market '{chosen}' is not tracked for this player",
             details={"available_markets": player.prop_markets},
         )
-    return checked(board.prov, board.player_props(player, chosen, window, split))
+    return verified(
+        board.dollars, checked(board.prov, board.player_props(player, chosen, window, split))
+    )
 
 
 @router.get(
@@ -290,7 +302,7 @@ def get_player_props(
     responses=ERROR_RESPONSES,
 )
 def list_props(
-    board: ProvBoardDep,
+    board: DollarBoardDep,
     league: Annotated[LeagueKey | None, Query()] = None,
     market: Annotated[
         str | None,
@@ -301,8 +313,11 @@ def list_props(
     ] = None,
 ) -> list[PropBoardRowOut]:
     # The board builds its cache key from these values, so they are normalised first.
-    return checked(
-        board.prov, board.props_board(league, market if market and market.strip() else None)
+    return verified(
+        board.dollars,
+        checked(
+            board.prov, board.props_board(league, market if market and market.strip() else None)
+        ),
     )
 
 
@@ -331,7 +346,7 @@ def list_props(
     },
 )
 def list_value(
-    board: ProvBoardDep,
+    board: DollarBoardDep,
     league: Annotated[LeagueKey | None, Query()] = None,
     market: Annotated[EventMarket | None, Query()] = None,
     min_edge: Annotated[
@@ -339,4 +354,6 @@ def list_value(
     ] = 0.0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> ValueScreenOut:
-    return checked(board.prov, board.value_screen(league, market, min_edge, limit))
+    return verified(
+        board.dollars, checked(board.prov, board.value_screen(league, market, min_edge, limit))
+    )

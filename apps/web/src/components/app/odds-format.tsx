@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { clientApi, ClientApiError } from "@/lib/client-api";
+import { dollarViewOf, setBrowserDollarView } from "@/lib/dollar-view";
 import { formatPrice, priceNote, type OddsFormat } from "@/lib/format";
 import { accountOddsFormat, activeOddsFormat, cookieFormat, newerProfile, normaliseProfile, type Profile, type ProfileLoad, type ProfileUpdate } from "@/lib/profile";
 
@@ -151,6 +152,13 @@ export function OddsFormatProvider({
     };
     return { format: now.format, available: now.available, setFormat, offerImplied: flagOn };
   }, [flagOn, active, shown, held, device, update]);
+
+  // Dollar View (F06): browser calls follow the document held (not a change still on its way).
+  // Set after render, in the browser only, so a server render never writes this module's state.
+  const dollarView = active && dollarViewOf(held);
+  useEffect(() => {
+    setBrowserDollarView(dollarView);
+  }, [dollarView]);
 
   const profile = useMemo<ProfileValue>(
     () => ({ active, profile: active ? shown : null, update, adopt: active ? adopt : () => {}, saveError }),

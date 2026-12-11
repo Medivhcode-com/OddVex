@@ -2,6 +2,7 @@ import "server-only";
 import { cookies, headers as incomingHeaders } from "next/headers";
 import { apiUnavailableDigest } from "@/lib/app-error";
 import { API_TIMEOUT_MS, API_URL, SESSION_COOKIE } from "@/lib/config";
+import { isDollarRequest, withDollarView } from "@/lib/dollar-view";
 import { isRequestId, upstreamMetaHeaders } from "@/lib/request-meta";
 import { isSurfacePath } from "@/lib/surface-paths";
 
@@ -109,6 +110,10 @@ export async function parseError(response: Response, requestId?: string): Promis
  * logged out or password changed on another device), the session cookie is dropped right
  * here if the call comes from a server action. A page render cannot change cookies; pages
  * go through `currentUser()`, which sends the visitor to `SESSION_ENDED_PATH` instead.
+ *
+ * Dollar View (F06): a call to one of the 18 Dollar View requests (`lib/dollar-view.ts`) gets `dollar_view=true` when
+ * the account's profile holds it (`dollarViewOn`, read from the shell's cached profile). The allowlist is checked
+ * first, so no other call, and no call while the setting is off, reads anything for it.
  */
 export async function api<T>(
   path: string,
@@ -123,9 +128,14 @@ export async function api<T>(
     if (token) headers.authorization = `Bearer ${token}`;
     sentToken = Boolean(token);
   }
+  let url = withQuery(path, options.query);
+  if (isDollarRequest(options.method ?? "GET", path)) {
+    const { dollarViewOn } = await import("@/lib/dollar-view-server");
+    if (await dollarViewOn()) url = withDollarView(url);
+  }
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${withQuery(path, options.query)}`, {
+    response = await fetch(`${API_URL}${url}`, {
       method: options.method ?? "GET",
       headers,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),

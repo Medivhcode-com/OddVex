@@ -183,6 +183,9 @@ class Collector:
         self.limit = limit
         self.operation = operation
         self.used = 0
+        #: The request options this answer was asked with (F06: ``dollar_view``): the
+        #: numbers declared for them are bound, and so checked by ``seal``.
+        self.options: frozenset[str] = frozenset()
 
     def carrier(self, as_of: datetime | None = None) -> Carrier:
         """A carrier for one response object. ``as_of`` is the instant its numbers are as
@@ -326,7 +329,7 @@ class Carrier:
 
     def _verified(self, model: BaseModel) -> ProvenanceOut:
         body = json.loads(model.model_dump_json())
-        bounds = bound_paths(type(model))
+        bounds = bound_paths(type(model), self.collector.options)
         expected = {b.path for b in bounds}
         for path in self.fields:
             if path not in expected:

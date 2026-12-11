@@ -11,7 +11,7 @@ import random
 from typing import Any
 
 from ..quant import calculators as calc
-from ..quant import checkbet, leak, market, placement, props, records
+from ..quant import checkbet, dollars, leak, market, placement, props, records
 from ..quant import tracker_bets as t
 from . import samplers as s
 from .registry import Method, register
@@ -634,4 +634,129 @@ _R = (
 )
 
 for _method in _R:
+    register(_method)
+
+_DOLLARS_RULE = (
+    "Per $100 risked: won = 100 x (d - 1), fair_won = 100 x (1/p - 1), cost = 100 x (1 - p x "
+    "d), exact arithmetic rounded once half up to the cent"
+)
+
+# F06 Dollar View: each runs its screen's calculation on the same inputs and restates its
+# prices; ``p`` is the exact value of the fair probability the screen works with (the
+# printed consensus on the board screens, unrounded on the calculators), never a figure
+# rounded for print and used again (``quant/dollars.py``).
+_D = (
+    Method(
+        "dollars.best_moneyline",
+        1,
+        dollars.best_moneyline,
+        ("event", "quotes", "clock"),
+        ("home", "away", "draw"),
+        f"{_DOLLARS_RULE}, for each side's best moneyline price against the moneyline "
+        "consensus of the same quotes (at least 2 books); null for a final event.",
+        lambda rng: {"event": s.event(rng), "quotes": s.quotes(rng), "clock": s.clock(rng)},
+    ),
+    Method(
+        "dollars.book_rows",
+        1,
+        dollars.book_rows,
+        ("quotes", "clock"),
+        ("rows", "consensus", "best"),
+        f"{_DOLLARS_RULE}, for every quoted price, each consensus fair price and each best "
+        "price against the consensus of the compared books (at least 2); a quote outside "
+        "the comparison is not compared.",
+        _priced,
+    ),
+    Method(
+        "dollars.value_row",
+        1,
+        dollars.value_row,
+        ("quotes", "clock"),
+        ("best_price",),
+        f"{_DOLLARS_RULE}, for a value row's best price against its consensus of the other books.",
+        _value_sample,
+    ),
+    Method(
+        "dollars.prop_offers",
+        1,
+        dollars.prop_offers,
+        ("offers", "clock"),
+        ("over", "under", "best_over", "best_under"),
+        f"{_DOLLARS_RULE}, for each prop over and under and the best of each against the mean "
+        "no-vig probability, 6 places, of the compared offers pricing both sides (at least "
+        "2).",
+        _offers,
+    ),
+    Method(
+        "dollars.bet_price",
+        1,
+        dollars.bet_price,
+        ("price",),
+        ("price",),
+        f"{_DOLLARS_RULE}, for a bet's shown price; no cost: Dollar View does not compare a "
+        "tracked bet with a placement-time consensus (OQ-75).",
+        lambda rng: {"price": s.decimal_text(rng, 1.05, 40.0)},
+    ),
+    Method(
+        "dollars.bet_legs",
+        1,
+        dollars.bet_legs,
+        ("bet",),
+        ("legs", "closing_legs"),
+        f"{_DOLLARS_RULE}, for each leg's price and closing price as entered; no cost: "
+        "Dollar View does not compare a tracked bet with a placement-time consensus (OQ-75).",
+        lambda rng: {"bet": s.bet(rng)},
+    ),
+    Method(
+        "dollars.calc_convert",
+        1,
+        dollars.calc_convert,
+        ("request",),
+        ("price",),
+        f"{_DOLLARS_RULE}, for the price typed; there is no fair price to compare.",
+        lambda rng: {"request": s.convert_request(rng)},
+    ),
+    Method(
+        "dollars.calc_no_vig",
+        1,
+        dollars.calc_no_vig,
+        ("request",),
+        ("prices", "fair_prices"),
+        f"{_DOLLARS_RULE}, for each fair price shown, from the exact decimal it is built from "
+        "(p = 1/that decimal), and for each price typed against it.",
+        lambda rng: {"request": s.no_vig_request(rng)},
+    ),
+    Method(
+        "dollars.calc_ev",
+        1,
+        dollars.calc_ev,
+        ("request",),
+        ("price",),
+        f"{_DOLLARS_RULE}, for the price typed against the win probability entered.",
+        lambda rng: {"request": s.ev_request(rng)},
+    ),
+    Method(
+        "dollars.calc_parlay",
+        1,
+        dollars.calc_parlay,
+        ("request",),
+        ("legs", "combined"),
+        f"{_DOLLARS_RULE}, for each leg against its entered win probability and for the "
+        "exact product of the counted legs against the exact product of their entered "
+        "probabilities.",
+        lambda rng: {"request": s.parlay_request(rng)},
+    ),
+    Method(
+        "dollars.calc_clv",
+        1,
+        dollars.calc_clv,
+        ("request",),
+        ("price", "closing_price"),
+        f"{_DOLLARS_RULE}, for the price taken and the closing price against the unrounded "
+        "no-vig closing probability.",
+        lambda rng: {"request": s.clv_request(rng)},
+    ),
+)
+
+for _method in _D:
     register(_method)

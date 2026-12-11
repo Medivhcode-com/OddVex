@@ -19,7 +19,9 @@ from oddvex_api.provenance import registry
 from oddvex_api.provenance.bindings import (
     BOUND_KINDS,
     EXEMPT_KINDS,
+    OBJECT_NUMBERS,
     OUTSIDE_OPERATIONS,
+    REQUEST_OPTIONS,
     SCOPE_OPERATIONS,
     bound_paths,
 )
@@ -109,11 +111,12 @@ def _formats(node: dict[str, Any]) -> set[str]:
 
 
 def _numeric(prop: dict[str, Any]) -> bool:
-    """A number, a ``PriceOut``, or decimal text (``format: decimal``, F05's ``Money``)."""
+    """A number, an object-valued number (``OBJECT_NUMBERS``: ``PriceOut``, F06's
+    ``DollarsOut``), or decimal text (``format: decimal``, F05's ``Money``)."""
     return (
         bool(_types(prop) & {"number", "integer"})
         or "decimal" in _formats(prop)
-        or "PriceOut" in set(_refs(prop))
+        or bool(set(_refs(prop)) & set(OBJECT_NUMBERS))
     )
 
 
@@ -143,7 +146,7 @@ def _holds_number(doc: dict[str, Any], root: dict[str, Any]) -> bool:
     if _types(root) & {"number", "integer"}:
         return True
     for name in _reachable(doc, [root]) | set(_refs(root)):
-        if name == "PriceOut":
+        if name in OBJECT_NUMBERS:
             return True
         for prop_name, prop in schemas[name].get("properties", {}).items():
             if prop_name != "provenance" and _numeric(prop):
@@ -182,12 +185,15 @@ def test_every_in_scope_numeric_property_is_declared(doc: dict[str, Any]) -> Non
                 continue
             declared += 1
             kind = spec.get("kind")
-            if kind == "price_member":
-                if name != "PriceOut":
-                    problems.append(f"{where}: price_member outside PriceOut")
+            if kind in OBJECT_NUMBERS.values():
+                if OBJECT_NUMBERS.get(name) != kind:
+                    problems.append(f"{where}: {kind} outside its object")
                 continue
-            if name == "PriceOut":
-                problems.append(f"{where}: a PriceOut member must be price_member")
+            if name in OBJECT_NUMBERS:
+                problems.append(f"{where}: a {name} member must be {OBJECT_NUMBERS[name]}")
+            requested = spec.get("requested")
+            if requested is not None and requested not in REQUEST_OPTIONS:
+                problems.append(f"{where}: unknown request option {requested!r}")
             if kind in BOUND_KINDS:
                 methods = spec.get("methods") or []
                 if not methods:
@@ -200,8 +206,8 @@ def test_every_in_scope_numeric_property_is_declared(doc: dict[str, Any]) -> Non
             elif kind in EXEMPT_KINDS:
                 if not spec.get("reason"):
                     problems.append(f"{where}: an exemption needs a reason")
-                if "PriceOut" in set(_refs(prop)):
-                    problems.append(f"{where}: a PriceOut is never exempt")
+                if set(_refs(prop)) & set(OBJECT_NUMBERS):
+                    problems.append(f"{where}: an object-valued number is never exempt")
                 if "number" in _types(prop) and kind != "echo":
                     problems.append(f"{where}: a float may be exempt only as echo")
                 exempt_seen[(name, prop_name)] = kind
@@ -233,15 +239,15 @@ def test_every_model_holding_numbers_declares_its_subject(doc: dict[str, Any]) -
             if prop_name == "provenance":
                 continue
             for ref in _refs(prop):
-                if ref != "PriceOut" and bound_below(ref, seen | {name}):
+                if ref not in OBJECT_NUMBERS and bound_below(ref, seen | {name}):
                     return True
         return False
 
-    needs = {name for name in scope if name != "PriceOut" and bound_here(name)}
+    needs = {name for name in scope if name not in OBJECT_NUMBERS and bound_here(name)}
     for name in scope:
         for prop_name, prop in schemas[name].get("properties", {}).items():
             if prop_name != "provenance" and _list_of(prop):
-                needs |= {r for r in _refs(prop) if r != "PriceOut" and bound_below(r)}
+                needs |= {r for r in _refs(prop) if r not in OBJECT_NUMBERS and bound_below(r)}
     problems: list[str] = []
     for name in sorted(needs):
         schema = schemas[name]
@@ -326,7 +332,7 @@ def test_carriers_cover_every_bound_leaf(doc: dict[str, Any]) -> None:
     carriers: set[str] = set()
 
     def walk(name: str, carrier: str | None, seen: frozenset[str]) -> None:
-        if name in seen or name == "PriceOut":
+        if name in seen or name in OBJECT_NUMBERS:
             return
         schema = schemas[name]
         if "provenance" in schema.get("properties", {}):
@@ -351,6 +357,9 @@ def test_carriers_cover_every_bound_leaf(doc: dict[str, Any]) -> None:
     for name in carriers:
         assert name in models, name
         assert any(b.role == "number" for b in bound_paths(models[name])), name
+        # Every option only adds bound paths (F06): what is bound without it stays bound.
+        plain = set(bound_paths(models[name]))
+        assert plain <= set(bound_paths(models[name], REQUEST_OPTIONS)), name
     assert len(carriers) >= 15
 
 

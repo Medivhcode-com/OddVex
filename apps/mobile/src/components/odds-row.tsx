@@ -2,12 +2,14 @@ import { StyleSheet, View } from 'react-native';
 
 import type { BookRow, ConsensusOutcome, Outcome } from '@/api/types';
 import { Mark } from '@/components/badge';
+import { DollarAmounts } from '@/components/dollar-amounts';
 import { Freshness } from '@/components/freshness';
 import { Price } from '@/components/price';
 import { Num, Txt } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { useOddsFormat } from '@/providers/odds-format';
 import { fontSize, radius, space } from '@/theme';
+import { dollarLines, dollarSentence } from '@/utils/dollars';
 import { formatLine, formatPercent, formatPrice } from '@/utils/format';
 
 export type OddsColumn = { key: string; name: string };
@@ -53,6 +55,7 @@ function PriceCell({ market, column, outcome, stale }: { market: string; column:
     priceIsImplied ? `implied probability ${implied}` : formatPrice(outcome.price, format),
     best ? 'best price' : null,
     priceIsImplied ? null : `implied probability ${implied}`,
+    dollarSentence(outcome.dollars, { basis: false }),
   ]
     .filter(Boolean)
     .join(', ');
@@ -86,6 +89,7 @@ function PriceCell({ market, column, outcome, stale }: { market: string; column:
           {implied}
         </Num>
       )}
+      <DollarAmounts dollars={outcome.dollars} showBasis={false} />
     </View>
   );
 }
@@ -170,6 +174,9 @@ export function OddsRow({
 /** The API's no-vig consensus probability per outcome, and how many books went into it. */
 export function ConsensusRow({ outcomes, booksUsed }: { outcomes: readonly ConsensusOutcome[]; booksUsed: number }) {
   const theme = useTheme();
+  // Dollar View (F06): what the fair price is, said once for the row.
+  const first = outcomes[0]?.fair_dollars;
+  const basis = first ? dollarLines(first).basis : null;
   return (
     <View style={[styles.row, { borderTopColor: theme.borderStrong }]}>
       <View style={styles.book}>
@@ -177,18 +184,26 @@ export function ConsensusRow({ outcomes, booksUsed }: { outcomes: readonly Conse
         <Txt variant="caption" tone="muted">
           {booksUsed} {booksUsed === 1 ? 'book' : 'books'}
         </Txt>
+        {basis ? (
+          <Txt variant="caption" tone="muted">
+            {basis}
+          </Txt>
+        ) : null}
       </View>
       <View style={styles.cells}>
         {outcomes.map((outcome) => (
           <View
             key={outcome.key}
             accessible
-            accessibilityLabel={`${outcome.name}, no-vig probability ${formatPercent(outcome.no_vig_probability)}`}
+            accessibilityLabel={[`${outcome.name}, no-vig probability ${formatPercent(outcome.no_vig_probability)}`, dollarSentence(outcome.fair_dollars, { fairPrice: true, basis: false })]
+              .filter(Boolean)
+              .join('. ')}
             style={[styles.cell, { borderLeftColor: 'transparent' }]}>
             <Txt variant="caption" tone="muted" numberOfLines={1}>
               {outcome.name}
             </Txt>
             <Num>{formatPercent(outcome.no_vig_probability)}</Num>
+            <DollarAmounts dollars={outcome.fair_dollars} fairPrice showBasis={false} />
           </View>
         ))}
       </View>

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { api, ApiError, SESSION_COOKIE, sessionToken } from "@/lib/api";
@@ -31,8 +32,11 @@ export const SESSION_ENDED_PATH = "/api/session/ended";
  * The route handler sends the visitor back here only once the cookie is cleared or the API
  * has accepted the token. If it cannot get an answer it shows the login page instead, so a
  * slow or failing API cannot make the page and the route redirect to each other in a circle.
+ *
+ * Read once per render (React `cache`): the layout, the page and Dollar View's `dollarViewOn` (F06) share one
+ * `GET /v1/me`. Outside a render (a server action, a route handler, a test) each call reads again.
  */
-export async function currentUser(): Promise<User | null> {
+export const currentUser = cache(async (): Promise<User | null> => {
   if (!(await sessionToken())) return null;
   try {
     return await api<User>("/v1/me", { auth: true });
@@ -45,7 +49,7 @@ export async function currentUser(): Promise<User | null> {
     if (error instanceof ApiError && (error.status === 401 || error.status === 403)) return null;
     throw error;
   }
-}
+});
 
 export async function requireUser(next: string): Promise<User> {
   const user = await currentUser();

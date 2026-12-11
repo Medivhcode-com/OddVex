@@ -3316,6 +3316,8 @@ export interface components {
         };
         /** BestOutcomeOut */
         BestOutcomeOut: {
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /** Line */
             line?: number | null;
             /** Outcome Key */
@@ -3329,6 +3331,8 @@ export interface components {
          * @description The best available price for one side and the sportsbook offering it.
          */
         BestPriceOut: {
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             price: components["schemas"]["PriceOut"];
             sportsbook: components["schemas"]["SportsbookRef"];
         };
@@ -3537,11 +3541,15 @@ export interface components {
         /** BetLegOut */
         BetLegOut: {
             closing_price?: components["schemas"]["PriceOut"] | null;
+            /** @description Dollar View: `closing_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            closing_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Clv
              * @description decimal_taken / decimal_closing - 1, as a fraction.
              */
             clv?: number | null;
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /** Event Id */
             event_id?: string | null;
             /** Event Label */
@@ -3585,6 +3593,8 @@ export interface components {
             /** Combined Decimal Odds */
             combined_decimal_odds: number;
             combined_price: components["schemas"]["PriceOut"];
+            /** @description Dollar View: `combined_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            combined_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -3916,6 +3926,8 @@ export interface components {
             /** Closing No Vig Probability */
             closing_no_vig_probability?: number | null;
             closing_price: components["schemas"]["PriceOut"];
+            /** @description Dollar View: `closing_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            closing_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Clv
              * @description decimal_taken / decimal_closing - 1, as a fraction.
@@ -3923,6 +3935,8 @@ export interface components {
             clv: number;
             /** Clv Percent */
             clv_percent: number;
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Ev At Close Percent
              * @description EV% of your price if the no-vig close were the true probability.
@@ -4237,6 +4251,8 @@ export interface components {
         };
         /** ConsensusOutcomeOut */
         ConsensusOutcomeOut: {
+            /** @description Dollar View: `no_vig_probability` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            fair_dollars?: components["schemas"]["DollarsOut"] | null;
             /** Key */
             key: string;
             /** Name */
@@ -4266,6 +4282,8 @@ export interface components {
         };
         /** ConvertResponse */
         ConvertResponse: {
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             price: components["schemas"]["PriceOut"];
             provenance?: components["schemas"]["ProvenanceOut"] | null;
             /** Steps */
@@ -4354,6 +4372,65 @@ export interface components {
              */
             token?: string | null;
         };
+        /**
+         * DollarsOut
+         * @description One price restated per $100 risked (Dollar View, F06), computed by the server.
+         *
+         *     `won` is the profit on $100 if the bet wins. `cost` is the expected cost per $100 if the
+         *     fair probability were the true one: positive when the price pays less than the fair
+         *     price, negative when it pays more. The fair price is an estimate (a consensus of
+         *     sportsbooks, or what the user entered), not a prediction. Every amount is exact
+         *     arithmetic rounded once, half up, to the cent. When `cannot_price` is set, `fair_won`,
+         *     `cost` and `fair_probability` are null; `fair_books`, `fair_basis` and `fair_as_of`
+         *     still say which fair price was looked for (null when there is none).
+         */
+        DollarsOut: {
+            /**
+             * Cannot Price
+             * @description Why no cost is given: `thin_consensus` (fewer than 2 sportsbooks), `not_compared` (a stale, suspended or off-line quote is not compared), `no_fair_price`, `not_kept` (a tracked bet: Dollar View does not compare it with a placement-time consensus), `probability_out_of_range` (the fair probability is 0 or 1, or its fair price is longer than decimal 9999999999.999999), `price_out_of_range` (not above decimal 1.0, or longer than that bound). Null when the cost is given.
+             */
+            cannot_price: ("thin_consensus" | "not_compared" | "no_fair_price" | "not_kept" | "probability_out_of_range" | "price_out_of_range") | null;
+            /**
+             * Cost
+             * @description Expected cost per $100 at this price against the fair price: 100 x (1 - p x decimal price). Negative when the price pays more than the fair price.
+             */
+            cost: number | null;
+            /**
+             * Fair As Of
+             * @description When the quotes behind a consensus estimate were judged; never later than the answer's `as_of`. Null for an entered fair price.
+             */
+            fair_as_of: string | null;
+            /**
+             * Fair Basis
+             * @description `consensus`: the mean no-vig probability of the compared sportsbooks, a consensus estimate. `entered_prices`: the no-vig probability of the prices entered. `entered_probability`: the win probability entered. Null when there is no fair price.
+             */
+            fair_basis: ("consensus" | "entered_prices" | "entered_probability") | null;
+            /**
+             * Fair Books
+             * @description Sportsbooks in the consensus estimate; null for an entered fair price.
+             */
+            fair_books: number | null;
+            /**
+             * Fair Probability
+             * @description The fair probability, as the answer prints it (6 places where the screen rounds it). The amounts are computed from its exact value: on the calculators the unrounded figure (the no-vig calculator's fair price, the product of a parlay's entered probabilities), on the board screens the consensus as printed.
+             */
+            fair_probability: number | null;
+            /**
+             * Fair Won
+             * @description Profit on $100 at the fair price.
+             */
+            fair_won: number | null;
+            /**
+             * Risked
+             * @description Always 100: the amounts are per $100 risked.
+             */
+            risked: number;
+            /**
+             * Won
+             * @description Profit on $100 at this price. Null only when the price is not above even (`price_out_of_range`) or, for a fair price, when it cannot be priced.
+             */
+            won: number | null;
+        };
         /** EVRequest */
         EVRequest: {
             /**
@@ -4385,6 +4462,8 @@ export interface components {
             breakeven_probability: number;
             /** Caveat */
             caveat: string;
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Edge
              * @description win_probability - breakeven_probability.
@@ -4776,6 +4855,8 @@ export interface components {
             /** Combined Decimal Odds */
             combined_decimal_odds: number;
             combined_price: components["schemas"]["PriceOut"];
+            /** @description Dollar View: `combined_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            combined_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Created At
              * Format: date-time
@@ -6348,8 +6429,12 @@ export interface components {
         };
         /** NoVigOutcomeOut */
         NoVigOutcomeOut: {
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /** @description The price with the margin removed. */
             fair_price: components["schemas"]["PriceOut"];
+            /** @description Dollar View: `fair_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            fair_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /** Implied Probability */
             implied_probability: number;
             /** Label */
@@ -6463,6 +6548,8 @@ export interface components {
         };
         /** OddsOutcomeOut */
         OddsOutcomeOut: {
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Is Best
              * @description Best price for this outcome among open, non-stale books. For spread and total only books quoting the consensus line are compared.
@@ -6659,6 +6746,8 @@ export interface components {
              * @description False when the leg pushed or was voided.
              */
             counted: boolean;
+            /** @description Dollar View: `price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            dollars?: components["schemas"]["DollarsOut"] | null;
             /** Event Id */
             event_id?: string | null;
             /** Label */
@@ -6682,6 +6771,8 @@ export interface components {
             combined_decimal: number;
             /** @description Null when every leg pushed or was voided (the stake is returned). */
             combined_price: components["schemas"]["PriceOut"] | null;
+            /** @description Dollar View: `combined_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            combined_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Combined Probability
              * @description Only computed when every active leg has a win probability and the active legs are from distinct known events (a single active leg needs no `event_id`). Assumes independence. `probability_status` says why it is null.
@@ -7080,6 +7171,11 @@ export interface components {
             created_at: string;
             /** Display Mode */
             display_mode: string;
+            /**
+             * Dollar View
+             * @description Present only when the stored Dollar View setting is true (F06).
+             */
+            dollar_view?: boolean | null;
             /** Odds Format */
             odds_format: string | null;
             /** Plan Mode */
@@ -7159,6 +7255,11 @@ export interface components {
              */
             display_mode: "standard";
             /**
+             * Dollar View
+             * @description Dollar View (F06): whether this account wants prices restated as dollars risked, dollars won and the expected cost per $100 against a consensus estimate. A client that reads `true` adds `dollar_view=true` to the requests of the odds, value, prop, tracker and calculator screens. Present only while the `dollar_view` flag is on; `false` until the user turns it on.
+             */
+            dollar_view?: boolean | null;
+            /**
              * Odds Format
              * @description `american`, `decimal` or `implied_probability`. Implied probability is 1 divided by the decimal price; it includes the sportsbook's margin, so it is not the chance of winning. Every price in the API already carries all three; nothing is converted here. Null until the user chooses a format: each client then shows the format saved on that device. Only a `PATCH` that sends `odds_format` sets it; changing another setting, or a quiet or Plan Mode written on the server, leaves it null. Once set it is the format on every client.
              */
@@ -7197,6 +7298,8 @@ export interface components {
          * @description Only the fields that are sent change; at least one is required. Send the fields
          *     the user changed, not the whole document: a field sent with a stale value overwrites
          *     a newer one. ``null`` is accepted for ``unit_size`` only (it clears it).
+         *     ``dollar_view`` is accepted only while the ``dollar_view`` flag is on; while it is off
+         *     the key is refused like any unknown key.
          */
         ProfileSettingsUpdate: {
             /**
@@ -7210,6 +7313,11 @@ export interface components {
              * @constant
              */
             display_mode?: "standard";
+            /**
+             * Dollar View
+             * @description Dollar View (F06): `true` to see prices restated as dollars per $100. Only while the `dollar_view` flag is on; otherwise a 422 like any unknown key.
+             */
+            dollar_view?: boolean;
             /**
              * Odds Format
              * @description `american`, `decimal` or `implied_probability`. Implied probability is 1 divided by the decimal price; it includes the sportsbook's margin, so it is not the chance of winning. Every price in the API already carries all three; nothing is converted here.
@@ -7287,6 +7395,8 @@ export interface components {
             /** Line */
             line?: number | null;
             over?: components["schemas"]["PriceOut"] | null;
+            /** @description Dollar View: `over` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            over_dollars?: components["schemas"]["DollarsOut"] | null;
             sportsbook: components["schemas"]["SportsbookRef"];
             /**
              * Status
@@ -7294,6 +7404,8 @@ export interface components {
              */
             status: "open" | "suspended" | "unavailable";
             under?: components["schemas"]["PriceOut"] | null;
+            /** @description Dollar View: `under` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            under_dollars?: components["schemas"]["DollarsOut"] | null;
         };
         /** PropsCoverageOut */
         PropsCoverageOut: {
@@ -8636,6 +8748,8 @@ export interface components {
         ValueRowOut: {
             /** @description Best open, non-stale price for the outcome. */
             best_price: components["schemas"]["PriceOut"];
+            /** @description Dollar View: `best_price` restated per $100 risked. Only with `dollar_view=true` while the feature is on. */
+            best_price_dollars?: components["schemas"]["DollarsOut"] | null;
             /**
              * Books In Consensus
              * @description Books in that mean (at least 2).
@@ -11154,6 +11268,8 @@ export interface operations {
                 bet_type?: ("straight" | "parlay" | "sgp" | "future") | null;
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -11204,6 +11320,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -11326,6 +11444,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -11417,6 +11537,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -11525,6 +11647,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -11662,6 +11786,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -13142,6 +13268,8 @@ export interface operations {
                 date?: string | null;
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -13176,6 +13304,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -13268,6 +13398,8 @@ export interface operations {
                 market?: "moneyline" | "spread" | "total";
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -14369,6 +14501,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -14417,6 +14551,8 @@ export interface operations {
                 split?: "all" | "home" | "away" | "vs_opponent";
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path: {
@@ -14465,6 +14601,8 @@ export interface operations {
                 market?: string | null;
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -14499,6 +14637,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -14535,6 +14675,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -14571,6 +14713,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -14607,6 +14751,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -14643,6 +14789,8 @@ export interface operations {
             query?: {
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
@@ -15742,6 +15890,8 @@ export interface operations {
                 limit?: number;
                 /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
                 provenance?: boolean;
+                /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
+                dollar_view?: boolean;
             };
             header?: never;
             path?: never;
