@@ -16,7 +16,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { Price, PriceNote, useOddsFormat } from "@/components/app/odds-format";
+import { Price, PriceNote, useDisplayMode, useOddsFormat } from "@/components/app/odds-format";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 import { formatDateTime, formatPrice, priceNote } from "@/lib/format";
 import {
@@ -90,6 +90,7 @@ function useInBrowser(): boolean {
 export function Explainable({ path, shown, label, text, children, className, idSuffix = "" }: ExplainableProps) {
   const root = useContext(RootContext);
   const scope = useContext(ScopeContext);
+  const clear = useDisplayMode() === "clear";
   const inBrowser = useInBrowser();
   const figure = useRef<HTMLButtonElement>(null);
   // null until the reader opens or closes the dialog: then the `?explain=` id decides.
@@ -101,11 +102,23 @@ export function Explainable({ path, shown, label, text, children, className, idS
   if (!root.enabled || !scope || id === null) {
     return <span className={className}>{children}</span>;
   }
-  const name = `${label}: ${text}`;
+  // A figure is named by its label and the value it shows ("Cardinal hold: 4.5%"). F08: in Clear Mode, a figure that
+  // shows no value of its own ("Explain this line") is named by its content instead: its label, hidden, then the
+  // words on screen. Its name then holds what the reader sees (WCAG 2.5.3, label in name). Standard mode is unchanged.
+  const byContent = !text && clear;
+  const name = byContent ? undefined : `${label}: ${text}`;
+  const content = byContent ? (
+    <>
+      <span className="sr-only">{`${label}: `}</span>
+      {children}
+    </>
+  ) : (
+    children
+  );
   if (!ready) {
     return (
       <a href={explainHref(root.base, id)} data-explain-id={id} aria-label={name} title={EXPLAIN_HINT} className={className}>
-        {children}
+        {content}
       </a>
     );
   }
@@ -121,7 +134,7 @@ export function Explainable({ path, shown, label, text, children, className, idS
         onClick={() => setOpened(true)}
         className={className ?? "cursor-help underline decoration-dotted decoration-line-strong underline-offset-4 hover:decoration-ink"}
       >
-        {children}
+        {content}
       </button>
       {opened && scope.source && inBrowser ? (
         <ExplainDialog

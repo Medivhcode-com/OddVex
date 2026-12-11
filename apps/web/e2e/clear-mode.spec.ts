@@ -33,21 +33,172 @@ const SCREENS = [
 
 /**
  * Flags of other backlog items that add elements to these screens. The audit runs once more with each set switched on.
- * Add a set here, and only here, when such an item is merged (for example F06 `dollar_view`, F07 `tap_to_explain`).
+ * Add a set here, and only here, for each item that adds elements to these screens. F10 to F15 have none yet: F10's
+ * `trend_stress` shows only on the prop analyzer, which is not audited here, and the sets for F10 to F15, with the prop
+ * analyzer and their own pages, are planned in the explain-coverage follow-up (F07b).
+ *
+ * - `flags` are switched on in this order (a flag that needs another comes after it) and off in reverse order.
+ * - `profile` is sent to the demo account's profile once the flags are on. Its earlier values are put back before the
+ *   flags go off.
+ * - `shows` checks, on each screen and before its audit, that the set's elements are on screen. Without it a run whose
+ *   flags put nothing on screen would pass without auditing anything new.
  */
-const EXTRA_FLAG_RUNS: { name: string; flags: string[]; profile?: Record<string, unknown> }[] = [];
+const EXTRA_FLAG_RUNS: { name: string; flags: string[]; profile?: Record<string, unknown>; shows?: (page: Page, screen: string) => Promise<void> }[] = [
+  { name: "with Dollar View", flags: ["dollar_view"], profile: { dollar_view: true }, shows: showsDollarView },
+  { name: "with Tap to Explain", flags: ["calculation_provenance", "tap_to_explain"], shows: showsTapToExplain },
+  { name: "with Consensus Stress Test", flags: ["consensus_stress"], shows: showsConsensusStress },
+  {
+    name: "with F01 to F09 together",
+    // F01 to F07 and F09, with the flags their pages read (F08 is Clear Mode itself). `snapshot_archive` comes before
+    // `leak_report`, which needs it for its link, and `records_pack` before `tax_estimate`. `snapshot_archive`, `today`,
+    // `tax_estimate` and `calculation_provenance` add nothing to these screens on their own, so nothing is checked for
+    // them. A value row then holds an amount per $100, explainable figures and a stress test at once; the stress test
+    // is opened last, after the other checks have read the row.
+    flags: ["check_my_bet", "snapshot_archive", "sync_inbox", "leak_report", "today", "records_pack", "tax_estimate", "dollar_view", "calculation_provenance", "tap_to_explain", "consensus_stress"],
+    profile: { dollar_view: true },
+    shows: async (page, screen) => {
+      await showsEntryPoints(page, screen);
+      await showsDollarView(page, screen);
+      await showsTapToExplain(page, screen);
+      await showsConsensusStress(page, screen);
+    },
+  },
+];
+
+/** The caption of a screen in F06 Dollar View (`DOLLAR_CAPTION` in src/lib/dollar-view.ts). */
+const DOLLAR_CAPTION = "Dollar View: amounts per $100 risked. Change it in Settings.";
+
+/** An entry of SCREENS without its query: which screen it is. */
+const screenOf = (screen: string) => screen.split("?")[0];
+
+/**
+ * The value rows on screen (cards on a phone, table rows from tablet width), or null when nothing qualifies. Synthetic
+ * value rows come and go, and the filtered screen usually has none (docs/features/f08.md gives the samples): a screen
+ * without rows has no figure, amount or stress test.
+ */
+async function valueRows(page: Page): Promise<Locator | null> {
+  const panel = page.getByRole("region", { name: "Prices above the consensus" });
+  const rows = panel.locator("[data-announced-row]").filter({ visible: true });
+  const empty = panel.getByText("Nothing qualifies right now");
+  await expect(empty.or(rows.first())).toBeVisible();
+  return (await empty.isVisible()) ? null : rows;
+}
+
+/** F06 Dollar View: the caption and an amount per $100 on each screen that restates prices, and its switch, on, in Settings. */
+async function showsDollarView(page: Page, screen: string) {
+  const main = page.getByRole("main");
+  if (screenOf(screen) === "/app/settings") {
+    const toggle = page.getByRole("switch", { name: "Dollar View" });
+    await expect(toggle, `${screen}: the Dollar View switch`).toBeVisible();
+    await expect(toggle, `${screen}: the Dollar View switch`).toBeChecked();
+    return;
+  }
+  // Analytics restates no price (its request is not one of Dollar View's), and a value screen without rows has none.
+  if (screenOf(screen) === "/app/tracker/analytics" || (screenOf(screen) === "/app/value" && !(await valueRows(page)))) return;
+  const caption = main.getByTestId("dollar-caption");
+  await expect(caption, `${screen}: the Dollar View caption`).toBeVisible();
+  await expect(caption, `${screen}: the Dollar View caption`).toHaveText(DOLLAR_CAPTION);
+  await expect(main.getByTestId("dollar-amounts").filter({ visible: true }).first(), `${screen}: an amount per $100`).toBeVisible();
+}
+
+/**
+ * F07 Tap to Explain: explainable figures. They are links on the odds, game and value screens (they open the screen
+ * in explanation mode) and buttons on the tracker screens; a value row also has "Why is this here?". Settings has no
+ * figure.
+ */
+async function showsTapToExplain(page: Page, screen: string) {
+  const main = page.getByRole("main");
+  if (screenOf(screen) === "/app/settings") return;
+  if (screenOf(screen) === "/app/value") {
+    const rows = await valueRows(page);
+    if (!rows) return;
+    await expect(rows.first().locator("a[data-explain-id]").first(), `${screen}: an explainable figure`).toBeVisible();
+    await expect(rows.first().getByText("Why is this here?"), `${screen}: why the row is here`).toBeVisible();
+    return;
+  }
+  const figure = screenOf(screen).startsWith("/app/tracker") ? "button[data-explain-id]" : "a[data-explain-id]";
+  await expect(main.locator(figure).filter({ visible: true }).first(), `${screen}: an explainable figure`).toBeVisible();
+}
+
+/**
+ * F01 Check My Bet's entry in the app navigation, on every screen, and on the tracker the links of F02 Sync &
+ * Settlement Inbox, F03 Leak Report (with `snapshot_archive`) and F05 Records Pack & Tax Center.
+ */
+async function showsEntryPoints(page: Page, screen: string) {
+  // The sidebar on a desktop. On a phone, the bottom bar's More sheet: opened to look, then closed again, so the
+  // audit sees the screen as the other runs do. It is opened with the keyboard, not a tap: with `profile_settings` on,
+  // the demo account's header is wider than the phone, so the emulated screen leaves the bar partly below its edge,
+  // where a tap lands on the page.
+  const more = page.locator("nav[aria-label='App'] summary", { hasText: "More" });
+  const phone = await more.isVisible();
+  const toggleMore = async () => {
+    await more.focus();
+    await page.keyboard.press("Enter");
+  };
+  if (phone) await toggleMore();
+  const entry = page.getByRole("navigation", { name: "App" }).getByRole("link", { name: "Check my bet", exact: true }).filter({ visible: true });
+  await expect(entry, `${screen}: Check my bet in the app navigation`).toBeVisible();
+  if (phone) {
+    await toggleMore();
+    await more.blur();
+  }
+  await expect(page.locator("nav[aria-label='App'] details[open]"), `${screen}: the More sheet is closed again`).toHaveCount(0);
+  if (screenOf(screen) !== "/app/tracker") return;
+  for (const name of ["Sync inbox", "Leak Report", "Records and tax"]) {
+    await expect(page.getByRole("main").getByRole("link", { name, exact: true }), `${screen}: ${name}`).toBeVisible();
+  }
+}
+
+/**
+ * F09 Consensus Stress Test: a stress test under each row of a value screen with rows. The first one is opened from the
+ * keyboard, so the audit reads its table. On a phone the table scrolls sideways, and axe leaves the contrast of the
+ * cells out of view for review, which the audit does not fail on (docs/features/f08.md, Limits). The other screens
+ * show none.
+ */
+async function showsConsensusStress(page: Page, screen: string) {
+  if (screenOf(screen) !== "/app/value" || !(await valueRows(page))) return;
+  const disclosure = page.getByRole("main").getByTestId("consensus-stress").filter({ visible: true }).first();
+  await expect(disclosure, `${screen}: a stress test`).toBeVisible();
+  await disclosure.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(disclosure.getByRole("table"), `${screen}: the open stress test's table`).toBeVisible();
+}
 
 async function apiSession(request: APIRequestContext, email: string, password = PASSWORD) {
   const response = await request.post(`${API}/v1/auth/login`, { data: { email, password } });
   expect(response.ok(), `${email} signs in through the API`).toBe(true);
   const headers = { authorization: `Bearer ${(await response.json()).access_token}` };
   return {
+    get: async (): Promise<Record<string, unknown>> => {
+      const answer = await request.get(`${API}/v1/me/profile`, { headers });
+      expect(answer.ok(), `GET /v1/me/profile: ${answer.status()}`).toBe(true);
+      return answer.json();
+    },
     patch: async (body: Record<string, unknown>) => {
       const answer = await request.patch(`${API}/v1/me/profile`, { data: body, headers });
       expect(answer.ok(), `PATCH ${JSON.stringify(body)}: ${answer.status()}`).toBe(true);
       return answer.json();
     },
   };
+}
+
+/**
+ * Leaves the shared e2e API as a run found it, for the spec files that run after this one: the profile's earlier values
+ * first, while the run's flags are still on (the API refuses `dollar_view` while its flag is off), then the flags off in
+ * reverse order. Each step is tried even when an earlier one fails; the first failure is raised at the end.
+ */
+async function undoRun(request: APIRequestContext, flags: string[], profile: { session: Awaited<ReturnType<typeof apiSession>>; before: Record<string, unknown> } | null) {
+  const failures: unknown[] = [];
+  const attempt = async (step: () => Promise<unknown>) => {
+    try {
+      await step();
+    } catch (error) {
+      failures.push(error);
+    }
+  };
+  if (profile) await attempt(() => profile.session.patch(profile.before));
+  for (const flag of [...flags].reverse()) await attempt(() => setFlag(request, flag, false));
+  if (failures.length) throw failures[0];
 }
 
 async function firstGame(request: APIRequestContext): Promise<string> {
@@ -113,13 +264,35 @@ test.describe("Clear Mode", () => {
     await setFlag(request, "profile_settings", false);
   });
 
-  for (const run of [{ name: "", flags: [] as string[], profile: undefined as Record<string, unknown> | undefined }, ...EXTRA_FLAG_RUNS]) {
+  // The undo of the audit run in progress. Its `finally` runs it. A run that times out reaches its `finally` only once
+  // Playwright has closed the request context, so this hook, which Playwright runs before that, runs it first.
+  let undoPending: (() => Promise<void>) | null = null;
+  test.afterEach(async () => {
+    const undo = undoPending;
+    undoPending = null;
+    if (undo) await undo();
+  });
+
+  // The audit with no other item's flag on, then once with each set of EXTRA_FLAG_RUNS.
+  const runs: typeof EXTRA_FLAG_RUNS = [{ name: "", flags: [] }, ...EXTRA_FLAG_RUNS];
+  for (const run of runs) {
     for (const theme of ["dark", "light"] as const) {
       test(`odds, value and tracker screens in Clear Mode have no serious WCAG 2.2 AA violations, ${theme} theme${run.name ? `, ${run.name}` : ""}`, async ({ page, request }) => {
         test.setTimeout(180_000);
-        for (const flag of run.flags) await setFlag(request, flag, true);
+        let profile: Parameters<typeof undoRun>[2] = null;
+        // Runs once, whichever of the `finally` and the hook above calls it first.
+        let undone: Promise<void> | null = null;
+        const undo = () => (undone ??= undoRun(request, run.flags, profile));
+        undoPending = undo;
         try {
-          if (run.profile) await (await apiSession(request, DEMO.email, DEMO.password)).patch(run.profile);
+          for (const flag of run.flags) await setFlag(request, flag, true);
+          if (run.profile) {
+            const session = await apiSession(request, DEMO.email, DEMO.password);
+            const now = await session.get();
+            for (const key of Object.keys(run.profile)) expect(now, `the profile holds ${key} once the set's flags are on`).toHaveProperty(key);
+            profile = { session, before: Object.fromEntries(Object.keys(run.profile).map((key) => [key, now[key]])) };
+            await session.patch(run.profile);
+          }
           await page.addInitScript((value) => {
             try {
               localStorage.setItem("ov-theme", value);
@@ -134,10 +307,12 @@ test.describe("Clear Mode", () => {
             const path = screen.replace("{game}", game);
             await page.goto(path);
             await expect(page.locator("h1")).toHaveCount(1);
+            await run.shows?.(page, screen);
             await auditClear(page, path);
           }
         } finally {
-          for (const flag of run.flags) await setFlag(request, flag, false);
+          undoPending = null;
+          await undo();
         }
       });
     }
