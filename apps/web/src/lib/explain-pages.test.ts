@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OddsFormatProvider } from "@/components/app/odds-format";
-import { unexplainedDigits } from "@/lib/explain";
+import { explainHref, unexplainedDigits } from "@/lib/explain";
 import type { Profile } from "@/lib/profile";
 
 vi.mock("server-only", () => ({}));
@@ -312,11 +312,13 @@ describe("the value screen's figure links", () => {
     const { default: ValuePage } = await import("@/app/app/value/page");
     const taggedIds = (html: string, tag: string) =>
       [...html.matchAll(new RegExp(`<${tag} [^>]*data-explain-id="([^"]+)"`, "g"))].map((m) => m[1].replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
-    // Without explanations every figure is a link to `?explain=<its id>`.
+    // Without explanations every figure is a link to `?explain=<its id>` on this screen.
     const plain = await render(ValuePage({ searchParams: Promise.resolve({}) }));
     const links = taggedIds(plain, "a");
     expect(links.length).toBeGreaterThanOrEqual(2 * 2 * 6);
     expect(links).toEqual(ids(plain));
+    const hrefs = [...plain.matchAll(/<a [^>]*data-explain-id="[^"]+"[^>]*>/g)].map((m) => m[0].match(/ href="([^"]*)"/)![1].replaceAll("&amp;", "&"));
+    expect(hrefs).toEqual(links.map((id) => explainHref("/app/value", id)));
     // Following the first link: the same figures, each a button that opens its explanation.
     const explained = await render(ValuePage({ searchParams: Promise.resolve({ explain: links[0] }) }));
     expect(taggedIds(explained, "button")).toEqual(links);

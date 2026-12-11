@@ -123,14 +123,16 @@ async function expectClosesAndReturnsFocus(page: Page, figure: Locator) {
 
 /**
  * A market screen: the first explainable figure in a table cell is a link to `?explain=<id>`; following it opens the
- * screen in explanation mode with that figure's dialog. Returns the figure (now a button) for the close checks.
+ * same screen in explanation mode with that figure's dialog. Returns the figure (now a button) for the close checks.
  */
 async function openFromCell(page: Page, cell: Locator) {
   const link = cell.locator("a[data-explain-id]").filter({ visible: true }).first();
   await expect(link).toBeVisible();
   const id = (await link.getAttribute("data-explain-id"))!;
+  const screen = new URL(page.url()).pathname;
   await link.click();
-  await expect(page).toHaveURL(/[?&]explain=/);
+  // The same screen with this figure's id: a notice that follows is then about this figure on this screen.
+  await expect(page).toHaveURL((url) => url.pathname === screen && url.searchParams.get("explain") === id);
   await expect(page.getByText("Explanations are on.")).toBeVisible();
   return page.locator(`button[data-explain-id="${id.replace(/"/g, '\\"')}"]`).filter({ visible: true });
 }
@@ -172,12 +174,12 @@ test.describe("Tap to Explain: the dialog", () => {
   });
 
   test("from the value screen", async ({ page }) => {
-    // Synthetic value rows come and go within seconds (a book's quote goes stale, a price moves). Without
-    // explanations the screen may show rows the API cached up to 10 seconds earlier, and explanation mode reads the
-    // provider again, so the figure followed can be gone by then. The banner then says so and nothing opens. The test
-    // checks that, and then explains a figure that is on the screen in explanation mode: its record is on the page,
-    // so its dialog opens without another read. When no row qualifies, the test reads the screen again for up to a
-    // minute, and is skipped only if none does.
+    // Synthetic value rows come and go within seconds: each book's quote is re-timed every 15 seconds and priced at
+    // that time, so best prices and the consensus move. Without explanations the screen may show rows the API cached up
+    // to 10 seconds earlier, and explanation mode reads the provider again, so the figure followed can be gone by then.
+    // The banner then says so and nothing opens. The test checks that, and then explains a figure that is on the screen
+    // in explanation mode: its record is on the page, so its dialog needs no second read of the screen's data. When no
+    // row qualifies, the test reads the screen again for up to a minute, and is skipped only if none does.
     test.setTimeout(120_000);
     const panel = page.getByRole("region", { name: "Prices above the consensus" });
     const empty = panel.getByText("Nothing qualifies right now");
