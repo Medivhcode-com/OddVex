@@ -134,6 +134,13 @@ _SPECS = (
         "placed, results by bet type and CLV against the best close, each with its sample "
         "and interval. Needs snapshot_archive. While off, both report routes answer 404.",
     ),
+    FlagSpec(
+        "today",
+        False,
+        "Today: a home screen of up to ten cards built by fixed rules from the user's own "
+        "bets, staking reminder, watchlist and alerts (GET /v1/me/today). Off: the route "
+        "answers 404 and web and mobile show the watchlist as before.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

@@ -74,6 +74,7 @@ import type {
   SyncRun,
   User,
   ValueScreen,
+  Today,
   WatchItem,
   WatchKind,
 } from '@/api/types';
@@ -413,6 +414,11 @@ export async function getWatchlist(signal?: AbortSignal): Promise<WatchItem[]> {
 
 export function getWatchlistEvents(signal?: AbortSignal): Promise<EventSummary[]> {
   return apiRequest<EventSummary[]>('/v1/watchlist/events', { auth: 'required', signal });
+}
+
+/** Today (F04), behind the `today` flag. `research` is the game or player last opened on this device. */
+export function getToday(research: string | null, signal?: AbortSignal): Promise<Today> {
+  return apiRequest<Today>('/v1/me/today', { auth: 'required', query: { research }, signal });
 }
 
 export function follow(kind: WatchKind, refId: string): Promise<WatchItem> {

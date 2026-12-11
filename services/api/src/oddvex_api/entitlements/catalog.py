@@ -1,18 +1,23 @@
 """The one place that says what each tier includes.
 
 **No price has been set.** Every feature below is included in every user tier with the
-same limits except three. ``check_my_bet.checks_per_day`` (F01): the free tier has a
+same limits except four. ``check_my_bet.checks_per_day`` (F01): the free tier has a
 daily cap of 5 checks (a placeholder, owner question OQ-50) and premium and pro have none.
 The cap is enforced only while the ``premium_gating`` flag is on, and only by F01's route
 (``entitlements/uses.py`` counts the uses). ``leak_report.breakdown`` and
 ``leak_report.history`` (F03): the breakdown is Premium and Pro, and the history is 2 weeks
 on Free and 52 on Premium and Pro, placeholders under D-019 with O-17 open (OQ-60).
+``today.live_refresh`` (F04): Premium and Pro only, under D-019 with O-17 open (OQ-68).
 Turning the flag on is a pricing decision.
 Deciding that a feature is premium-only, setting a price or activating billing are
-Founder approval gates (PROJECT_CONSTITUTION.md, section 3). There is no purchase route:
-a plan can only be set by an administrator (``PUT /v1/admin/users/{id}/plan``), and
-Pro, a pass or an organisation's b2b key can only be given by an administrator
-(``POST /v1/admin/grants``, behind the ``entitlement_keys`` flag).
+Founder approval gates (PROJECT_CONSTITUTION.md, section 3). The premium-only entries
+follow the Tier line of their backlog item (``docs/backlog/feature-backlog.md``), built
+under the Founder's waiver of the gates for the build session (decision D-019; open
+decision O-17); each is listed for the Founder in its feature document. There is no
+purchase route: a plan can only be set by an administrator
+(``PUT /v1/admin/users/{id}/plan``), and Pro, a pass or an organisation's b2b key can
+only be given by an administrator (``POST /v1/admin/grants``, behind the
+``entitlement_keys`` flag).
 
 How to add a feature (every backlog item with a Tier does this)::
 
@@ -98,5 +103,10 @@ CATALOG: dict[str, Feature] = {
     ),
     "leak_report.history": Feature(
         free=Entitlement(True, 2), premium=Entitlement(True, 52), pro=Entitlement(True, 52)
+    ),
+    # Premium-only (F04, Tier "free, premium live refresh"): Today refreshes itself while
+    # it is on screen. The screen and every card are free.
+    "today.live_refresh": Feature(
+        free=NOT_INCLUDED, premium=Entitlement(True), pro=Entitlement(True)
     ),
 }

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import clsx from "clsx";
 import { Freshness } from "@/components/app/freshness";
+import { RememberResearch } from "@/components/app/remember-research";
 import { WatchButton } from "@/components/app/watch-button";
 import { currentUser } from "@/lib/session";
 import { getWatchlist, watchId } from "@/lib/watchlist";
@@ -10,6 +11,7 @@ import { Price, PriceNote } from "@/components/app/odds-format";
 import { GameLogBars } from "@/components/ui/charts";
 import { Notice, Panel, PanelHeader, Segmented, Stat } from "@/components/ui/primitives";
 import { apiOrNull, withQuery } from "@/lib/api";
+import { flagOn, getFlags } from "@/lib/flags";
 import { formatDay, formatLine, formatPercent, titleCase } from "@/lib/format";
 import { pick } from "@/lib/leagues";
 import type { PriceT, PropAnalysis } from "@/lib/types";
@@ -52,6 +54,8 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
     return null;
   });
   const watchlist = await getWatchlist(Boolean(user));
+  // Today (F04) remembers the player last opened on this browser, only while its flag is on.
+  const remember = user !== null && flagOn(await getFlags(), "today");
   const market = data.market;
   const href = (next: { market?: string; window?: string; split?: string }) =>
     withQuery(`/app/props/${playerId}`, { market: next.market ?? market, window: next.window ?? window, split: next.split ?? split });
@@ -62,6 +66,7 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
 
   return (
     <>
+      {remember && user ? <RememberResearch userId={user.id} research={`player:${data.player.id}`} /> : null}
       <Link href={`/app/props?league=${data.player.league}`} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
         All props
       </Link>

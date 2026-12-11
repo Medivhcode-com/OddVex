@@ -42,6 +42,7 @@ DEFAULTS = {
     "check_my_bet": False,
     "sync_inbox": False,
     "leak_report": False,
+    "today": False,
 }
 
 
@@ -166,6 +167,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "leak_report": {"enabled": True, "limit": None},
             "leak_report.breakdown": {"enabled": True, "limit": None},
             "leak_report.history": {"enabled": True, "limit": 52},
+            "today.live_refresh": {"enabled": True, "limit": None},
         },
     }
 
@@ -174,15 +176,25 @@ def test_entitlements_are_a_preview_while_gating_is_off(
 #: free user a daily allowance, never a feature switched off; premium and pro are unlimited.
 GATED = {"check_my_bet.checks_per_day": "F01"}
 
+#: Features the catalog makes premium-only, each from its backlog item's Tier line (built
+#: under D-019; listed for the Founder in the item's feature document). Written out here,
+#: so that making another feature premium-only is a visible change to this test.
+PREMIUM_ONLY = {
+    "leak_report.breakdown": "F03, Tier: free headline, premium breakdown and history",
+    "today.live_refresh": "F04, Tier: free, premium live refresh",
+}
+
 
 def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
-    """No packaging decision has been made beyond two backlog items' placeholders: every
+    """No packaging decision has been made beyond three backlog items' placeholders: every
     other feature gives each user tier the same thing, so even with the flag on every other
     feature stays enabled for a free user. The exceptions, listed here so any other tiered
     entry still fails: ``GATED``, F01 Check My Bet's free daily cap of checks (OQ-50), and
-    ``tiered``, the F03 Leak Report's premium breakdown and history, with their exact specs
-    (OQ-60). Both are placeholders shipped under the Founder's build-session waiver (D-019,
-    O-17 open)."""
+    ``tiered``, with their exact specs: the F03 Leak Report's premium breakdown and history
+    (OQ-60) and F04 Today's premium live refresh (OQ-68). ``PREMIUM_ONLY`` names the tiered
+    entries a free user does not get at all (the F03 breakdown and the F04 live refresh).
+    All are placeholders shipped under the Founder's build-session waiver (D-019, O-17
+    open)."""
     tiered = {
         "leak_report.breakdown": catalog.Feature(
             free=catalog.NOT_INCLUDED,
@@ -194,6 +206,11 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
             premium=catalog.Entitlement(True, 52),
             pro=catalog.Entitlement(True, 52),
         ),
+        "today.live_refresh": catalog.Feature(
+            free=catalog.NOT_INCLUDED,
+            premium=catalog.Entitlement(True),
+            pro=catalog.Entitlement(True),
+        ),
     }
     for feature, spec in catalog.CATALOG.items():
         if feature in GATED:
@@ -202,8 +219,11 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
             continue
         if feature in tiered:
             assert spec == tiered[feature], feature
+            if feature in PREMIUM_ONLY:
+                assert not spec.free.enabled and spec.premium.enabled and spec.pro.enabled, feature
             continue
         assert spec.free == spec.premium == spec.pro and spec.free.enabled, feature
+    assert set(PREMIUM_ONLY) <= set(tiered) <= set(catalog.CATALOG)
     admin = admin_headers(admin_client)
     user = auth_headers(admin_client)
     set_flag(admin_client, admin, "premium_gating", True)
@@ -212,6 +232,9 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
     assert body["features"]["leak_report.breakdown"]["enabled"] is False
     assert body["features"]["leak_report.history"] == {"enabled": True, "limit": 2}
     assert all(feature["enabled"] for key, feature in body["features"].items() if key not in tiered)
+    assert {key for key, feature in body["features"].items() if not feature["enabled"]} == set(
+        PREMIUM_ONLY
+    )
     assert admin_client.get("/v1/value").status_code == 200
     assert admin_client.get("/v1/bets/analytics", headers=user).status_code == 200
 

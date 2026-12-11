@@ -48,6 +48,7 @@ from .suppression.registry import SURFACES
 from .suppression.verdict import HEADER
 from .sync import SyncRegistry, default_registry
 from .sync import router as sync_router
+from .today import router as today_router
 from .watchlist import router as watchlist_router
 
 logger = logging.getLogger("oddvex.app")
@@ -128,6 +129,14 @@ TAGS = [
             "sportsbooks held, odds format, unit size, display mode, and the Quiet Mode "
             "and Plan Mode state. One document per account, the same on every client; "
             "owner-scoped."
+        ),
+    },
+    {
+        "name": "today",
+        "description": (
+            "Today behind the `today` flag (off by default): up to ten cards built by fixed "
+            "rules from your own bets, staking reminder, watchlist and alerts; read-only "
+            "and owner-scoped."
         ),
     },
     {
@@ -348,6 +357,7 @@ def create_app(
     app.include_router(checkbet_router.router, prefix="/v1")
     app.include_router(inbox_router.router, prefix="/v1")
     app.include_router(leak_router.router, prefix="/v1")
+    app.include_router(today_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

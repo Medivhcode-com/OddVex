@@ -90,6 +90,7 @@ class Probe:
     body: dict[str, Any] | None = None
     #: oracle: equals the no-market answer. refused: 409 suppressed. hidden: other
     #: members' pending picks left out. gone: 404. unchanged: the user's own records.
+    #: today: the no-market answer without its market-kind cards (F04).
     kind: str = "oracle"
 
 
@@ -143,6 +144,7 @@ PROBES: tuple[Probe, ...] = (
         {"kind": "game_start", "event_id": "{event_b}", "minutes_before": 15},
     ),
     Probe("alert_pause", "update_alert", "PATCH", "/v1/alerts/{price_rule}", {"state": "paused"}),
+    Probe("today", "get_today", "GET", "/v1/me/today", kind="today"),
     Probe("feed", "get_feed", "GET", "/v1/community/feed?scope=everyone", kind="hidden"),
     Probe("picks", "list_picks", "GET", "/v1/community/picks", kind="hidden"),
     Probe("my_picks", "list_picks", "GET", "/v1/community/picks?handle=ada", kind="unchanged"),
@@ -263,11 +265,15 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
         # F03: the Leak Report surface is behind these two flags.
         set_flag(app, "leak_report", True)
         set_flag(app, "snapshot_archive", True)
+        set_flag(app, "today", True)
         ada = member(client, "ada")
         grace = member(client, "grace")
         ada_id = str(client.get("/v1/me", headers=ada).json()["id"])
         event_a, event_b = upcoming(world, index=0), upcoming(world, index=1)
         assert {"moneyline", "spread", "total"} <= set(event_a.markets) & set(event_b.markets)
+        # Today's watched-game rule covers games starting within 12 hours: event A is one,
+        # so the today probe has a watched-game card whose price the oracle must remove.
+        assert event_a.start_time <= world.now() + timedelta(hours=12)
         # One price above the others on event B's total, so every value market has a row.
         world.set_odds(
             event_b.id,
@@ -411,6 +417,27 @@ def _check(scene: Scene, probe: Probe, mode: str) -> list[str]:
             fail("the unsuppressed answer says suppressed")
     elif probe.kind == "unchanged" and suppressed.json() != real.json():
         fail("the user's own record changed")
+    elif probe.kind == "today":
+        oracle = scene.oracle(probe).json()
+        market = set(registry.MARKET_CARD_KINDS)
+        kept = [card for card in oracle["cards"] if card["kind"] not in market]
+        attention = {"settlement", "stake_reminder", "watchlist_game", "alert_reached"}
+        needs = any(card["kind"] in attention for card in kept)
+        expected = {
+            **oracle,
+            "cards": kept,
+            "more": {**oracle["more"], "alerts": 0},
+            "needs_attention": needs,
+            "message": None if needs else "Nothing needs your attention right now.",
+        }
+        if suppressed.json() != expected:
+            fail("suppressed answer differs from the no-market answer without market cards")
+        if not any(card["kind"] in market for card in real.json()["cards"]):
+            fail("the fixture shows no market card for this probe")
+        if not any(card["kind"] == "watchlist_game" for card in suppressed.json()["cards"]):
+            fail("the fixture shows no watched game for this probe")
+        if real.json() == oracle:
+            fail("the fixture shows no market content for this probe")
     return problems
 
 
@@ -741,7 +768,7 @@ def test_flag_off_is_todays_behaviour(scene: Scene) -> None:
             p.name: scene.call(p, headers={})
             for p in readable
             if not p.path.startswith(
-                ("/v1/watch", "/v1/alerts", "/v1/community", "/v1/leak-report")
+                ("/v1/watch", "/v1/alerts", "/v1/community", "/v1/leak-report", "/v1/me")
             )
         }
     finally:

@@ -349,6 +349,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # The Leak Report (F03) is behind ``leak_report`` and ``snapshot_archive`` (off) in
         # the same way; ``test_leak_report_bounds.py`` checks a visitor with them on.
         "/v1/leak-report",
+        # Today (F04) is behind ``today`` (off) in the same way; ``test_today.py`` repeats it
+        # with the flag on (401 without a token, 401 for a suspended account).
+        "/v1/me/today",
     )
     checked = 0
     for path, item in schema["paths"].items():

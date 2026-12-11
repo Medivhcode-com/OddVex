@@ -36,4 +36,12 @@ describe('appRoute', () => {
     expect(appRoute('/pricing')).toBeNull();
     expect(appRoute('/app/admin')).toBeNull();
   });
+
+  it('opens every place a Today card leads (F04)', () => {
+    expect(appRoute('/app/tracker')).toBe('/tracker');
+    expect(appRoute('/app/settings')).toBe('/settings');
+    expect(appRoute('/app/alerts')).toEqual({ pathname: '/notifications', params: { tab: 'alerts' } });
+    expect(appRoute('/app/games/evt_nba_20260315_3')).toEqual({ pathname: '/event/[id]', params: { id: 'evt_nba_20260315_3' } });
+    expect(appRoute('/app/props/plr_nba_psl_1')).toEqual({ pathname: '/player/[id]', params: { id: 'plr_nba_psl_1' } });
+  });
 });

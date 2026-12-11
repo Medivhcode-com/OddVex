@@ -11,6 +11,9 @@ The tests read these maps; they do not trust them:
 * every assistant intent must be in exactly one of :data:`MARKET_INTENTS` and
   :data:`OTHER_INTENTS`, and every alert rule kind in exactly one of
   :data:`MARKET_RULE_KINDS` and :data:`OTHER_RULE_KINDS`;
+* every card kind of the Today screen (F04) must be in exactly one of
+  :data:`MARKET_CARD_KINDS` and :data:`OTHER_CARD_KINDS`, and the screen's rule gate
+  refuses to run a rule whose kind is in neither;
 * every class with a ``deliver`` or ``send`` method must subclass a hooked base or be in
   :data:`NOT_A_CHANNEL`.
 
@@ -99,6 +102,11 @@ SURFACES: dict[str, Surface] = {
         "A fixed paused body: the week fields, `suppressed: true`, a note, and the "
         "tables null. No bet or archive row is read (F03).",
     ),
+    "get_today": Surface(
+        "today",
+        "Your settlement, open-bet and staking-reminder cards as usual; watched games "
+        "without prices; no alert or research cards, and they are not counted.",
+    ),
 }
 
 _OWN_RECORDS = (
@@ -184,6 +192,23 @@ MARKET_RULE_KINDS: dict[str, str] = {
 OTHER_RULE_KINDS: dict[str, str] = {
     "game_start": "The schedule: a game is about to start (stale once it has started).",
     "game_final": "A result: a game ended (stale once the quiet is over).",
+}
+
+#: Today card kinds (F04) that report or lead back to current market content. While the
+#: viewer is suppressed the rule that makes them is not run at all: no query, no card and
+#: no overflow count.
+MARKET_CARD_KINDS: dict[str, str] = {
+    "alert_reached": "Reports that a market crossed the user's price or line-move alert.",
+    "last_research": "An invitation back into a game or player screen of prices and lines.",
+}
+
+#: Today card kinds that do not, each with the reason. Their rules run for a suppressed
+#: viewer with the request's Board, which leaves the market out of every event.
+OTHER_CARD_KINDS: dict[str, str] = {
+    "settlement": "The user's own bets that need a result (F11: records stay reachable).",
+    "open_bets": "A count of the user's own open bets.",
+    "stake_reminder": "A responsible-gambling notice from the user's own records (OQ-65).",
+    "watchlist_game": "The schedule: a followed game is live or starts soon; no prices.",
 }
 
 #: Emails that reach a suppressed user: the template name and the reason.

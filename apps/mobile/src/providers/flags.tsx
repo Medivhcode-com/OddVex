@@ -17,7 +17,8 @@ export type FlagKey =
   | 'check_my_bet'
   | 'snapshot_archive'
   | 'sync_inbox'
-  | 'leak_report';
+  | 'leak_report'
+  | 'today';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

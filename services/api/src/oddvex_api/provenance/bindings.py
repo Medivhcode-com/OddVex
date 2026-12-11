@@ -53,8 +53,9 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
 _ACCOUNT = ("none", "Account fields only: token lifetimes and identifiers, no calculation.")
 _DATA_RIGHTS = ("none", "Data rights: stored records copied verbatim from the rows, no builder.")
 _WATCHLIST = (
-    "F04",
-    "Not one of the four APIs; it embeds EventSummaryOut, so it only needs the parameter.",
+    "F07",
+    "Not one of the four APIs; it embeds EventSummaryOut, so it only needs the parameter. "
+    "F04 left it outside: Tap to Explain adds the parameter with the cards' explanations.",
 )
 _ALERTS = (
     "F07",
@@ -162,6 +163,12 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
     "dismiss_inbox_exception": _INBOX,
     "list_inbox_resolutions": _INBOX,
     "revert_inbox_resolution": _INBOX,
+    "get_today": (
+        "F07",
+        "Its numbers are embedded BetOut and EventSummaryOut objects built by bet_out and "
+        "Board.event_summary through the registered methods, as on their own routes, plus "
+        "tallies; Tap to Explain adds the parameter.",
+    ),
 }
 
 BOUND_KINDS = frozenset({"derived", "quoted", "entered", "setting"})

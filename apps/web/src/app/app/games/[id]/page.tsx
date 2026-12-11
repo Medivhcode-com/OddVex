@@ -6,6 +6,7 @@ import { AlertForm } from "@/components/app/alert-form";
 import { AutoRefresh } from "@/components/app/auto-refresh";
 import { SharePick } from "@/components/app/community/share-pick";
 import { QuickBet, type QuickBetOption } from "@/components/app/quick-bet";
+import { RememberResearch } from "@/components/app/remember-research";
 import { WatchButton } from "@/components/app/watch-button";
 import { ButtonLink } from "@/components/ui/primitives";
 import { currentUser } from "@/lib/session";
@@ -47,7 +48,10 @@ export default async function GamePage({ params, searchParams }: Props) {
   });
   const watchlist = await getWatchlist(Boolean(user));
   // Sharing a pick exists only while the community flag is on, and only on a game that has not started.
-  const community = event.status === "upcoming" && flagOn(await getFlags(), "community");
+  const flags = await getFlags();
+  const community = event.status === "upcoming" && flagOn(flags, "community");
+  // Today (F04) remembers the game last opened on this browser, only while its flag is on.
+  const remember = user !== null && flagOn(flags, "today");
   const profile = community && user ? await getMyProfile().catch(() => null) : null;
   const returnTo = `/app/games/${id}`;
   const quickOptions: QuickBetOption[] = (odds?.best ?? []).flatMap((best) => {
@@ -64,6 +68,7 @@ export default async function GamePage({ params, searchParams }: Props) {
 
   return (
     <>
+      {remember && user ? <RememberResearch userId={user.id} research={`event:${event.id}`} /> : null}
       <Link href="/app/games" className="text-sm text-muted underline underline-offset-4 hover:text-ink">
         All games
       </Link>

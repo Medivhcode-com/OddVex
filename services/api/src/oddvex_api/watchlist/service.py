@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 
 from ..api.schemas import EventSummaryOut
 from ..board import Board
@@ -58,6 +59,18 @@ def watched_events(board: Board, items: Sequence[WatchlistItem]) -> list[EventSu
 
     De-duplicated; live events first, then by start time.
     """
+    return [board.event_summary(event) for event in watched_event_list(board, items)]
+
+
+def watched_event_list(
+    board: Board, items: Sequence[WatchlistItem], *, starts_before: datetime | None = None
+) -> list[Event]:
+    """The events :func:`watched_events` summarises, in its order, without summaries.
+
+    With ``starts_before`` (F04's Today screen) only live events and upcoming events that
+    start at or before it are kept; without it (the default) every live and upcoming
+    watched event is.
+    """
     provider = board.provider
     team_ids: set[str] = set()
     event_ids: list[str] = []
@@ -84,5 +97,10 @@ def watched_events(board: Board, items: Sequence[WatchlistItem]) -> list[EventSu
         watched = provider.get_event(event_id)
         if watched is not None and watched.status != "final":
             found[watched.id] = watched
-    ordered = sorted(found.values(), key=lambda e: (e.status != "live", e.start_time, e.id))
-    return [board.event_summary(event) for event in ordered]
+    if starts_before is not None:
+        found = {
+            key: event
+            for key, event in found.items()
+            if event.status == "live" or event.start_time <= starts_before
+        }
+    return sorted(found.values(), key=lambda e: (e.status != "live", e.start_time, e.id))
