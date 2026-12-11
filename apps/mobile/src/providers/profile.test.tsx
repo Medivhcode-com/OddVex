@@ -6,6 +6,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 import { AppState, Pressable, Text, View } from 'react-native';
 
 import { getEventOdds, setAuthToken } from '@/api/client';
@@ -13,7 +14,7 @@ import type { Profile } from '@/api/types';
 import { useResource } from '@/hooks/use-resource';
 import { useDollarView } from '@/providers/dollar-view';
 import { ODDS_FORMAT_KEY, OddsFormatProvider, useOddsFormat } from '@/providers/odds-format';
-import { ProfileProvider, useProfile } from '@/providers/profile';
+import { ProfileProvider, useClearMode, useProfile } from '@/providers/profile';
 import { errorResponse } from '@/test/api';
 import { flagsAllOn } from '@/test/fixtures';
 import { WithFlags } from '@/test/flags';
@@ -38,14 +39,30 @@ function Probe({ name }: { name: string }) {
   );
 }
 
+/** F08: what `useClearMode` and `useTheme` read. */
+function ClearProbe() {
+  return <Text testID="clear">{useClearMode() ? 'clear' : 'standard'}</Text>;
+}
+
 /** One device: its own odds-format store and its own profile provider. */
-function Device({ name, flags = { ...flagsAllOn, profile_settings: true }, signedIn = true }: { name: string; flags?: Record<string, boolean>; signedIn?: boolean }) {
+function Device({
+  name,
+  flags = { ...flagsAllOn, profile_settings: true },
+  signedIn = true,
+  children,
+}: {
+  name: string;
+  flags?: Record<string, boolean>;
+  signedIn?: boolean;
+  children?: ReactNode;
+}) {
   return (
     <WithSession value={fakeSession(signedIn ? {} : { user: null })}>
       <WithFlags flags={flags}>
         <OddsFormatProvider>
           <ProfileProvider>
             <Probe name={name} />
+            {children}
           </ProfileProvider>
         </OddsFormatProvider>
       </WithFlags>
@@ -89,6 +106,26 @@ describe('ProfileProvider: a change on one client appears on the other', () => {
     await act(async () => foreground());
     await waitFor(() => expect(shown('phone')).toBe('decimal|1.91|NJ|true|on|v4|available'));
     expect(profileCalls('GET')).toHaveLength(2);
+  });
+
+  it('F08: Clear Mode switched on another client shows here on the next foreground, and off again', async () => {
+    const { server } = fakeServer({ ...NOTHING_SET, version: 3 });
+    await render(
+      <Device name="phone">
+        <ClearProbe />
+      </Device>,
+    );
+    await waitFor(() => expect(shown('phone')).toBe('american|−110|unknown|false|off|v3|available'));
+    expect(screen.getByTestId('clear').props.children).toBe('standard');
+
+    server.doc = { ...server.doc, version: 4, display_mode: 'clear' };
+    await act(async () => foreground());
+    await waitFor(() => expect(screen.getByTestId('clear').props.children).toBe('clear'));
+
+    // The flag switched off on the server: it answers `standard` for the stored Clear Mode, and the phone follows.
+    server.doc = { ...server.doc, display_mode: 'standard' };
+    await act(async () => foreground());
+    await waitFor(() => expect(screen.getByTestId('clear').props.children).toBe('standard'));
   });
 
   it('sends a change, and a second device reads it', async () => {

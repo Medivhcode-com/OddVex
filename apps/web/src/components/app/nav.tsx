@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
+import { useDisplayMode } from "@/components/app/odds-format";
 import { APP_NAV, type AppNavItem } from "@/lib/site";
 
 const ICONS: Record<string, string> = {
@@ -76,8 +77,10 @@ export function BottomNav({ admin = false, flags = {} }: { admin?: boolean; flag
   const rest = [...items.filter((item) => !PRIMARY.includes(item.href)), { href: "/app/settings", label: "Settings", icon: "settings" }, ...(admin ? [{ href: "/app/admin", label: "Admin", icon: "tools" }] : [])];
   const restActive = rest.some((item) => isActive(pathname, item.href));
   const tab = "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium";
+  // F08: the bar is outside the shell frame, so it carries the Clear Mode attribute itself.
+  const clear = useDisplayMode() === "clear";
   return (
-    <nav aria-label="App" className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+    <nav aria-label="App" data-display={clear ? "clear" : undefined} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
       {primary.map((item) => {
         const active = isActive(pathname, item.href);
         return (

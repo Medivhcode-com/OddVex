@@ -14224,8 +14224,11 @@
             "type": "array"
           },
           "display_mode": {
-            "const": "standard",
-            "description": "`standard` is the only mode for now.",
+            "description": "`standard`, or `clear` (Clear Mode: high contrast, labelled best and stale prices, throttled spoken updates). `clear` is accepted and answered only while Clear Mode is available.",
+            "enum": [
+              "standard",
+              "clear"
+            ],
             "title": "Display Mode",
             "type": "string"
           },
@@ -14390,8 +14393,11 @@
             "type": "array"
           },
           "display_mode": {
-            "const": "standard",
-            "description": "`standard` is the only mode for now.",
+            "description": "`standard`, or `clear` (Clear Mode: high contrast, labelled best and stale prices, throttled spoken updates). `clear` is accepted and answered only while Clear Mode is available.",
+            "enum": [
+              "standard",
+              "clear"
+            ],
             "title": "Display Mode",
             "type": "string"
           },

@@ -25,7 +25,8 @@ export function normaliseProfile(doc: Profile): Profile {
   return {
     ...doc,
     odds_format: isOddsFormat(doc.odds_format) ? doc.odds_format : null,
-    display_mode: doc.display_mode === 'standard' ? doc.display_mode : 'standard',
+    // `clear` is F08's Clear Mode; the server answers it only while Clear Mode is available.
+    display_mode: doc.display_mode === 'clear' ? 'clear' : 'standard',
     plan_mode: doc.plan_mode === 'on' ? 'on' : 'off',
   };
 }

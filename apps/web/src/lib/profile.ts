@@ -11,7 +11,8 @@ export const PROFILE_FLAG = "profile_settings";
 export type Profile = Schemas["ProfileSettingsOut"];
 export type ProfileOptions = Schemas["ProfileSettingsOptionsOut"];
 /** Only the fields the user changed: a field sent with a stale value would overwrite a newer one. */
-export type ProfileUpdate = Partial<Pick<Schemas["ProfileSettingsUpdate"], "state" | "books_held" | "odds_format" | "unit_size" | "dollar_view">>;
+export type ProfileUpdate = Partial<Pick<Schemas["ProfileSettingsUpdate"], "state" | "books_held" | "odds_format" | "unit_size" | "dollar_view" | "display_mode">>;
+export type DisplayMode = "standard" | "clear";
 
 /**
  * What the app shell read for the signed-in user. `off`: the flag is off or nobody is signed in, so nothing was read.
@@ -40,7 +41,8 @@ export function normaliseProfile(doc: Profile): Profile {
   return {
     ...doc,
     odds_format: isOddsFormat(doc.odds_format) ? doc.odds_format : null,
-    display_mode: doc.display_mode === "standard" ? doc.display_mode : "standard",
+    // `clear` is F08's Clear Mode; the server answers it only while Clear Mode is available.
+    display_mode: doc.display_mode === "clear" ? "clear" : "standard",
     plan_mode: doc.plan_mode === "on" ? "on" : "off",
   };
 }
@@ -95,5 +97,15 @@ export function profileChanges(held: Profile, edits: ProfileUpdate): ProfileUpda
   if (edits.books_held !== undefined && !sameBooks(edits.books_held, held.books_held)) out.books_held = edits.books_held;
   if (edits.odds_format !== undefined && edits.odds_format !== held.odds_format) out.odds_format = edits.odds_format;
   if (edits.unit_size !== undefined && edits.unit_size !== held.unit_size) out.unit_size = edits.unit_size;
+  if (edits.display_mode !== undefined && edits.display_mode !== held.display_mode) out.display_mode = edits.display_mode;
   return out;
+}
+
+/**
+ * The display mode the page renders (F08): `clear` only when the document the page shows (the server's, with the
+ * changes still on their way laid over it) says so. Anything else, no document included, is `standard`. The server
+ * answers `clear` only while the `clear_mode` flag is on and the plan includes it, so this holds no rule of its own.
+ */
+export function displayModeOf(shown: Profile | null): DisplayMode {
+  return shown?.display_mode === "clear" ? "clear" : "standard";
 }

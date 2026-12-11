@@ -1,0 +1,782 @@
+{
+ "captured_from": "main at 20f03acef5c18624dfb27f9d655953c4bbd7c9b0 (before F08), profile_settings on, PATCH /v1/me/profile with the conftest user's headers; date and request id headers left out",
+ "answers": [
+  {
+   "body": {
+    "display_mode": "Clear"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": null
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "dark"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": 1
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": [
+     "clear"
+    ]
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "books_held": [
+     "nope"
+    ]
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "unit_size": -1
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "275",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "unit_size"
+       ],
+       "message": "Input should be greater than 0",
+       "type": "greater_than"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "unit_size": 0.001
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "unit_size": "10"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "273",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "unit_size"
+       ],
+       "message": "Input should be a valid number",
+       "type": "float_type"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "books_held": [
+     "b0",
+     "b1",
+     "b2",
+     "b3",
+     "b4",
+     "b5",
+     "b6",
+     "b7",
+     "b8",
+     "b9",
+     "b10",
+     "b11",
+     "b12",
+     "b13",
+     "b14",
+     "b15",
+     "b16",
+     "b17",
+     "b18",
+     "b19",
+     "b20"
+    ]
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "300",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "books_held"
+       ],
+       "message": "List should have at most 20 items after validation, not 21",
+       "type": "too_long"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "books_held": [
+     ""
+    ]
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "293",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "books_held",
+        "0"
+       ],
+       "message": "String should have at least 1 character",
+       "type": "string_too_short"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "state": "ZZ"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "575",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "state"
+       ],
+       "message": "Input should be 'unknown', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI' or 'WY'",
+       "type": "literal_error"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "odds_format": "fractional"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "310",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "odds_format"
+       ],
+       "message": "Input should be 'american', 'decimal' or 'implied_probability'",
+       "type": "literal_error"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "clear",
+    "extra": 1
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "274",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      },
+      {
+       "loc": [
+        "body",
+        "extra"
+       ],
+       "message": "Extra inputs are not permitted",
+       "type": "extra_forbidden"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "dark",
+    "extra": 1,
+    "unit_size": "x"
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "366",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "unit_size"
+       ],
+       "message": "Input should be a valid number",
+       "type": "float_type"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      },
+      {
+       "loc": [
+        "body",
+        "extra"
+       ],
+       "message": "Extra inputs are not permitted",
+       "type": "extra_forbidden"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "Clear",
+    "state": null,
+    "odds_format": 2
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "704",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "state"
+       ],
+       "message": "Input should be 'unknown', 'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI' or 'WY'",
+       "type": "literal_error"
+      },
+      {
+       "loc": [
+        "body",
+        "odds_format"
+       ],
+       "message": "Input should be 'american', 'decimal' or 'implied_probability'",
+       "type": "literal_error"
+      },
+      {
+       "loc": [
+        "body",
+        "display_mode"
+       ],
+       "message": "Input should be 'standard'",
+       "type": "literal_error"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "display_mode": "standard",
+    "unit_size": -1
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "181",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "unit_size"
+       ],
+       "message": "Input should be greater than 0",
+       "type": "greater_than"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "body": {
+    "extra": 1
+   },
+   "status": 422,
+   "headers": {
+    "cache-control": "no-store",
+    "content-length": "180",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "content-type": "application/json",
+    "cross-origin-resource-policy": "same-site",
+    "permissions-policy": "geolocation=(), camera=(), microphone=()",
+    "referrer-policy": "no-referrer",
+    "vary": "Origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "json": {
+    "error": {
+     "code": "validation_error",
+     "message": "Request validation failed",
+     "details": [
+      {
+       "loc": [
+        "body",
+        "extra"
+       ],
+       "message": "Extra inputs are not permitted",
+       "type": "extra_forbidden"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

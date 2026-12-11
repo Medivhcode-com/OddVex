@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { Schemas } from "@oddvex/types";
 import { AutoRefresh } from "@/components/app/auto-refresh";
+import { AnnouncedRow } from "@/components/app/clear-mode";
 import { StatusBadge } from "@/components/app/event-bits";
 import { Freshness } from "@/components/app/freshness";
 import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
 import { Explainable, ExplainablePrice, ExplainBanner, ExplainExempt, ExplainRoot, ExplainScope, WhyLink } from "@/components/app/explain";
+import { BestLabel } from "@/components/app/odds-format";
 import { earliestAsOf } from "@/lib/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Notice, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
@@ -13,6 +15,7 @@ import { api, withQuery } from "@/lib/api";
 import { explainMode } from "@/lib/explain-page";
 import { requireFlag } from "@/lib/flags";
 import { formatLine, formatPercent, formatSignedPercent, titleCase } from "@/lib/format";
+import type { ValueRowParts } from "@/lib/clear-mode";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
 import { currentUser } from "@/lib/session";
 
@@ -79,6 +82,23 @@ function Percent({ row, field, label, signed }: { row: Row; field: "edge" | "con
       {text}
     </Explainable>
   );
+}
+
+function rowId(row: Row): string {
+  return `${row.event.id}-${row.market}-${row.outcome_key}-${row.line ?? ""}`;
+}
+
+/** F08: what a value row's spoken update says (Clear Mode only): the fields the row shows. */
+function valueParts(row: Row): ValueRowParts {
+  return {
+    kind: "value",
+    event: gameName(row),
+    outcome: row.outcome_name,
+    line: lineText(row) || null,
+    book: row.sportsbook.name,
+    price: row.best_price,
+    edge: row.edge,
+  };
 }
 
 function TrackLink({ row }: { row: Row }) {
@@ -169,7 +189,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
             {/* Phones: one card per outcome. */}
             <ul className="divide-y divide-line md:hidden">
               {rows.map((row) => (
-                <li key={`${row.event.id}-${row.market}-${row.outcome_key}-${row.line ?? ""}`} className="space-y-3 px-4 py-4">
+                <AnnouncedRow as="li" key={rowId(row)} rowKey={`value-card:${rowId(row)}`} parts={valueParts(row)} className="space-y-3 px-4 py-4">
                   <ExplainScope carrier={rowCarrier(row, "card")} source={source(row)}>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <Link href={gameHref(row)} className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
@@ -183,7 +203,9 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                   </p>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                     <div>
-                      <dt className="text-xs text-muted">Best price</dt>
+                      <dt className="text-xs text-muted">
+                        <BestLabel standardText="Best price" />
+                      </dt>
                       <dd>
                         <ExplainablePrice path="best_price" price={row.best_price} label={`Best price, ${row.outcome_name}`} className="font-medium" />{" "}
                         <span className="text-muted">at {row.sportsbook.name}</span>
@@ -219,7 +241,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                   {user ? <TrackLink row={row} /> : null}
                   <WhyLink ruleKey="value.row" />
                   </ExplainScope>
-                </li>
+                </AnnouncedRow>
               ))}
             </ul>
 
@@ -240,7 +262,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={`${row.event.id}-${row.market}-${row.outcome_key}-${row.line ?? ""}`} className="border-t border-line align-top">
+                    <AnnouncedRow as="tr" key={rowId(row)} rowKey={`value-table:${rowId(row)}`} parts={valueParts(row)} className="border-t border-line align-top">
                       <ExplainScope carrier={rowCarrier(row, "table")} source={source(row)}>
                       <th scope="row" className="px-5 py-3 text-left font-medium">
                         <Link href={gameHref(row)} className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
@@ -259,6 +281,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                         <ExplainablePrice path="best_price" price={row.best_price} label={`Best price, ${row.outcome_name}`} className="font-medium" />{" "}
                         <span className="text-muted">at {row.sportsbook.name}</span>
                         <DollarAmounts dollars={row.best_price_dollars} />
+                        <BestLabel standardText={null} className="mt-1 flex text-xs" />
                         {row.last_updated ? <Freshness at={row.last_updated} className="mt-1 flex" /> : null}
                       </td>
                       <td className="px-2 py-3 text-right">
@@ -281,7 +304,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                         </td>
                       ) : null}
                       </ExplainScope>
-                    </tr>
+                    </AnnouncedRow>
                   ))}
                 </tbody>
               </table>

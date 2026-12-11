@@ -11,6 +11,7 @@ import { AdoptProfile, OddsFormatToggle } from "@/components/app/odds-format";
 import { PageHeader } from "@/components/app/page-header";
 import { IMPLIED_NOTE, PROFILE_SYNC_NOTE, ProfileSettingsForm } from "@/components/app/profile-settings";
 import { HelplineLink } from "@/components/ui/helpline";
+import { CLEAR_MODE_FEATURE } from "@/lib/clear-mode";
 import { Badge, Button, ButtonLink, Panel, PanelHeader } from "@/components/ui/primitives";
 import { titleCase } from "@/lib/format";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -43,6 +44,8 @@ export default async function SettingsPage() {
   // (`getProfile` is cached per render), so no second call is made.
   const [profileOptions, profileLoad] = await Promise.all([getProfileOptions(profileFlag, user?.id ?? null), getProfile(profileFlag, user?.id ?? null)]);
   const plan = entitlements?.plan ?? user?.plan ?? null;
+  // F08: the Clear Mode switch shows only when the server offers the mode and the account may use it.
+  const offerClear = (profileOptions?.display_modes.includes("clear") ?? false) && mayUse(entitlements, CLEAR_MODE_FEATURE);
   return (
     <>
       <PageHeader title="Settings" />
@@ -68,7 +71,7 @@ export default async function SettingsPage() {
           <Panel aria-labelledby="settings-profile">
             <PanelHeader id="settings-profile" title="Profile" description={PROFILE_SYNC_NOTE} />
             <AdoptProfile load={profileLoad} />
-            <ProfileSettingsForm options={profileOptions} />
+            <ProfileSettingsForm options={profileOptions} offerClear={offerClear} />
           </Panel>
         ) : null}
 

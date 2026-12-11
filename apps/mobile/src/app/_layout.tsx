@@ -19,19 +19,15 @@ import { useStackOptions } from '@/hooks/use-stack-options';
 
 SplashScreen.preventAutoHideAsync();
 
-export default function RootLayout() {
+/**
+ * The navigation theme and the root stack. Inside `ProfileProvider`, so that the headers, the screen backgrounds, the
+ * nested stacks and the tab bar follow F08's Clear Mode palette (`useTheme`); in standard mode the colours are the
+ * ones the root layout used before.
+ */
+function NavigationTheme() {
   const theme = useTheme();
   const stackOptions = useStackOptions();
   const light = useColorScheme() === 'light';
-  const [fontsLoaded, fontError] = useFonts({ IBMPlexMono_400Regular, IBMPlexMono_500Medium, IBMPlexMono_600SemiBold });
-  const fontsSettled = fontsLoaded || fontError !== null;
-
-  useEffect(() => {
-    if (fontsSettled) SplashScreen.hideAsync();
-  }, [fontsSettled]);
-
-  if (!fontsSettled) return null;
-
   const base = light ? DefaultTheme : DarkTheme;
   const navigationTheme = {
     ...base,
@@ -45,33 +41,48 @@ export default function RootLayout() {
       notification: theme.accent,
     },
   };
-
   return (
     <ThemeProvider value={navigationTheme}>
-      <MonoFontContext value={fontsLoaded}>
-        <MetaProvider>
-          <OddsFormatProvider>
-            <StatusBar style={light ? 'dark' : 'light'} />
-            <SessionProvider>
-              {/* Log in and sign up sit above the tabs as modals, so they can open from any screen and close back to it. */}
-              <FlagsProvider>
-                {/* Re-provides the odds format: the account's while the `profile_settings` flag is on and someone is signed in. */}
-                <ProfileProvider>
-                  <Stack screenOptions={stackOptions}>
-                    <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                    <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
-                    <Stack.Screen name="signup" options={{ title: 'Create account', presentation: 'modal' }} />
-                    <Stack.Screen name="forgot-password" options={{ title: 'Reset your password', presentation: 'modal' }} />
-                    {/* Opened by a link (oddvex://verify-email?token=..., oddvex://reset-password?token=...). */}
-                    <Stack.Screen name="verify-email" options={{ title: 'Confirm your email address', presentation: 'modal' }} />
-                    <Stack.Screen name="reset-password" options={{ title: 'Set a new password', presentation: 'modal' }} />
-                  </Stack>
-                </ProfileProvider>
-              </FlagsProvider>
-            </SessionProvider>
-          </OddsFormatProvider>
-        </MetaProvider>
-      </MonoFontContext>
+      <Stack screenOptions={stackOptions}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ title: 'Log in', presentation: 'modal' }} />
+        <Stack.Screen name="signup" options={{ title: 'Create account', presentation: 'modal' }} />
+        <Stack.Screen name="forgot-password" options={{ title: 'Reset your password', presentation: 'modal' }} />
+        {/* Opened by a link (oddvex://verify-email?token=..., oddvex://reset-password?token=...). */}
+        <Stack.Screen name="verify-email" options={{ title: 'Confirm your email address', presentation: 'modal' }} />
+        <Stack.Screen name="reset-password" options={{ title: 'Set a new password', presentation: 'modal' }} />
+      </Stack>
     </ThemeProvider>
+  );
+}
+
+export default function RootLayout() {
+  const light = useColorScheme() === 'light';
+  const [fontsLoaded, fontError] = useFonts({ IBMPlexMono_400Regular, IBMPlexMono_500Medium, IBMPlexMono_600SemiBold });
+  const fontsSettled = fontsLoaded || fontError !== null;
+
+  useEffect(() => {
+    if (fontsSettled) SplashScreen.hideAsync();
+  }, [fontsSettled]);
+
+  if (!fontsSettled) return null;
+
+  return (
+    <MonoFontContext value={fontsLoaded}>
+      <MetaProvider>
+        <OddsFormatProvider>
+          <StatusBar style={light ? 'dark' : 'light'} />
+          <SessionProvider>
+            {/* Log in and sign up sit above the tabs as modals, so they can open from any screen and close back to it. */}
+            <FlagsProvider>
+              {/* Re-provides the odds format: the account's while the `profile_settings` flag is on and someone is signed in. */}
+              <ProfileProvider>
+                <NavigationTheme />
+              </ProfileProvider>
+            </FlagsProvider>
+          </SessionProvider>
+        </OddsFormatProvider>
+      </MetaProvider>
+    </MonoFontContext>
   );
 }

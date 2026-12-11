@@ -58,6 +58,11 @@ ROUTES = (
 )
 
 
+def _clear_never_asked() -> Any:
+    """F08's Clear Mode answer, which a body that does not send ``clear`` never asks."""
+    raise AssertionError("the Clear Mode answer was read for a body without clear")
+
+
 @pytest.fixture
 def on(app: FastAPI, client: TestClient) -> TestClient:
     """The client of an application whose ``profile_settings`` flag is on."""
@@ -343,7 +348,7 @@ def test_unit_size_bounds_and_rounding(on: TestClient, headers: Headers) -> None
 
 def test_odds_format_takes_the_three_formats(on: TestClient, headers: Headers) -> None:
     assert ODDS_FORMATS == ("american", "decimal", "implied_probability")
-    assert DISPLAY_MODES == ("standard",)
+    assert DISPLAY_MODES == ("standard", "clear")  # clear is F08's (tests/test_clear_mode.py)
     for name in (*reversed(ODDS_FORMATS),):
         response = on.patch("/v1/me/profile", json={"odds_format": name}, headers=headers)
         assert response.status_code == 200 and response.json()["odds_format"] == name
@@ -485,6 +490,7 @@ def test_the_version_is_incremented_in_the_database_not_from_a_value_read_earlie
             user_id,
             ProfileSettingsUpdate(state="NJ", unit_size=5),
             FROZEN_NOW,
+            clear_answer=_clear_never_asked,
         )
         stale.commit()
         assert row is not None and row.version == 4
@@ -518,7 +524,12 @@ def test_a_write_for_an_account_that_is_gone_is_refused_cleanly(
     with app.state.session_factory() as db:
         with pytest.raises(service.ProfileOwnerMissing):
             service.update_profile(
-                db, app.state.provider, "0" * 32, ProfileSettingsUpdate(state="NJ"), FROZEN_NOW
+                db,
+                app.state.provider,
+                "0" * 32,
+                ProfileSettingsUpdate(state="NJ"),
+                FROZEN_NOW,
+                clear_answer=_clear_never_asked,
             )
         with pytest.raises(service.ProfileOwnerMissing):
             service._insert_defaults(db, "0" * 32, FROZEN_NOW)

@@ -51,6 +51,53 @@
   --ov-grid: rgb(81 95 117 / 0.18);
 }
 
+/*
+ * F08 Clear Mode: high-contrast tokens, set only where `data-display="clear"` is (on <html>, the app shell's frame and
+ * the bottom bar). Text tokens reach 7:1 on every ground and soft tint, borders 3:1 on surface
+ * (src/lib/clear-tokens.test.ts checks every pair). The light selectors are more specific, so they win in light theme.
+ */
+:root[data-display="clear"],
+:root [data-display="clear"] {
+  --ov-bg: #000000;
+  --ov-surface: #0b0f17;
+  --ov-raised: #161d2a;
+  --ov-border: #6f7f96;
+  --ov-border-strong: #93a1b6;
+  --ov-text: #ffffff;
+  --ov-muted: #c8d2df;
+  --ov-accent: #62f0c5;
+  --ov-accent-ink: #00140d;
+  --ov-accent-soft: rgb(98 240 197 / 0.12);
+  --ov-second: #c7d0ff;
+  --ov-second-soft: rgb(199 208 255 / 0.12);
+  --ov-warn: #ffd27a;
+  --ov-warn-soft: rgb(255 210 122 / 0.12);
+  --ov-error: #ffbcc2;
+  --ov-error-soft: rgb(255 188 194 / 0.12);
+  --ov-grid: rgb(200 210 223 / 0.3);
+}
+
+:root[data-theme="light"][data-display="clear"],
+:root[data-theme="light"] [data-display="clear"] {
+  --ov-bg: #ffffff;
+  --ov-surface: #ffffff;
+  --ov-raised: #eef1f6;
+  --ov-border: #768296;
+  --ov-border-strong: #566175;
+  --ov-text: #000000;
+  --ov-muted: #353f50;
+  --ov-accent: #004a33;
+  --ov-accent-ink: #ffffff;
+  --ov-accent-soft: rgb(0 74 51 / 0.08);
+  --ov-second: #28339a;
+  --ov-second-soft: rgb(40 51 154 / 0.08);
+  --ov-warn: #573700;
+  --ov-warn-soft: rgb(138 90 0 / 0.1);
+  --ov-error: #86121f;
+  --ov-error-soft: rgb(134 18 31 / 0.08);
+  --ov-grid: rgb(53 63 80 / 0.3);
+}
+
 @theme inline {
   --color-bg: var(--ov-bg);
   --color-surface: var(--ov-surface);
@@ -188,4 +235,38 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * F08 Clear Mode rules. `[data-display="clear"]` matches <html> and the shell's two roots alike, so the rules reach the
+ * root skip link, the page background and any popover. Nothing here applies in standard mode.
+ */
+/* Un-layered rules beat Tailwind's utilities, so the background is set only on <html> and the shell frame, never on
+   the bottom bar, which keeps its own surface colour. */
+:root[data-display="clear"],
+div[data-display="clear"] {
+  background: var(--ov-bg);
+  color: var(--ov-text);
+}
+div[data-display="clear"] {
+  min-height: 100dvh;
+}
+[data-display="clear"] :focus-visible,
+[data-display="clear"]:focus-visible {
+  outline: 3px solid var(--ov-text);
+  outline-offset: 2px;
+}
+/* A focused element is never scrolled under the sticky header or the fixed bottom bar (WCAG 2.2, 2.4.11). */
+[data-display="clear"] :where(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block: 4.5rem;
+}
+[data-display="clear"] a {
+  text-decoration-line: underline;
+}
+[data-display="clear"] *,
+[data-display="clear"] *::before,
+[data-display="clear"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

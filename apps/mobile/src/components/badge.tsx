@@ -28,7 +28,11 @@ export function Badge({
   );
 }
 
-export function Mark({ shape, color }: { shape: 'dot' | 'diamond'; color: string }) {
+/** A shape cue, hidden from screen readers. `check` (F08's Clear Mode best price) is drawn as a turned corner. */
+export function Mark({ shape, color }: { shape: 'dot' | 'diamond' | 'check'; color: string }) {
+  if (shape === 'check') {
+    return <View accessibilityElementsHidden importantForAccessibility="no" style={[styles.check, { borderColor: color }]} />;
+  }
   return (
     <View
       accessibilityElementsHidden
@@ -51,4 +55,5 @@ const styles = StyleSheet.create({
   mark: { width: 6, height: 6 },
   dot: { borderRadius: 3 },
   diamond: { transform: [{ rotate: '45deg' }] },
+  check: { width: 5, height: 9, borderRightWidth: 2, borderBottomWidth: 2, marginHorizontal: 1, transform: [{ rotate: '45deg' }] },
 });

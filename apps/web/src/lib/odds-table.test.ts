@@ -22,6 +22,7 @@ function book(key: string, overrides: Partial<BookRow>): BookRow {
 
 function table(books: BookRow[]): string {
   const odds = {
+    event: { id: "evt_1" },
     market: "moneyline",
     books,
     holds: [],

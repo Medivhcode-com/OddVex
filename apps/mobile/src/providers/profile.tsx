@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { describeError, getProfile, setDollarView, updateProfile } from '@/api/client';
+import { ApiError, describeError, getProfile, setDollarView, updateProfile } from '@/api/client';
 import type { Profile, ProfileUpdate } from '@/api/types';
 import { DollarViewContext } from '@/providers/dollar-view';
 import { useFlag } from '@/providers/flags';
@@ -19,8 +19,12 @@ export type ProfileValue = {
   status: 'off' | 'loading' | 'ready' | 'error';
   /** What the screen shows: the server's document with the changes still on their way laid over it. */
   profile: Profile | null;
-  /** Sends only the fields given; shows them at once and puts the server value back if the change is refused. */
-  update: (change: ProfileUpdate) => void;
+  /**
+   * Sends only the fields given; shows them at once and puts the server value back if the change is refused.
+   * `refused` replaces the server's message when it refuses the change (422 or 403), for a control whose refusal has
+   * a plain meaning (F08's Clear Mode switch).
+   */
+  update: (change: ProfileUpdate, refused?: string) => void;
   /** Reads the document again (Settings calls it each time it comes into focus). */
   reload: () => void;
   saveError: string | null;
@@ -33,7 +37,8 @@ export type ProfileValue = {
 
 const OFF: ProfileValue = { active: false, status: 'off', profile: null, update: () => {}, reload: () => {}, saveError: null, dollarView: false };
 
-const ProfileContext = createContext<ProfileValue>(OFF);
+/** Exported for component tests (`src/test/profile.ts`), as `SessionContext` is. */
+export const ProfileContext = createContext<ProfileValue>(OFF);
 
 type Loaded = { scope: string | null; held: Profile | null; failed: boolean };
 type Pending = { scope: string | null; fields: Partial<Record<keyof ProfileUpdate, { value: unknown; token: number }>> };
@@ -97,7 +102,7 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, [reload]);
 
   const update = useCallback(
-    (change: ProfileUpdate) => {
+    (change: ProfileUpdate, refused?: string) => {
       const forScope = current.current;
       if (!forScope) return;
       const token = ++seq.current;
@@ -123,7 +128,9 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
         },
         (error: unknown) => {
           settle();
-          if (current.current === forScope) setSaveError({ scope: forScope, message: describeError(error, PROFILE_NOT_SAVED) });
+          if (current.current !== forScope) return;
+          const plain = refused !== undefined && error instanceof ApiError && (error.status === 422 || error.status === 403);
+          setSaveError({ scope: forScope, message: plain ? refused : describeError(error, PROFILE_NOT_SAVED) });
         },
       );
     },
@@ -188,4 +195,12 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
 export function useProfile(): ProfileValue {
   return use(ProfileContext);
+}
+
+/**
+ * F08: true while the profile document on screen says Clear Mode. The server answers `clear` only while the
+ * `clear_mode` flag is on and the plan includes it, so this holds no rule of its own.
+ */
+export function useClearMode(): boolean {
+  return use(ProfileContext).profile?.display_mode === 'clear';
 }

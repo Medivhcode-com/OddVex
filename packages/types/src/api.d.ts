@@ -7479,10 +7479,10 @@ export interface components {
             books_held: string[];
             /**
              * Display Mode
-             * @description `standard` is the only mode for now.
-             * @constant
+             * @description `standard`, or `clear` (Clear Mode: high contrast, labelled best and stale prices, throttled spoken updates). `clear` is accepted and answered only while Clear Mode is available.
+             * @enum {string}
              */
-            display_mode: "standard";
+            display_mode: "standard" | "clear";
             /**
              * Dollar View
              * @description Dollar View (F06): whether this account wants prices restated as dollars risked, dollars won and the expected cost per $100 against a consensus estimate. A client that reads `true` adds `dollar_view=true` to the requests of the odds, value, prop, tracker and calculator screens. Present only while the `dollar_view` flag is on; `false` until the user turns it on.
@@ -7538,10 +7538,10 @@ export interface components {
             books_held?: string[];
             /**
              * Display Mode
-             * @description `standard` is the only mode for now.
-             * @constant
+             * @description `standard`, or `clear` (Clear Mode: high contrast, labelled best and stale prices, throttled spoken updates). `clear` is accepted and answered only while Clear Mode is available.
+             * @enum {string}
              */
-            display_mode?: "standard";
+            display_mode?: "standard" | "clear";
             /**
              * Dollar View
              * @description Dollar View (F06): `true` to see prices restated as dollars per $100. Only while the `dollar_view` flag is on; otherwise a 422 like any unknown key.

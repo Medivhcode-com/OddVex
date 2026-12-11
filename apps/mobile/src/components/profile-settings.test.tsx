@@ -8,14 +8,22 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { EffectCallback } from 'react';
 
 import { setAuthToken } from '@/api/client';
-import { DOLLAR_VIEW_NOTE, IMPLIED_NOTE, NO_STATE_NOTE, PROFILE_NOT_LOADED, PROFILE_SYNC_NOTE } from '@/components/profile-settings';
+import {
+  CLEAR_MODE_NOT_AVAILABLE,
+  CLEAR_MODE_NOTE,
+  DOLLAR_VIEW_NOTE,
+  IMPLIED_NOTE,
+  NO_STATE_NOTE,
+  PROFILE_NOT_LOADED,
+  PROFILE_SYNC_NOTE,
+} from '@/components/profile-settings';
 import { OddsFormatProvider } from '@/providers/odds-format';
 import { ProfileProvider } from '@/providers/profile';
 import { SettingsScreen } from '@/screens/settings';
 import { errorResponse } from '@/test/api';
 import { flagsAllOn } from '@/test/fixtures';
 import { WithFlags } from '@/test/flags';
-import { fakeServer, NOTHING_SET } from '@/test/profile';
+import { CLEAR_ENTITLED, CLEAR_NOT_ENTITLED, CLEAR_OPTIONS, CLEAR_PROFILE, fakeServer, NOTHING_SET } from '@/test/profile';
 import { fakeSession, WithSession } from '@/test/session';
 
 // Focus is driven by the test: each `focus()` runs the screen's focus effects again, as a tab coming back does.
@@ -116,6 +124,63 @@ describe('Settings with profile settings on', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Clear the unit size' }));
     expect(profileCalls('PATCH').map((r) => r.body)[1]).toEqual({ unit_size: null });
     expect(await screen.findByText('No unit size is set.')).toBeOnTheScreen();
+  });
+
+  it('F08: offers Clear Mode when the server lists it and the plan includes it, and sends only display_mode', async () => {
+    const { profileCalls } = fakeServer({ ...NOTHING_SET, version: 1 }, { options: CLEAR_OPTIONS, entitlements: CLEAR_ENTITLED });
+    await renderSettings();
+    const toggle = await screen.findByRole('switch', { name: 'Clear Mode' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(CLEAR_MODE_NOTE)).toBeOnTheScreen();
+    await fireEvent.press(toggle);
+    expect(profileCalls('PATCH').map((r) => r.body)).toEqual([{ display_mode: 'clear' }]);
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Clear Mode' })).toBeChecked());
+    await fireEvent.press(screen.getByRole('switch', { name: 'Clear Mode' }));
+    expect(profileCalls('PATCH').map((r) => r.body)[1]).toEqual({ display_mode: 'standard' });
+  });
+
+  it('F08: does not offer Clear Mode while the server does not list it, or the plan does not include it', async () => {
+    fakeServer({ ...NOTHING_SET, version: 1 }, { entitlements: CLEAR_ENTITLED });
+    const view = await renderSettings();
+    expect(await screen.findByText('State: Not set')).toBeOnTheScreen();
+    expect(screen.queryByRole('switch', { name: 'Clear Mode' })).toBeNull();
+    await view.unmount();
+
+    fakeServer({ ...NOTHING_SET, version: 1 }, { options: CLEAR_OPTIONS, entitlements: CLEAR_NOT_ENTITLED });
+    await renderSettings();
+    expect(await screen.findByText('State: Not set')).toBeOnTheScreen();
+    await act(async () => {});
+    expect(screen.queryByRole('switch', { name: 'Clear Mode' })).toBeNull();
+  });
+
+  it('F08: a profile in Clear Mode can always leave it, even when the entitlements or the options cannot be read', async () => {
+    // No entitlements document is answered: the request fails. The options still list Clear Mode.
+    const first = fakeServer(CLEAR_PROFILE, { options: CLEAR_OPTIONS, entitlements: null });
+    const view = await renderSettings();
+    const toggle = await screen.findByRole('switch', { name: 'Clear Mode' });
+    expect(toggle).toBeChecked();
+    expect(screen.getByText(CLEAR_MODE_NOTE)).toBeOnTheScreen();
+    await fireEvent.press(toggle);
+    expect(first.profileCalls('PATCH').map((r) => r.body)).toEqual([{ display_mode: 'standard' }]);
+    // Once off, turning it on again needs the entitlements: the switch goes.
+    await waitFor(() => expect(screen.queryByRole('switch', { name: 'Clear Mode' })).toBeNull());
+    await view.unmount();
+
+    // Options that do not list Clear Mode (read before it went on elsewhere) do not hide the way out either.
+    const second = fakeServer(CLEAR_PROFILE, { entitlements: CLEAR_NOT_ENTITLED });
+    await renderSettings();
+    await fireEvent.press(await screen.findByRole('switch', { name: 'Clear Mode' }));
+    expect(second.profileCalls('PATCH').map((r) => r.body)).toEqual([{ display_mode: 'standard' }]);
+  });
+
+  it('F08: a refused Clear Mode says so plainly and shows the switch off again', async () => {
+    const { server } = fakeServer({ ...NOTHING_SET, version: 1 }, { options: CLEAR_OPTIONS, entitlements: CLEAR_ENTITLED });
+    await renderSettings();
+    const toggle = await screen.findByRole('switch', { name: 'Clear Mode' });
+    server.failNext = () => errorResponse(422, 'validation_error', 'Request body is invalid.');
+    await fireEvent.press(toggle);
+    expect(await screen.findByText(CLEAR_MODE_NOT_AVAILABLE)).toBeOnTheScreen();
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Clear Mode' })).not.toBeChecked());
   });
 
   it('offers implied % with its explanation and sends only the format', async () => {

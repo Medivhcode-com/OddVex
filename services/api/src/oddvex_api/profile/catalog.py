@@ -83,10 +83,15 @@ OddsFormatName = Literal["american", "decimal", "implied_probability"]
 ODDS_FORMATS: tuple[str, ...] = get_args(OddsFormatName)
 DEFAULT_ODDS_FORMAT: Final = "american"
 
-#: One value until F08 adds a second.
-DisplayModeName = Literal["standard"]
+#: ``clear`` is F08's Clear Mode. It is accepted and answered only while
+#: ``profile.display.clear_mode_allowed`` says so; otherwise it reads as ``standard``.
+DisplayModeName = Literal["standard", "clear"]
 DISPLAY_MODES: tuple[str, ...] = get_args(DisplayModeName)
 DEFAULT_DISPLAY_MODE: Final = "standard"
+CLEAR_MODE: Final = "clear"
+#: The flag and the entitlement feature of Clear Mode (F08), both ``clear_mode``.
+CLEAR_MODE_FLAG: Final = "clear_mode"
+CLEAR_MODE_FEATURE: Final = "clear_mode"
 
 QuietSource = Literal["user", "plan"]
 #: In the order the reader names a source when both are in effect: the user's own first.

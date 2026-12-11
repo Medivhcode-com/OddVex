@@ -23,6 +23,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select, update
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import IntegrityError
@@ -34,8 +35,9 @@ from ..providers import SportsDataProvider
 from ..quant import money
 from ..schemas import SportsbookRef
 from .catalog import (
+    CLEAR_MODE,
+    CLEAR_MODE_FEATURE,
     DEFAULT_DISPLAY_MODE,
-    DISPLAY_MODES,
     MAX_BOOKS_HELD,
     MAX_UNIT_SIZE,
     ODDS_FORMATS,
@@ -46,6 +48,7 @@ from .catalog import (
     PlanMode,
     QuietSource,
 )
+from .display import ClearAnswer
 from .reader import SuppressionState, _aware, held_books, state_of, stored_row
 from .schemas import (
     ProfileSettingsExportOut,
@@ -171,18 +174,48 @@ def _unit_size(value: float | None) -> Decimal | None:
     return stored
 
 
+#: What ``main`` answered before F08 for ``display_mode: "clear"``: the schema's literal
+#: error. While Clear Mode is off the refusal is these same bytes.
+_CLEAR_OFF_ERROR: dict[str, Any] = {
+    "type": "literal_error",
+    "loc": ("body", "display_mode"),
+    "msg": "Input should be 'standard'",
+    "input": CLEAR_MODE,
+}
+
+
+def _check_clear(clear_answer: Callable[[], ClearAnswer]) -> None:
+    """A body that sends ``display_mode: "clear"`` is refused unless Clear Mode is
+    allowed: while the flag is off with the 422 that the schema gave before F08, and
+    for a plan that does not include it with P0.3's ``403 plan_required``."""
+    answer, ent = clear_answer()
+    if answer == "flag_off":
+        raise RequestValidationError([_CLEAR_OFF_ERROR])
+    if answer == "not_entitled":
+        assert ent is not None
+        ent.require(CLEAR_MODE_FEATURE)
+
+
 def update_profile(
     session: Session,
     provider: SportsDataProvider,
     user_id: str,
     body: ProfileSettingsUpdate,
     now: datetime,
+    *,
+    clear_answer: Callable[[], ClearAnswer],
 ) -> tuple[ProfileSettings | None, list[str]]:
     """Store the fields ``body`` carried. Returns the row (``None`` when the user still
     has none) and the names of the fields that changed. ``books_held`` replaces the
-    stored list as a whole, keys the provider no longer has included."""
+    stored list as a whole, keys the provider no longer has included.
+
+    ``clear_answer`` (``display.clear_mode_once``) is called only when the body sends
+    ``display_mode: "clear"``, before anything else is checked or locked."""
+    sent = body.sent()
+    if sent.get("display_mode") == CLEAR_MODE:
+        _check_clear(clear_answer)
     wanted: dict[str, Any] = {}
-    for name, value in body.sent().items():
+    for name, value in sent.items():
         if name == "books_held":
             wanted[name] = _books(provider, value)
         elif name == "unit_size":
@@ -248,15 +281,25 @@ def set_plan_mode(
 
 
 # ------------------------------------------------------------------------- shapes
+def _display_mode(stored: str, clear_allowed: Callable[[], bool]) -> str:
+    """``clear`` only while Clear Mode is allowed (asked only for a stored ``clear``);
+    ``standard`` for anything else, a value this build does not know included."""
+    if stored == CLEAR_MODE:
+        return CLEAR_MODE if clear_allowed() else DEFAULT_DISPLAY_MODE
+    return DEFAULT_DISPLAY_MODE
+
+
 def profile_out(
     row: ProfileSettings | None,
     provider: SportsDataProvider,
     now: datetime,
     *,
+    clear_allowed: Callable[[], bool],
     dollar_view_flag: bool = False,
 ) -> ProfileSettingsOut:
     """The document both routes answer with; ``None`` is a user who has set nothing.
-    ``dollar_view`` is in it only while the ``dollar_view`` flag is on (F06)."""
+    ``dollar_view`` is in it only while the ``dollar_view`` flag is on (F06).
+    ``clear_allowed`` is called only when the stored display mode is ``clear`` (F08)."""
     stored = _stored(row)
     state = state_of(row, now)
     return ProfileSettingsOut(
@@ -269,11 +312,7 @@ def profile_out(
         # too, so each client keeps showing its own device's format.
         odds_format=stored["odds_format"] if stored["odds_format"] in ODDS_FORMATS else None,
         unit_size=float(stored["unit_size"]) if stored["unit_size"] is not None else None,
-        display_mode=(
-            stored["display_mode"]
-            if stored["display_mode"] in DISPLAY_MODES
-            else DEFAULT_DISPLAY_MODE
-        ),
+        display_mode=_display_mode(stored["display_mode"], clear_allowed),  # type: ignore[arg-type]
         quiet=QuietOut(
             on=state.quiet,
             source=state.quiet_source,
@@ -285,13 +324,16 @@ def profile_out(
     )
 
 
-def options_out(provider: SportsDataProvider) -> ProfileSettingsOptionsOut:
+def options_out(
+    provider: SportsDataProvider, *, display_modes: list[str]
+) -> ProfileSettingsOptionsOut:
+    """``display_modes`` is ``display.offered_display_modes(...)``."""
     return ProfileSettingsOptionsOut(
         states=[StateOptionOut(code=code, name=name) for code, name in US_STATES.items()],
         unknown_state=UNKNOWN_STATE,
         books=[SportsbookRef(key=b.key, name=b.name) for b in provider.list_sportsbooks()],
         odds_formats=list(ODDS_FORMATS),
-        display_modes=list(DISPLAY_MODES),
+        display_modes=display_modes,
         max_books_held=MAX_BOOKS_HELD,
         max_unit_size=MAX_UNIT_SIZE,
         data_mode=provider.data_mode,  # type: ignore[arg-type]
