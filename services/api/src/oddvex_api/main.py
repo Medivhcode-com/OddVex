@@ -44,6 +44,7 @@ from .profile import router as profile_router
 from .providers import ReplayProvider, SportsDataProvider, SyntheticProvider
 from .providers.replay import load_replay_dataset
 from .ratelimit import SlidingWindowRateLimiter
+from .records import router as records_router
 from .suppression.registry import SURFACES
 from .suppression.verdict import HEADER
 from .sync import SyncRegistry, default_registry
@@ -150,6 +151,15 @@ TAGS = [
     {
         "name": "dev",
         "description": "Development helpers. Every route here answers 404 in production.",
+    },
+    {
+        "name": "records",
+        "description": (
+            "Records pack behind the `records_pack` flag (off by default): tax-year winnings "
+            "and losses of your settled bets by sportsbook and day, imported statements "
+            "compared to the cent, missing periods and a preparer packet. Records, not tax "
+            "advice; owner-scoped."
+        ),
     },
 ]
 
@@ -358,6 +368,7 @@ def create_app(
     app.include_router(inbox_router.router, prefix="/v1")
     app.include_router(leak_router.router, prefix="/v1")
     app.include_router(today_router.router, prefix="/v1")
+    app.include_router(records_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

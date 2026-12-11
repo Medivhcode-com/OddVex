@@ -1,13 +1,14 @@
 """The one place that says what each tier includes.
 
 **No price has been set.** Every feature below is included in every user tier with the
-same limits except four. ``check_my_bet.checks_per_day`` (F01): the free tier has a
+same limits except five. ``check_my_bet.checks_per_day`` (F01): the free tier has a
 daily cap of 5 checks (a placeholder, owner question OQ-50) and premium and pro have none.
 The cap is enforced only while the ``premium_gating`` flag is on, and only by F01's route
 (``entitlements/uses.py`` counts the uses). ``leak_report.breakdown`` and
 ``leak_report.history`` (F03): the breakdown is Premium and Pro, and the history is 2 weeks
 on Free and 52 on Premium and Pro, placeholders under D-019 with O-17 open (OQ-60).
 ``today.live_refresh`` (F04): Premium and Pro only, under D-019 with O-17 open (OQ-68).
+``records_pack`` (F05): Premium and Pro, or a one-time unlock (OQ-71).
 Turning the flag on is a pricing decision.
 Deciding that a feature is premium-only, setting a price or activating billing are
 Founder approval gates (PROJECT_CONSTITUTION.md, section 3). The premium-only entries
@@ -15,9 +16,9 @@ follow the Tier line of their backlog item (``docs/backlog/feature-backlog.md``)
 under the Founder's waiver of the gates for the build session (decision D-019; open
 decision O-17); each is listed for the Founder in its feature document. There is no
 purchase route: a plan can only be set by an administrator
-(``PUT /v1/admin/users/{id}/plan``), and Pro, a pass or an organisation's b2b key can
-only be given by an administrator (``POST /v1/admin/grants``, behind the
-``entitlement_keys`` flag).
+(``PUT /v1/admin/users/{id}/plan``), and Pro, a pass, a one-time unlock or an
+organisation's b2b key can only be given by an administrator (``POST /v1/admin/grants``,
+behind the ``entitlement_keys`` flag).
 
 How to add a feature (every backlog item with a Tier does this)::
 
@@ -46,8 +47,11 @@ PLANS: tuple[Plan, ...] = ("free", "premium")
 
 #: The user tiers, in the order an upgrade is suggested (``service.required_plan``).
 TIERS: tuple[str, ...] = ("free", "premium", "pro")
+#: One-time unlock keys: an administrator-given grant that opens exactly the feature whose
+#: ``unlocked_by`` names it, with the premium column (F05). No price, no purchase.
+UNLOCK_KEYS: tuple[str, ...] = ("records_unlock",)
 #: Every key the resolver knows. ``pass`` gives the premium column for one league.
-KEYS: tuple[str, ...] = ("free", "premium", "pro", "pass", "b2b")
+KEYS: tuple[str, ...] = ("free", "premium", "pro", "pass", "b2b", *UNLOCK_KEYS)
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,6 +77,9 @@ class Feature:
     #: True: the feature is used for one league at a time, and a pass for that league
     #: gives the premium column there.
     per_league: bool = False
+    #: The unlock key (one of :data:`UNLOCK_KEYS`) whose active grant gives this feature
+    #: the premium column, or ``None``: no unlock opens it.
+    unlocked_by: str | None = None
 
     def tier(self, name: str) -> Entitlement:
         """The column of one user tier; ``KeyError`` for anything else."""
@@ -108,5 +115,12 @@ CATALOG: dict[str, Feature] = {
     # it is on screen. The screen and every card are free.
     "today.live_refresh": Feature(
         free=NOT_INCLUDED, premium=Entitlement(True), pro=Entitlement(True)
+    ),
+    # F05 records pack and tax center. Tier: premium, plus a one-time unlock.
+    "records_pack": Feature(
+        free=NOT_INCLUDED,
+        premium=Entitlement(True),
+        pro=Entitlement(True),
+        unlocked_by="records_unlock",
     ),
 }

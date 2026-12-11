@@ -383,3 +383,100 @@ def leak_bets(rng: random.Random) -> dict[str, Any]:
         "max_bets": int(pick(rng, (200, 200, 200, 5))),
         "max_gap_seconds": 840,
     }
+
+
+# ------------------------------------------------------------- records (F05)
+#: The zones a report can be asked in. Only these, and only dates from 2008 on, so that
+#: system zone files and the ``tzdata`` package give the same local dates.
+RECORD_ZONES = (
+    "America/New_York",
+    "America/Chicago",
+    "America/Denver",
+    "America/Phoenix",
+    "America/Los_Angeles",
+    "America/Anchorage",
+    "Pacific/Honolulu",
+    "UTC",
+)
+_RECORD_BOOKS = (
+    ("Fixture Book A", "fixture book a"),
+    ("fixture book A", "fixture book a"),
+    ("Fixture Book B", "fixture book b"),
+    ("Fixture Book C", "fixture book c"),
+)
+_RECORD_START = datetime(2025, 12, 30, tzinfo=UTC)
+
+
+def _cents_text(rng: random.Random, spread: float = 200.0) -> str:
+    return f"{(rng.random() - 0.5) * spread:.2f}"
+
+
+def _record_day(rng: random.Random, low: int, high: int) -> str:
+    """A date of 2026 from day-of-year ``low`` to ``high`` (1-based), as ISO text."""
+    return (datetime(2026, 1, 1) + timedelta(days=whole(rng, low, high) - 1)).date().isoformat()
+
+
+def record_wagers(rng: random.Random) -> list[list[Any]]:
+    lines = []
+    for _ in range(whole(rng, 0, 30)):
+        name, key = pick(rng, _RECORD_BOOKS)
+        when = _RECORD_START + timedelta(seconds=int(rng.random() * 369 * 86_400))
+        lines.append(
+            [
+                key,
+                name,
+                None if chance(rng, 0.05) else _cents_text(rng),
+                iso(when),
+                "placed" if chance(rng, 0.1) else "settled",
+            ]
+        )
+    return lines
+
+
+def record_statements(rng: random.Random) -> list[list[Any]]:
+    """Up to two statements that never cover one sportsbook on one date twice."""
+    found: list[list[Any]] = []
+    cut = whole(rng, 30, 330)
+    for index in range(whole(rng, 0, 2)):
+        low, high = (whole(rng, 1, cut), cut) if index == 0 else (cut + 1, whole(rng, cut + 1, 365))
+        books = [list(pick(rng, _RECORD_BOOKS[:3]))]
+        if chance(rng, 0.3):
+            books.append(list(_RECORD_BOOKS[3]))
+        rows = []
+        for _ in range(whole(rng, 0, 12)):
+            book = whole(rng, 0, len(books) - 1)
+            day = _record_day(rng, low, high)
+            if chance(rng, 0.5):
+                rows.append([book, day, _cents_text(rng), None, None])
+            else:
+                stake = f"{0.01 + rng.random() * 100:.2f}"
+                payout = pick(rng, ("0.00", stake, f"{float(stake) * 1.9:.2f}"))
+                rows.append([book, day, None, stake, payout])
+        found.append(
+            [f"st_{index}", _record_day(rng, low, low), _record_day(rng, high, high), books, rows]
+        )
+    return found
+
+
+def record_period(rng: random.Random) -> dict[str, Any]:
+    return {"tax_year": 2026, "time_zone": pick(rng, RECORD_ZONES)}
+
+
+def record_clock(rng: random.Random) -> dict[str, Any]:
+    return {
+        "now": iso(
+            datetime(2026, 1, 1, tzinfo=UTC) + timedelta(seconds=int(rng.random() * 375 * 86_400))
+        )
+    }
+
+
+def record_rules(rng: random.Random) -> list[dict[str, Any]]:
+    return [
+        {
+            "first_tax_year": pick(rng, (2025, 2026, 2027)),
+            "last_tax_year": pick(rng, (None, 2026)),
+            "loss_fraction": pick(rng, ("0.90", "0.80", "1.00")),
+            "checked_on": "2026-12-03",
+            "citation": "Sampled rule",
+        }
+    ]

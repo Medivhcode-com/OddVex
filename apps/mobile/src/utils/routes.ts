@@ -35,7 +35,7 @@ export function appRoute(href: string): Href | null {
   }
   if (section === 'tools') return '/tools';
   if (section === 'parlay') return '/parlay';
-  if (section === 'tracker') return parts[2] === 'inbox' ? '/inbox' : parts[2] === 'leak' ? '/leak-report' : '/tracker';
+  if (section === 'tracker') return parts[2] === 'inbox' ? '/inbox' : parts[2] === 'leak' ? '/leak-report' : parts[2] === 'records' ? '/records' : '/tracker';
   if (section === 'settings') return '/settings';
   if (section === 'assistant') return '/assistant';
   if (section === 'notifications') return '/notifications';

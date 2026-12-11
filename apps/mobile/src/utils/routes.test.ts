@@ -32,6 +32,7 @@ describe('appRoute', () => {
     expect(appRoute('/app/tracker')).toBe('/tracker');
     expect(appRoute('/app/tracker/inbox')).toBe('/inbox');
     expect(appRoute('/app/tracker/leak')).toBe('/leak-report');
+    expect(appRoute('/app/tracker/records')).toBe('/records');
     expect(appRoute('/app/tracker/analytics')).toBe('/tracker');
     expect(appRoute('/pricing')).toBeNull();
     expect(appRoute('/app/admin')).toBeNull();

@@ -1,0 +1,523 @@
+{
+ "description": "Figures of tracker_2026.json for tax year 2026 in America/New_York, summed by hand with fixed offsets (EST -5, EDT -4 from 2026-03-08 to 2026-11-01). Synthetic data.",
+ "tax_year": 2026,
+ "time_zone": "America/New_York",
+ "bets_in_file": 59,
+ "bets_counted": 58,
+ "totals": {
+  "wagers": 58,
+  "winnings": "1882.00",
+  "losses": "425.34",
+  "net": "1456.66",
+  "dated_by_placement": 1,
+  "wagers_without_amount": 0,
+  "working": "winnings 100.00 + 45.45 + 1100.00 + 20.00 + 6.17 + 9.09 + 15.00 + 20.00 + 18.00 + 10.00 + 12.00 + 36.36 + 15.00 + 4.54 + 30.00 + 54.54 + 21.00 + 17.27 + 24.00 + 24.54 + 45.00 + 39.99 + 77.77 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 18.18 + 62.50 + 9.10 + 45.00 = 1882.00; losses 20.00 + 12.34 + 10.00 + 18.00 + 33.00 + 25.00 + 55.00 + 45.00 + 21.00 + 13.00 + 28.00 + 25.00 + 10.00 + 40.00 + 15.00 + 5.00 + 30.00 + 12.00 + 8.00 = 425.34; net 1882.00 - 425.34 = 1456.66"
+ },
+ "by_sportsbook": {
+  "Fixture Book A": {
+   "wagers": 46,
+   "winnings": "1747.22",
+   "losses": "280.34",
+   "net": "1466.88",
+   "working": "winnings 100.00 + 45.45 + 1100.00 + 20.00 + 6.17 + 9.09 + 15.00 + 20.00 + 18.00 + 10.00 + 12.00 + 36.36 + 15.00 + 4.54 + 30.00 + 54.54 + 21.00 + 17.27 + 24.00 + 24.54 + 45.00 + 39.99 + 77.77 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 = 1747.22; losses 20.00 + 12.34 + 10.00 + 18.00 + 33.00 + 25.00 + 55.00 + 45.00 + 21.00 + 13.00 + 28.00 = 280.34; net 1747.22 - 280.34 = 1466.88",
+   "covered_days": 335,
+   "tracker_covered": {
+    "wagers": 43,
+    "winnings": "1723.13",
+    "losses": "270.34",
+    "net": "1452.79"
+   },
+   "tracker_covered_working": "winnings 100.00 + 45.45 + 1100.00 + 20.00 + 6.17 + 20.00 + 18.00 + 10.00 + 12.00 + 36.36 + 15.00 + 4.54 + 30.00 + 54.54 + 21.00 + 17.27 + 24.00 + 24.54 + 45.00 + 39.99 + 77.77 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 + 0.10 + 0.20 = 1723.13; losses 20.00 + 12.34 + 18.00 + 33.00 + 25.00 + 55.00 + 45.00 + 21.00 + 13.00 + 28.00 = 270.34; net 1723.13 - 270.34 = 1452.79"
+  },
+  "Fixture Book B": {
+   "wagers": 12,
+   "winnings": "134.78",
+   "losses": "145.00",
+   "net": "-10.22",
+   "working": "winnings 18.18 + 62.50 + 9.10 + 45.00 = 134.78; losses 25.00 + 10.00 + 40.00 + 15.00 + 5.00 + 30.00 + 12.00 + 8.00 = 145.00; net 134.78 - 145.00 = -10.22",
+   "covered_days": 0,
+   "tracker_covered": {
+    "wagers": 0,
+    "winnings": "0.00",
+    "losses": "0.00",
+    "net": "0.00"
+   },
+   "tracker_covered_working": "none"
+  }
+ },
+ "days": [
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-01-01",
+   "wagers": 1,
+   "winnings": "100.00",
+   "losses": "0.00",
+   "net": "100.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-01-03",
+   "wagers": 2,
+   "winnings": "45.45",
+   "losses": "20.00",
+   "net": "25.45",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-02-05",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "0.00",
+   "net": "0.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-02-14",
+   "wagers": 1,
+   "winnings": "1100.00",
+   "losses": "0.00",
+   "net": "1100.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-02-25",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "0.00",
+   "net": "0.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-03-03",
+   "wagers": 1,
+   "winnings": "20.00",
+   "losses": "0.00",
+   "net": "20.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-03-14",
+   "wagers": 1,
+   "winnings": "6.17",
+   "losses": "0.00",
+   "net": "6.17",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-03-25",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "12.34",
+   "net": "-12.34",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-04-03",
+   "wagers": 1,
+   "winnings": "9.09",
+   "losses": "0.00",
+   "net": "9.09",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-04-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "10.00",
+   "net": "-10.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-04-25",
+   "wagers": 1,
+   "winnings": "15.00",
+   "losses": "0.00",
+   "net": "15.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-05-05",
+   "wagers": 1,
+   "winnings": "20.00",
+   "losses": "0.00",
+   "net": "20.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-05-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "18.00",
+   "net": "-18.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-05-25",
+   "wagers": 1,
+   "winnings": "18.00",
+   "losses": "0.00",
+   "net": "18.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-06-05",
+   "wagers": 1,
+   "winnings": "10.00",
+   "losses": "0.00",
+   "net": "10.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-06-12",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "33.00",
+   "net": "-33.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-06-25",
+   "wagers": 1,
+   "winnings": "12.00",
+   "losses": "0.00",
+   "net": "12.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-07-04",
+   "wagers": 10,
+   "winnings": "1.50",
+   "losses": "0.00",
+   "net": "1.50",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-07-05",
+   "wagers": 1,
+   "winnings": "36.36",
+   "losses": "0.00",
+   "net": "36.36",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-07-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "25.00",
+   "net": "-25.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-07-25",
+   "wagers": 1,
+   "winnings": "15.00",
+   "losses": "0.00",
+   "net": "15.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-08-05",
+   "wagers": 1,
+   "winnings": "4.54",
+   "losses": "0.00",
+   "net": "4.54",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-08-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "55.00",
+   "net": "-55.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-08-25",
+   "wagers": 1,
+   "winnings": "30.00",
+   "losses": "0.00",
+   "net": "30.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-09-05",
+   "wagers": 1,
+   "winnings": "54.54",
+   "losses": "0.00",
+   "net": "54.54",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-09-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "45.00",
+   "net": "-45.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-09-25",
+   "wagers": 1,
+   "winnings": "21.00",
+   "losses": "0.00",
+   "net": "21.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-10-05",
+   "wagers": 1,
+   "winnings": "17.27",
+   "losses": "0.00",
+   "net": "17.27",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-10-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "21.00",
+   "net": "-21.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-10-25",
+   "wagers": 1,
+   "winnings": "24.00",
+   "losses": "0.00",
+   "net": "24.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-11-05",
+   "wagers": 1,
+   "winnings": "24.54",
+   "losses": "0.00",
+   "net": "24.54",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-11-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "13.00",
+   "net": "-13.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-11-25",
+   "wagers": 1,
+   "winnings": "45.00",
+   "losses": "0.00",
+   "net": "45.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-12-05",
+   "wagers": 1,
+   "winnings": "39.99",
+   "losses": "0.00",
+   "net": "39.99",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-12-14",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "28.00",
+   "net": "-28.00",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book A",
+   "date": "2026-12-31",
+   "wagers": 1,
+   "winnings": "77.77",
+   "losses": "0.00",
+   "net": "77.77",
+   "covered": true
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-01-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "25.00",
+   "net": "-25.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-02-20",
+   "wagers": 1,
+   "winnings": "18.18",
+   "losses": "0.00",
+   "net": "18.18",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-03-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "10.00",
+   "net": "-10.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-04-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "40.00",
+   "net": "-40.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-05-20",
+   "wagers": 1,
+   "winnings": "62.50",
+   "losses": "0.00",
+   "net": "62.50",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-06-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "15.00",
+   "net": "-15.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-07-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "5.00",
+   "net": "-5.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-08-20",
+   "wagers": 1,
+   "winnings": "9.10",
+   "losses": "0.00",
+   "net": "9.10",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-09-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "30.00",
+   "net": "-30.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-10-20",
+   "wagers": 1,
+   "winnings": "45.00",
+   "losses": "0.00",
+   "net": "45.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-11-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "12.00",
+   "net": "-12.00",
+   "covered": false
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "date": "2026-12-20",
+   "wagers": 1,
+   "winnings": "0.00",
+   "losses": "8.00",
+   "net": "-8.00",
+   "covered": false
+  }
+ ],
+ "missing_periods": [
+  {
+   "sportsbook": "Fixture Book A",
+   "start": "2026-04-01",
+   "end": "2026-04-30",
+   "days": 30,
+   "wagers": 3,
+   "working": "1 to 30 April: no statement covers Book A; its April bets are on 3, 14 and 25 April"
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "start": "2026-01-01",
+   "end": "2026-12-31",
+   "days": 365,
+   "wagers": 12,
+   "working": "no statement for Book B; one bet a month"
+  }
+ ],
+ "missing_periods_at_2026_06_15": [
+  {
+   "sportsbook": "Fixture Book A",
+   "start": "2026-04-01",
+   "end": "2026-06-15",
+   "days": 76,
+   "wagers": 8,
+   "working": "with only statement_a_2026_q1.csv: April 30 + May 31 + 15 days of June = 76; bets 3, 14, 25 April, 5, 14, 25 May, 5 and 12 June"
+  },
+  {
+   "sportsbook": "Fixture Book B",
+   "start": "2026-01-01",
+   "end": "2026-06-15",
+   "days": 166,
+   "wagers": 5,
+   "working": "31 + 28 + 31 + 30 + 31 + 15 = 166; the 20th of January to May"
+  }
+ ],
+ "boundaries": {
+  "2026-01-01": "A bet settled 2026-01-01T05:30Z (00:30 New York) is on 2026-01-01",
+  "2026-12-31": "A bet settled 2027-01-01T04:30Z (23:30 New York) is on 2026-12-31",
+  "2025": "A bet settled 2026-01-01T03:00Z (22:00 New York on 31 December 2025) is not counted"
+ }
+}

@@ -1940,6 +1940,117 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your imported statements, the tax years you can view and the limits */
+        get: operations["get_records_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/records/statement-headers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read the header row of a CSV file, to map its columns */
+        post: operations["read_statement_headers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/records/statements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import a sportsbook statement or another tracker's CSV
+         * @description One column-mapped CSV format: a header row; dates `iso` (YYYY-MM-DD) or `us` (M/D/YYYY); a profit column, or stake and payout columns. All or nothing: one row that cannot be read refuses the file (422 `statement_invalid`). A sportsbook can be covered by one statement at a time on any date (409 `statement_overlaps`). At most 60,000 characters of CSV and a 64 KiB request: split a longer file by month. Your bets are never changed by an import.
+         */
+        post: operations["import_statement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/records/statements/{statement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete an imported statement and its lines */
+        delete: operations["delete_statement"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/records/tax-years/{tax_year}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Winnings and losses of a tax year by sportsbook and day, with reconciliation
+         * @description Computed from your settled bets and imported statements by `records.tax_year` (and `records.loss_estimate` while the `tax_estimate` flag is on). Exact to the cent. 422 `too_many_sportsbooks` above 60 sportsbooks in one year. At most 6 a minute per user (429 `rate_limited`).
+         */
+        get: operations["get_tax_year_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/records/tax-years/{tax_year}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download the preparer packet: PDF, days CSV or wagers CSV
+         * @description Counts toward the `export` allowance (10 an hour per user, shared with the account export) once the build slot is taken and the year is accepted: a 429 `records_busy` or a 422 `tax_year_out_of_range` uses none of it.
+         */
+        get: operations["export_tax_year"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sportsbooks": {
         parameters: {
             query?: never;
@@ -2289,6 +2400,11 @@ export interface components {
             notifications?: components["schemas"]["NotificationOut"][];
             /** @description Your profile settings as stored: state, sportsbooks held, odds format, unit size, display mode, and the Quiet Mode and Plan Mode state. Null when you have set none. Added later; optional for older clients. */
             profile_settings?: components["schemas"]["ProfileSettingsExportOut"] | null;
+            /**
+             * Records Statements
+             * @description Statements and tracker files you imported into the records pack, each with its lines as stored, oldest first. Empty if you imported none. Added later; older clients ignore it.
+             */
+            records_statements?: components["schemas"]["ExportedStatementOut"][];
             /** @description Your weekly staking reminder and this week's total. */
             stake_reminder?: components["schemas"]["StakeReminderOut"] | null;
             /** Sync Connections */
@@ -4531,7 +4647,7 @@ export interface components {
             ends_at?: string | null;
             /**
              * Key
-             * @description premium, pro or pass.
+             * @description premium, pro, pass, or a one-time unlock such as records_unlock.
              */
             key: string;
             /**
@@ -4736,6 +4852,52 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ExportedStatementOut */
+        ExportedStatementOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Rows */
+            rows: components["schemas"]["ExportedStatementRowOut"][];
+            /** Sportsbook */
+            sportsbook: string | null;
+            /** Sportsbooks */
+            sportsbooks: string[];
+        };
+        /** ExportedStatementRowOut */
+        ExportedStatementRowOut: {
+            /** Payout */
+            payout: string | null;
+            /** Profit */
+            profit: string | null;
+            /**
+             * Settled On
+             * Format: date
+             */
+            settled_on: string;
+            /** Sportsbook */
+            sportsbook: string;
+            /** Stake */
+            stake: string | null;
+        };
         /** FairOut */
         FairOut: {
             /**
@@ -4866,7 +5028,7 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "premium" | "pro" | "pass" | "b2b";
+            key: "premium" | "pro" | "pass" | "b2b" | "records_unlock";
             /**
              * League
              * @description The league of a pass, as `GET /v1/leagues` names it. Only for `pass`.
@@ -6116,6 +6278,28 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** MissingPeriodOut */
+        MissingPeriodOut: {
+            /** Days */
+            days: number;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Sportsbook */
+            sportsbook: string;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Wagers
+             * @description Tracker bets in the period: they have no statement to compare with.
+             */
+            wagers: number;
+        };
         /** MyProfileOut */
         MyProfileOut: {
             /** Bio */
@@ -7282,6 +7466,158 @@ export interface components {
              */
             triggered_at: string;
         };
+        /** RecordDayOut */
+        RecordDayOut: {
+            /**
+             * Covered
+             * @description A statement for this sportsbook covers the day.
+             */
+            covered: boolean;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Losses
+             * Format: decimal
+             */
+            losses: string;
+            /**
+             * Net
+             * Format: decimal
+             */
+            net: string;
+            /** Sportsbook */
+            sportsbook: string;
+            /** Statement Losses */
+            statement_losses: string | null;
+            /** Statement Net */
+            statement_net: string | null;
+            /** Statement Wagers */
+            statement_wagers: number | null;
+            /** Statement Winnings */
+            statement_winnings: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "match" | "net_matches" | "differs" | "not_covered";
+            /** Wagers */
+            wagers: number;
+            /**
+             * Winnings
+             * Format: decimal
+             */
+            winnings: string;
+        };
+        /** RecordsExportOut */
+        RecordsExportOut: {
+            /**
+             * Content Base64
+             * @description The file, base64-encoded.
+             */
+            content_base64: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "application/pdf" | "text/csv";
+        };
+        /** RecordsLimitsOut */
+        RecordsLimitsOut: {
+            /**
+             * Body Bytes
+             * @description The largest request body the API accepts.
+             */
+            body_bytes: number;
+            /** Csv Characters */
+            csv_characters: number;
+            /** Rows */
+            rows: number;
+            /** Rows Per Statement */
+            rows_per_statement: number;
+            /** Sportsbooks Per Account */
+            sportsbooks_per_account: number;
+            /** Sportsbooks Per Statement */
+            sportsbooks_per_statement: number;
+            /** Statements */
+            statements: number;
+        };
+        /** RecordsOverviewOut */
+        RecordsOverviewOut: {
+            /**
+             * Current Tax Year
+             * @description The current year in `time_zone`.
+             */
+            current_tax_year: number;
+            limits: components["schemas"]["RecordsLimitsOut"];
+            /** Statements */
+            statements: components["schemas"]["StatementOut"][];
+            /**
+             * Tax Years
+             * @description Years that can be viewed, newest first: from the year of your earliest settled bet or statement (2000 at the earliest) to the current year.
+             */
+            tax_years: number[];
+            /**
+             * Time Zone
+             * @enum {string}
+             */
+            time_zone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC";
+            /** Time Zones */
+            time_zones: ("America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC")[];
+            /**
+             * Tracker Sportsbooks
+             * @description The sportsbook names in your tracker, for the import form's choices.
+             */
+            tracker_sportsbooks: string[];
+            used: components["schemas"]["RecordsUsageOut"];
+        };
+        /** RecordsTotalsOut */
+        RecordsTotalsOut: {
+            /**
+             * Dated By Placement
+             * @description Counted bets with no settlement time, dated by placement instead.
+             */
+            dated_by_placement: number;
+            /**
+             * Losses
+             * Format: decimal
+             * @description Sum of the losses (profits below zero), as a positive amount.
+             */
+            losses: string;
+            /**
+             * Net
+             * Format: decimal
+             * @description winnings - losses.
+             */
+            net: string;
+            /**
+             * Wagers
+             * @description Settled bets counted in the tax year, with an amount.
+             */
+            wagers: number;
+            /**
+             * Wagers Without Amount
+             * @description Settled bets of the year with no profit recorded: left out of every figure.
+             */
+            wagers_without_amount: number;
+            /**
+             * Winnings
+             * Format: decimal
+             * @description Sum of the profits above zero.
+             */
+            winnings: string;
+        };
+        /** RecordsUsageOut */
+        RecordsUsageOut: {
+            /** Rows */
+            rows: number;
+            /** Statements */
+            statements: number;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -7351,6 +7687,28 @@ export interface components {
              * @enum {string}
              */
             target_type: "pick" | "comment" | "profile";
+        };
+        /** ReportStatementOut */
+        ReportStatementOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sportsbook_statement" | "tracker_csv";
+            /** Label */
+            label: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Statement Id */
+            statement_id: string;
         };
         /** ResearchOut */
         ResearchOut: {
@@ -7581,6 +7939,91 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SportsbookRecordOut */
+        SportsbookRecordOut: {
+            /**
+             * Covered Days
+             * @description Days of the year a statement for this sportsbook covers.
+             */
+            covered_days: number;
+            /**
+             * Difference Losses
+             * Format: decimal
+             */
+            difference_losses: string;
+            /**
+             * Difference Net
+             * Format: decimal
+             */
+            difference_net: string;
+            /**
+             * Difference Winnings
+             * Format: decimal
+             * @description statement_winnings - tracker_covered_winnings.
+             */
+            difference_winnings: string;
+            /**
+             * Losses
+             * Format: decimal
+             */
+            losses: string;
+            /**
+             * Net
+             * Format: decimal
+             */
+            net: string;
+            /** Sportsbook */
+            sportsbook: string;
+            /**
+             * Statement Losses
+             * Format: decimal
+             */
+            statement_losses: string;
+            /**
+             * Statement Net
+             * Format: decimal
+             */
+            statement_net: string;
+            /**
+             * Statement Wagers
+             * @description Statement lines on covered days.
+             */
+            statement_wagers: number;
+            /**
+             * Statement Winnings
+             * Format: decimal
+             */
+            statement_winnings: string;
+            /**
+             * Status
+             * @description no_statement: no covered day. match: every covered day matches. net_matches: no covered day differs and some match only in net. total_matches: some days differ but the covered totals match (a book that dates bets in another time zone). differs: otherwise.
+             * @enum {string}
+             */
+            status: "match" | "net_matches" | "total_matches" | "differs" | "no_statement";
+            /**
+             * Tracker Covered Losses
+             * Format: decimal
+             */
+            tracker_covered_losses: string;
+            /**
+             * Tracker Covered Net
+             * Format: decimal
+             */
+            tracker_covered_net: string;
+            /**
+             * Tracker Covered Winnings
+             * Format: decimal
+             * @description The tracker's winnings on covered days.
+             */
+            tracker_covered_winnings: string;
+            /** Wagers */
+            wagers: number;
+            /**
+             * Winnings
+             * Format: decimal
+             */
+            winnings: string;
+        };
         /** SportsbookRef */
         SportsbookRef: {
             /** Key */
@@ -7662,6 +8105,135 @@ export interface components {
             code: string;
             /** Name */
             name: string;
+        };
+        /** StatementColumnsIn */
+        StatementColumnsIn: {
+            /** Date */
+            date: string;
+            /** Payout */
+            payout?: string | null;
+            /** Profit */
+            profit?: string | null;
+            /** Sportsbook */
+            sportsbook?: string | null;
+            /** Stake */
+            stake?: string | null;
+        };
+        /** StatementHeadersIn */
+        StatementHeadersIn: {
+            /** Csv */
+            csv: string;
+            /**
+             * Delimiter
+             * @default ,
+             * @enum {string}
+             */
+            delimiter: "," | ";" | "\t";
+        };
+        /** StatementHeadersOut */
+        StatementHeadersOut: {
+            /**
+             * Data Rows
+             * @description Data rows after the header, blank lines left out.
+             */
+            data_rows: number;
+            /**
+             * Headers
+             * @description The header row, each name trimmed.
+             */
+            headers: string[];
+        };
+        /** StatementImportIn */
+        StatementImportIn: {
+            columns: components["schemas"]["StatementColumnsIn"];
+            /**
+             * Csv
+             * @description The file's text, header row first. At most 60,000 characters, and the whole request at most 64 KiB: split a longer file by period, one file per month.
+             */
+            csv: string;
+            /**
+             * Date Format
+             * @description `iso` is YYYY-MM-DD; `us` is M/D/YYYY.
+             * @enum {string}
+             */
+            date_format: "iso" | "us";
+            /**
+             * Delimiter
+             * @default ,
+             * @enum {string}
+             */
+            delimiter: "," | ";" | "\t";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sportsbook_statement" | "tracker_csv";
+            /** Label */
+            label: string;
+            /**
+             * Period End
+             * Format: date
+             * @description The last day the file covers, inclusive.
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             * @description The first day the file covers, inclusive.
+             */
+            period_start: string;
+            /**
+             * Sportsbook
+             * @description The one sportsbook of the file. Omit when `columns.sportsbook` is given.
+             */
+            sportsbook?: string | null;
+        };
+        /** StatementOut */
+        StatementOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sportsbook_statement" | "tracker_csv";
+            /** Label */
+            label: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Rows
+             * @description Wager lines stored.
+             */
+            rows: number;
+            /**
+             * Sportsbook
+             * @description The one sportsbook of the file, if it had one.
+             */
+            sportsbook: string | null;
+            /**
+             * Sportsbooks
+             * @description Every sportsbook the file covers.
+             */
+            sportsbooks: string[];
+            /**
+             * Unmatched Sportsbooks
+             * @description Sportsbooks of the file that match no sportsbook in your tracker (compared without case): check the spelling, or every bet there shows as missing.
+             */
+            unmatched_sportsbooks: string[];
         };
         /** StatusCoverageOut */
         StatusCoverageOut: {
@@ -7831,6 +8403,108 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "succeeded" | "failed";
+        };
+        /**
+         * TaxEstimateOut
+         * @description Only while the `tax_estimate` flag is on. An estimate, not tax advice.
+         */
+        TaxEstimateOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description When this estimate was computed.
+             */
+            as_of: string;
+            /**
+             * Checked On
+             * @description When the rule was last checked.
+             */
+            checked_on: string | null;
+            /** Citation */
+            citation: string | null;
+            /**
+             * Deductible Estimate
+             * @description The lesser of loss_cap and winnings.
+             */
+            deductible_estimate: string | null;
+            /** Explanation */
+            explanation: string;
+            /** Label */
+            label: string;
+            /** Limited By */
+            limited_by: ("winnings" | "losses") | null;
+            /**
+             * Loss Cap
+             * @description loss_fraction x losses, rounded half up to the cent.
+             */
+            loss_cap: string | null;
+            /** Loss Fraction */
+            loss_fraction: string | null;
+            /**
+             * Losses
+             * Format: decimal
+             */
+            losses: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "estimated" | "no_rule_for_year";
+            /**
+             * Wagers
+             * @description Bets the estimate counts.
+             */
+            wagers: number;
+            /**
+             * Wagers Without Amount
+             * @description Settled bets left out because no profit is recorded.
+             */
+            wagers_without_amount: number;
+            /**
+             * Winnings
+             * Format: decimal
+             */
+            winnings: string;
+        };
+        /** TaxYearReportOut */
+        TaxYearReportOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The clock the report was computed with.
+             */
+            as_of: string;
+            /** By Sportsbook */
+            by_sportsbook: components["schemas"]["SportsbookRecordOut"][];
+            /**
+             * Days
+             * @description One entry per sportsbook and day with a bet or a statement line.
+             */
+            days: components["schemas"]["RecordDayOut"][];
+            /** @description Present only while the `tax_estimate` flag is on. */
+            estimate?: components["schemas"]["TaxEstimateOut"] | null;
+            /** Missing Periods */
+            missing_periods: components["schemas"]["MissingPeriodOut"][];
+            /** Note */
+            note: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** Statements */
+            statements: components["schemas"]["ReportStatementOut"][];
+            /** Tax Year */
+            tax_year: number;
+            /**
+             * Through
+             * Format: date
+             * @description Missing periods run to this day: 31 December, or today in time_zone.
+             */
+            through: string;
+            /**
+             * Time Zone
+             * @enum {string}
+             */
+            time_zone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC";
+            totals: components["schemas"]["RecordsTotalsOut"];
         };
         /** TeamRef */
         TeamRef: {
@@ -13991,6 +14665,412 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_records_overview: {
+        parameters: {
+            query: {
+                /** @description The time zone whose days and years are counted. */
+                tz: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordsOverviewOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include the records pack */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_statement_headers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatementHeadersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementHeadersOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include the records pack */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatementImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include the records pack */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A limit is reached, or periods overlap */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_statement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include the records pack */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_tax_year_report: {
+        parameters: {
+            query: {
+                /** @description The time zone whose days and years are counted. */
+                tz: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC";
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path: {
+                tax_year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxYearReportOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include the records pack */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_tax_year: {
+        parameters: {
+            query: {
+                /** @description The time zone whose days and years are counted. */
+                tz: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC";
+                /** @description pdf, csv_days or csv_wagers. */
+                format: "pdf" | "csv_days" | "csv_wagers";
+            };
+            header?: never;
+            path: {
+                tax_year: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordsExportOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include the records pack */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

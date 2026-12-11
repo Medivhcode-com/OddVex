@@ -18,7 +18,8 @@ export type FlagKey =
   | 'snapshot_archive'
   | 'sync_inbox'
   | 'leak_report'
-  | 'today';
+  | 'today'
+  | 'records_pack';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

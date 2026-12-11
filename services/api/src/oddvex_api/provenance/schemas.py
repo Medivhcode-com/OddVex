@@ -3,9 +3,16 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field, PrivateAttr, model_serializer
+from pydantic import (
+    BaseModel,
+    Field,
+    PrivateAttr,
+    StringConstraints,
+    WithJsonSchema,
+    model_serializer,
+)
 
 Marker = Literal["method_not_recorded", "stored_value_differs"]
 
@@ -119,3 +126,24 @@ def subjects(*paths: str, reason: str | None = None) -> dict[str, Any]:
     if reason:
         spec["x-oddvex-subject-reason"] = reason
     return spec
+
+
+# ---------------------------------------------------------- decimal text (F05)
+MONEY_PATTERN = r"^-?[0-9]+\.[0-9]{2}$"
+RATIO_PATTERN = r"^[0-9]+\.[0-9]+$"
+
+#: An exact amount in dollars and cents, sent as text with exactly two places
+#: (``"1145.45"``, ``"-0.01"``, ``"0.00"``). Its JSON schema is a string with
+#: ``format: decimal``, which the P0.2 walker treats as a number: a field of this type that
+#: an in-scope operation returns must declare ``x-oddvex-number`` like any float.
+Money = Annotated[
+    str,
+    StringConstraints(pattern=MONEY_PATTERN),
+    WithJsonSchema({"type": "string", "format": "decimal", "pattern": MONEY_PATTERN}),
+]
+#: An exact decimal fraction as text (``"0.90"``), also ``format: decimal``.
+Ratio = Annotated[
+    str,
+    StringConstraints(pattern=RATIO_PATTERN),
+    WithJsonSchema({"type": "string", "format": "decimal", "pattern": RATIO_PATTERN}),
+]

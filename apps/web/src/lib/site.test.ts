@@ -27,6 +27,10 @@ describe("flagsForPath", () => {
     expect(flagsForPath("/app/tracker/leak")).toEqual(["leak_report", "snapshot_archive"]);
     expect(flagsForPath("/app/tracker/leak/")).toEqual(["leak_report", "snapshot_archive"]);
   });
+  it("puts the records pack behind its flag (F05)", () => {
+    expect(flagsForPath("/app/tracker/records")).toEqual(["records_pack"]);
+    expect(flagsForPath("/app/tracker")).toEqual([]);
+  });
   it("lists the community entry behind its flag", () => {
     expect(APP_NAV.find((item) => item.href === "/app/community")?.flag).toBe("community");
   });

@@ -377,6 +377,8 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "sync_inbox",
         "leak_report",
         "today",
+        "records_pack",
+        "tax_estimate",
     ]
     community = listed[0]
     assert community == {

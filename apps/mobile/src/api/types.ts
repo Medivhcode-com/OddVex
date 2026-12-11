@@ -153,3 +153,7 @@ export const MARKETS: readonly { value: Market; label: string }[] = [
   { value: 'spread', label: 'Spread' },
   { value: 'total', label: 'Total' },
 ];
+
+// Records pack (F05).
+export type RecordsOverview = Schemas['RecordsOverviewOut'];
+export type TaxYearReport = Schemas['TaxYearReportOut'];

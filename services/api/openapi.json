@@ -94,6 +94,14 @@
             ],
             "description": "Your profile settings as stored: state, sportsbooks held, odds format, unit size, display mode, and the Quiet Mode and Plan Mode state. Null when you have set none. Added later; optional for older clients."
           },
+          "records_statements": {
+            "description": "Statements and tracker files you imported into the records pack, each with its lines as stored, oldest first. Empty if you imported none. Added later; older clients ignore it.",
+            "items": {
+              "$ref": "#/components/schemas/ExportedStatementOut"
+            },
+            "title": "Records Statements",
+            "type": "array"
+          },
           "stake_reminder": {
             "anyOf": [
               {
@@ -6481,7 +6489,7 @@
             "title": "Ends At"
           },
           "key": {
-            "description": "premium, pro or pass.",
+            "description": "premium, pro, pass, or a one-time unlock such as records_unlock.",
             "title": "Key",
             "type": "string"
           },
@@ -7082,6 +7090,130 @@
         "x-oddvex-subject": [],
         "x-oddvex-subject-reason": "One bet."
       },
+      "ExportedStatementOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedStatementRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sportsbook"
+          },
+          "sportsbooks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sportsbooks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "sportsbook",
+          "sportsbooks",
+          "period_start",
+          "period_end",
+          "created_at",
+          "rows"
+        ],
+        "title": "ExportedStatementOut",
+        "type": "object"
+      },
+      "ExportedStatementRowOut": {
+        "properties": {
+          "payout": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "settled_on": {
+            "format": "date",
+            "title": "Settled On",
+            "type": "string"
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "stake": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stake"
+          }
+        },
+        "required": [
+          "sportsbook",
+          "settled_on",
+          "profit",
+          "stake",
+          "payout"
+        ],
+        "title": "ExportedStatementRowOut",
+        "type": "object"
+      },
       "FairOut": {
         "properties": {
           "books_used": {
@@ -7405,7 +7537,8 @@
               "premium",
               "pro",
               "pass",
-              "b2b"
+              "b2b",
+              "records_unlock"
             ],
             "title": "Key",
             "type": "string"
@@ -10997,6 +11130,59 @@
         "title": "MetaOut",
         "type": "object"
       },
+      "MissingPeriodOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "wagers": {
+            "description": "Tracker bets in the period: they have no statement to compare with.",
+            "title": "Wagers",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sportsbook",
+          "start",
+          "end",
+          "days",
+          "wagers"
+        ],
+        "title": "MissingPeriodOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook",
+          "start",
+          "end"
+        ]
+      },
       "MyProfileOut": {
         "properties": {
           "bio": {
@@ -14064,6 +14250,433 @@
         "title": "ReachedAlertOut",
         "type": "object"
       },
+      "RecordDayOut": {
+        "properties": {
+          "covered": {
+            "description": "A statement for this sportsbook covers the day.",
+            "title": "Covered",
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "losses": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "net": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Net",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "statement_losses": {
+            "anyOf": [
+              {
+                "format": "decimal",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Losses",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "statement_net": {
+            "anyOf": [
+              {
+                "format": "decimal",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Net",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "statement_wagers": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Wagers",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "statement_winnings": {
+            "anyOf": [
+              {
+                "format": "decimal",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Winnings",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "match",
+              "net_matches",
+              "differs",
+              "not_covered"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "wagers": {
+            "title": "Wagers",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "winnings": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sportsbook",
+          "date",
+          "wagers",
+          "winnings",
+          "losses",
+          "net",
+          "covered",
+          "statement_wagers",
+          "statement_winnings",
+          "statement_losses",
+          "statement_net",
+          "status"
+        ],
+        "title": "RecordDayOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook",
+          "date"
+        ]
+      },
+      "RecordsExportOut": {
+        "properties": {
+          "content_base64": {
+            "description": "The file, base64-encoded.",
+            "title": "Content Base64",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "media_type": {
+            "enum": [
+              "application/pdf",
+              "text/csv"
+            ],
+            "title": "Media Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "filename",
+          "media_type",
+          "content_base64"
+        ],
+        "title": "RecordsExportOut",
+        "type": "object"
+      },
+      "RecordsLimitsOut": {
+        "properties": {
+          "body_bytes": {
+            "description": "The largest request body the API accepts.",
+            "title": "Body Bytes",
+            "type": "integer"
+          },
+          "csv_characters": {
+            "title": "Csv Characters",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "rows_per_statement": {
+            "title": "Rows Per Statement",
+            "type": "integer"
+          },
+          "sportsbooks_per_account": {
+            "title": "Sportsbooks Per Account",
+            "type": "integer"
+          },
+          "sportsbooks_per_statement": {
+            "title": "Sportsbooks Per Statement",
+            "type": "integer"
+          },
+          "statements": {
+            "title": "Statements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statements",
+          "rows",
+          "rows_per_statement",
+          "csv_characters",
+          "body_bytes",
+          "sportsbooks_per_statement",
+          "sportsbooks_per_account"
+        ],
+        "title": "RecordsLimitsOut",
+        "type": "object"
+      },
+      "RecordsOverviewOut": {
+        "properties": {
+          "current_tax_year": {
+            "description": "The current year in `time_zone`.",
+            "title": "Current Tax Year",
+            "type": "integer"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/RecordsLimitsOut"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/StatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "tax_years": {
+            "description": "Years that can be viewed, newest first: from the year of your earliest settled bet or statement (2000 at the earliest) to the current year.",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Tax Years",
+            "type": "array"
+          },
+          "time_zone": {
+            "enum": [
+              "America/New_York",
+              "America/Chicago",
+              "America/Denver",
+              "America/Phoenix",
+              "America/Los_Angeles",
+              "America/Anchorage",
+              "Pacific/Honolulu",
+              "UTC"
+            ],
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "time_zones": {
+            "items": {
+              "enum": [
+                "America/New_York",
+                "America/Chicago",
+                "America/Denver",
+                "America/Phoenix",
+                "America/Los_Angeles",
+                "America/Anchorage",
+                "Pacific/Honolulu",
+                "UTC"
+              ],
+              "type": "string"
+            },
+            "title": "Time Zones",
+            "type": "array"
+          },
+          "tracker_sportsbooks": {
+            "description": "The sportsbook names in your tracker, for the import form's choices.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tracker Sportsbooks",
+            "type": "array"
+          },
+          "used": {
+            "$ref": "#/components/schemas/RecordsUsageOut"
+          }
+        },
+        "required": [
+          "time_zone",
+          "current_tax_year",
+          "tax_years",
+          "time_zones",
+          "tracker_sportsbooks",
+          "statements",
+          "limits",
+          "used"
+        ],
+        "title": "RecordsOverviewOut",
+        "type": "object"
+      },
+      "RecordsTotalsOut": {
+        "properties": {
+          "dated_by_placement": {
+            "description": "Counted bets with no settlement time, dated by placement instead.",
+            "title": "Dated By Placement",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "losses": {
+            "description": "Sum of the losses (profits below zero), as a positive amount.",
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "net": {
+            "description": "winnings - losses.",
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Net",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "wagers": {
+            "description": "Settled bets counted in the tax year, with an amount.",
+            "title": "Wagers",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "wagers_without_amount": {
+            "description": "Settled bets of the year with no profit recorded: left out of every figure.",
+            "title": "Wagers Without Amount",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "winnings": {
+            "description": "Sum of the profits above zero.",
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          }
+        },
+        "required": [
+          "wagers",
+          "winnings",
+          "losses",
+          "net",
+          "dated_by_placement",
+          "wagers_without_amount"
+        ],
+        "title": "RecordsTotalsOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "The tax year's totals."
+      },
+      "RecordsUsageOut": {
+        "properties": {
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "statements": {
+            "title": "Statements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "statements",
+          "rows"
+        ],
+        "title": "RecordsUsageOut",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "age_confirmed": {
@@ -14217,6 +14830,45 @@
           "created_at"
         ],
         "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportStatementOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "sportsbook_statement",
+              "tracker_csv"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "statement_id": {
+            "title": "Statement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_id",
+          "label",
+          "kind",
+          "period_start",
+          "period_end"
+        ],
+        "title": "ReportStatementOut",
         "type": "object"
       },
       "ResearchOut": {
@@ -14755,6 +15407,228 @@
         "title": "SportsbookOut",
         "type": "object"
       },
+      "SportsbookRecordOut": {
+        "properties": {
+          "covered_days": {
+            "description": "Days of the year a statement for this sportsbook covers.",
+            "title": "Covered Days",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "difference_losses": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Difference Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "difference_net": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Difference Net",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "difference_winnings": {
+            "description": "statement_winnings - tracker_covered_winnings.",
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Difference Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "losses": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "net": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Net",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "sportsbook": {
+            "title": "Sportsbook",
+            "type": "string"
+          },
+          "statement_losses": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Statement Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "statement_net": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Statement Net",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "statement_wagers": {
+            "description": "Statement lines on covered days.",
+            "title": "Statement Wagers",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "statement_winnings": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Statement Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "status": {
+            "description": "no_statement: no covered day. match: every covered day matches. net_matches: no covered day differs and some match only in net. total_matches: some days differ but the covered totals match (a book that dates bets in another time zone). differs: otherwise.",
+            "enum": [
+              "match",
+              "net_matches",
+              "total_matches",
+              "differs",
+              "no_statement"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tracker_covered_losses": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Tracker Covered Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "tracker_covered_net": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Tracker Covered Net",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "tracker_covered_winnings": {
+            "description": "The tracker's winnings on covered days.",
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Tracker Covered Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "wagers": {
+            "title": "Wagers",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "winnings": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sportsbook",
+          "wagers",
+          "winnings",
+          "losses",
+          "net",
+          "covered_days",
+          "tracker_covered_winnings",
+          "tracker_covered_losses",
+          "tracker_covered_net",
+          "statement_wagers",
+          "statement_winnings",
+          "statement_losses",
+          "statement_net",
+          "difference_winnings",
+          "difference_losses",
+          "difference_net",
+          "status"
+        ],
+        "title": "SportsbookRecordOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook"
+        ]
+      },
       "SportsbookRef": {
         "properties": {
           "key": {
@@ -14932,6 +15806,288 @@
           "name"
         ],
         "title": "StateOptionOut",
+        "type": "object"
+      },
+      "StatementColumnsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Date",
+            "type": "string"
+          },
+          "payout": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sportsbook"
+          },
+          "stake": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stake"
+          }
+        },
+        "required": [
+          "date"
+        ],
+        "title": "StatementColumnsIn",
+        "type": "object"
+      },
+      "StatementHeadersIn": {
+        "additionalProperties": false,
+        "properties": {
+          "csv": {
+            "maxLength": 60000,
+            "title": "Csv",
+            "type": "string"
+          },
+          "delimiter": {
+            "default": ",",
+            "enum": [
+              ",",
+              ";",
+              "\t"
+            ],
+            "title": "Delimiter",
+            "type": "string"
+          }
+        },
+        "required": [
+          "csv"
+        ],
+        "title": "StatementHeadersIn",
+        "type": "object"
+      },
+      "StatementHeadersOut": {
+        "properties": {
+          "data_rows": {
+            "description": "Data rows after the header, blank lines left out.",
+            "title": "Data Rows",
+            "type": "integer"
+          },
+          "headers": {
+            "description": "The header row, each name trimmed.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "headers",
+          "data_rows"
+        ],
+        "title": "StatementHeadersOut",
+        "type": "object"
+      },
+      "StatementImportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "$ref": "#/components/schemas/StatementColumnsIn"
+          },
+          "csv": {
+            "description": "The file's text, header row first. At most 60,000 characters, and the whole request at most 64 KiB: split a longer file by period, one file per month.",
+            "maxLength": 60000,
+            "title": "Csv",
+            "type": "string"
+          },
+          "date_format": {
+            "description": "`iso` is YYYY-MM-DD; `us` is M/D/YYYY.",
+            "enum": [
+              "iso",
+              "us"
+            ],
+            "title": "Date Format",
+            "type": "string"
+          },
+          "delimiter": {
+            "default": ",",
+            "enum": [
+              ",",
+              ";",
+              "\t"
+            ],
+            "title": "Delimiter",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "sportsbook_statement",
+              "tracker_csv"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "period_end": {
+            "description": "The last day the file covers, inclusive.",
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "The first day the file covers, inclusive.",
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The one sportsbook of the file. Omit when `columns.sportsbook` is given.",
+            "title": "Sportsbook"
+          }
+        },
+        "required": [
+          "label",
+          "kind",
+          "period_start",
+          "period_end",
+          "date_format",
+          "columns",
+          "csv"
+        ],
+        "title": "StatementImportIn",
+        "type": "object"
+      },
+      "StatementOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "sportsbook_statement",
+              "tracker_csv"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "rows": {
+            "description": "Wager lines stored.",
+            "title": "Rows",
+            "type": "integer"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The one sportsbook of the file, if it had one.",
+            "title": "Sportsbook"
+          },
+          "sportsbooks": {
+            "description": "Every sportsbook the file covers.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Sportsbooks",
+            "type": "array"
+          },
+          "unmatched_sportsbooks": {
+            "description": "Sportsbooks of the file that match no sportsbook in your tracker (compared without case): check the spelling, or every bet there shows as missing.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmatched Sportsbooks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "sportsbook",
+          "sportsbooks",
+          "unmatched_sportsbooks",
+          "period_start",
+          "period_end",
+          "rows",
+          "created_at"
+        ],
+        "title": "StatementOut",
         "type": "object"
       },
       "StatusCoverageOut": {
@@ -15301,6 +16457,322 @@
         ],
         "title": "SyncRunOut",
         "type": "object"
+      },
+      "TaxEstimateOut": {
+        "description": "Only while the `tax_estimate` flag is on. An estimate, not tax advice.",
+        "properties": {
+          "as_of": {
+            "description": "When this estimate was computed.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "checked_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the rule was last checked.",
+            "title": "Checked On"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "deductible_estimate": {
+            "anyOf": [
+              {
+                "format": "decimal",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lesser of loss_cap and winnings.",
+            "title": "Deductible Estimate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limited_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "winnings",
+                  "losses"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limited By"
+          },
+          "loss_cap": {
+            "anyOf": [
+              {
+                "format": "decimal",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "loss_fraction x losses, rounded half up to the cent.",
+            "title": "Loss Cap",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          },
+          "loss_fraction": {
+            "anyOf": [
+              {
+                "format": "decimal",
+                "pattern": "^[0-9]+\\.[0-9]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loss Fraction",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          },
+          "losses": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Losses",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "estimated",
+              "no_rule_for_year"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "wagers": {
+            "description": "Bets the estimate counts.",
+            "title": "Wagers",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          },
+          "wagers_without_amount": {
+            "description": "Settled bets left out because no profit is recorded.",
+            "title": "Wagers Without Amount",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          },
+          "winnings": {
+            "format": "decimal",
+            "pattern": "^-?[0-9]+\\.[0-9]{2}$",
+            "title": "Winnings",
+            "type": "string",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.loss_estimate"
+              ]
+            }
+          }
+        },
+        "required": [
+          "status",
+          "label",
+          "explanation",
+          "as_of",
+          "wagers",
+          "wagers_without_amount",
+          "winnings",
+          "losses",
+          "loss_fraction",
+          "loss_cap",
+          "deductible_estimate",
+          "limited_by",
+          "checked_on",
+          "citation"
+        ],
+        "title": "TaxEstimateOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "status"
+        ]
+      },
+      "TaxYearReportOut": {
+        "properties": {
+          "as_of": {
+            "description": "The clock the report was computed with.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "by_sportsbook": {
+            "items": {
+              "$ref": "#/components/schemas/SportsbookRecordOut"
+            },
+            "title": "By Sportsbook",
+            "type": "array"
+          },
+          "days": {
+            "description": "One entry per sportsbook and day with a bet or a statement line.",
+            "items": {
+              "$ref": "#/components/schemas/RecordDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TaxEstimateOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only while the `tax_estimate` flag is on."
+          },
+          "missing_periods": {
+            "items": {
+              "$ref": "#/components/schemas/MissingPeriodOut"
+            },
+            "title": "Missing Periods",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/ReportStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "tax_year": {
+            "title": "Tax Year",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "records.tax_year"
+              ]
+            }
+          },
+          "through": {
+            "description": "Missing periods run to this day: 31 December, or today in time_zone.",
+            "format": "date",
+            "title": "Through",
+            "type": "string"
+          },
+          "time_zone": {
+            "enum": [
+              "America/New_York",
+              "America/Chicago",
+              "America/Denver",
+              "America/Phoenix",
+              "America/Los_Angeles",
+              "America/Anchorage",
+              "Pacific/Honolulu",
+              "UTC"
+            ],
+            "title": "Time Zone",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/RecordsTotalsOut"
+          }
+        },
+        "required": [
+          "tax_year",
+          "time_zone",
+          "as_of",
+          "through",
+          "totals",
+          "by_sportsbook",
+          "days",
+          "missing_periods",
+          "statements",
+          "note"
+        ],
+        "title": "TaxYearReportOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "time_zone"
+        ]
       },
       "TeamRef": {
         "properties": {
@@ -24972,6 +26444,594 @@
         ]
       }
     },
+    "/v1/records": {
+      "get": {
+        "operationId": "get_records_overview",
+        "parameters": [
+          {
+            "description": "The time zone whose days and years are counted.",
+            "in": "query",
+            "name": "tz",
+            "required": true,
+            "schema": {
+              "description": "The time zone whose days and years are counted.",
+              "enum": [
+                "America/New_York",
+                "America/Chicago",
+                "America/Denver",
+                "America/Phoenix",
+                "America/Los_Angeles",
+                "America/Anchorage",
+                "Pacific/Honolulu",
+                "UTC"
+              ],
+              "title": "Tz",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsOverviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include the records pack"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your imported statements, the tax years you can view and the limits",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/v1/records/statement-headers": {
+      "post": {
+        "operationId": "read_statement_headers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementHeadersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementHeadersOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include the records pack"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read the header row of a CSV file, to map its columns",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/v1/records/statements": {
+      "post": {
+        "description": "One column-mapped CSV format: a header row; dates `iso` (YYYY-MM-DD) or `us` (M/D/YYYY); a profit column, or stake and payout columns. All or nothing: one row that cannot be read refuses the file (422 `statement_invalid`). A sportsbook can be covered by one statement at a time on any date (409 `statement_overlaps`). At most 60,000 characters of CSV and a 64 KiB request: split a longer file by month. Your bets are never changed by an import.",
+        "operationId": "import_statement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include the records pack"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off, or not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A limit is reached, or periods overlap"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import a sportsbook statement or another tracker's CSV",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/v1/records/statements/{statement_id}": {
+      "delete": {
+        "operationId": "delete_statement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include the records pack"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete an imported statement and its lines",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/v1/records/tax-years/{tax_year}": {
+      "get": {
+        "description": "Computed from your settled bets and imported statements by `records.tax_year` (and `records.loss_estimate` while the `tax_estimate` flag is on). Exact to the cent. 422 `too_many_sportsbooks` above 60 sportsbooks in one year. At most 6 a minute per user (429 `rate_limited`).",
+        "operationId": "get_tax_year_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tax_year",
+            "required": true,
+            "schema": {
+              "title": "Tax Year",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The time zone whose days and years are counted.",
+            "in": "query",
+            "name": "tz",
+            "required": true,
+            "schema": {
+              "description": "The time zone whose days and years are counted.",
+              "enum": [
+                "America/New_York",
+                "America/Chicago",
+                "America/Denver",
+                "America/Phoenix",
+                "America/Los_Angeles",
+                "America/Anchorage",
+                "Pacific/Honolulu",
+                "UTC"
+              ],
+              "title": "Tz",
+              "type": "string"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxYearReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include the records pack"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Winnings and losses of a tax year by sportsbook and day, with reconciliation",
+        "tags": [
+          "records"
+        ]
+      }
+    },
+    "/v1/records/tax-years/{tax_year}/export": {
+      "get": {
+        "description": "Counts toward the `export` allowance (10 an hour per user, shared with the account export) once the build slot is taken and the year is accepted: a 429 `records_busy` or a 422 `tax_year_out_of_range` uses none of it.",
+        "operationId": "export_tax_year",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tax_year",
+            "required": true,
+            "schema": {
+              "title": "Tax Year",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The time zone whose days and years are counted.",
+            "in": "query",
+            "name": "tz",
+            "required": true,
+            "schema": {
+              "description": "The time zone whose days and years are counted.",
+              "enum": [
+                "America/New_York",
+                "America/Chicago",
+                "America/Denver",
+                "America/Phoenix",
+                "America/Los_Angeles",
+                "America/Anchorage",
+                "Pacific/Honolulu",
+                "UTC"
+              ],
+              "title": "Tz",
+              "type": "string"
+            }
+          },
+          {
+            "description": "pdf, csv_days or csv_wagers.",
+            "in": "query",
+            "name": "format",
+            "required": true,
+            "schema": {
+              "description": "pdf, csv_days or csv_wagers.",
+              "enum": [
+                "pdf",
+                "csv_days",
+                "csv_wagers"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordsExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include the records pack"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download the preparer packet: PDF, days CSV or wagers CSV",
+        "tags": [
+          "records"
+        ]
+      }
+    },
     "/v1/sportsbooks": {
       "get": {
         "operationId": "list_sportsbooks",
@@ -26436,6 +28496,10 @@
     {
       "description": "Development helpers. Every route here answers 404 in production.",
       "name": "dev"
+    },
+    {
+      "description": "Records pack behind the `records_pack` flag (off by default): tax-year winnings and losses of your settled bets by sportsbook and day, imported statements compared to the cent, missing periods and a preparer packet. Records, not tax advice; owner-scoped.",
+      "name": "records"
     }
   ]
 }

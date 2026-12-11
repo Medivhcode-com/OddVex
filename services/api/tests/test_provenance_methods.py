@@ -286,6 +286,10 @@ _BUILDERS = (
     "api/quant_routes.py",
     "sync/service.py",
     "checkbet/pricing.py",
+    "records/service.py",
+    "records/statements.py",
+    "records/export.py",
+    "records/pdf.py",
 )
 _NUMERIC_QUANT = {
     "no_vig",

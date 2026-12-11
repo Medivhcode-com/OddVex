@@ -92,6 +92,8 @@ TABLES = {
     "entitlement_uses",
     "sync_source_records",
     "sync_inbox_resolutions",
+    "records_statements",
+    "records_statement_rows",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -2301,6 +2303,12 @@ EXPECTED_OPERATIONS = {
     ("GET", "/v1/leak-report"): "get_leak_report",
     ("GET", "/v1/leak-report/breakdown"): "get_leak_report_breakdown",
     ("GET", "/v1/me/today"): "get_today",
+    ("GET", "/v1/records"): "get_records_overview",
+    ("POST", "/v1/records/statement-headers"): "read_statement_headers",
+    ("POST", "/v1/records/statements"): "import_statement",
+    ("DELETE", "/v1/records/statements/{statement_id}"): "delete_statement",
+    ("GET", "/v1/records/tax-years/{tax_year}"): "get_tax_year_report",
+    ("GET", "/v1/records/tax-years/{tax_year}/export"): "export_tax_year",
 }
 
 

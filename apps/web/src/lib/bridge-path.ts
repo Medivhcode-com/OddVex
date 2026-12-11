@@ -7,7 +7,7 @@
  * includes community moderation (`/v1/admin/community`); `/v1/community` is the member API.
  * `/v1/auth` is not on it either: signing in and out are server actions (`lib/auth-actions.ts`).
  */
-const ALLOWED = /^\/v1\/(quant|bets|sync|assistant|events|players|props|me|watchlist|alerts|notifications|value|flags|community|check-my-bet)(\/|$)/;
+const ALLOWED = /^\/v1\/(quant|bets|sync|assistant|events|players|props|me|watchlist|alerts|notifications|value|flags|community|check-my-bet|records)(\/|$)/;
 
 /**
  * What one path segment may consist of once Next.js has percent-decoded it: the characters

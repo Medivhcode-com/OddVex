@@ -16,8 +16,8 @@ import { api } from "@/lib/api";
 import { flagOn, getFlags } from "@/lib/flags";
 import { formatDay, formatMoney, formatPercent, formatSignedPercent, titleCase } from "@/lib/format";
 import { getLeagues, leagueLabel } from "@/lib/leagues";
-import { currentUser } from "@/lib/session";
 import { mayUse } from "@/lib/may-use";
+import { currentUser } from "@/lib/session";
 import { loadEvery, settledDescription, settledPaging, trackerHref } from "@/lib/tracker";
 import type { Bet, BetSummary, Book, Breakdown, League } from "@/lib/types";
 
@@ -152,12 +152,17 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   // Sync inbox (F02): the entry point shows only when its flag is on and the server says
   // this account may use it. While the flag is off nothing is read for it.
   const leakOn = flagOn(flags, "leak_report") && flagOn(flags, "snapshot_archive");
+  const recordsOn = flagOn(flags, "records_pack");
   const entitlements =
-    flagOn(flags, "sync_inbox") || leakOn ? await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null) : null;
+    flagOn(flags, "sync_inbox") || leakOn || recordsOn
+      ? await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null)
+      : null;
   const inbox = flagOn(flags, "sync_inbox") && mayUse(entitlements, "sync_inbox");
   // Leak Report (F03): the link shows only when both flags are on and the server says this
   // account may use it. While either flag is off nothing is read for it.
   const leak = leakOn && mayUse(entitlements, "leak_report");
+  // F05: the records pack's entry point, shown only with its flag on and the server's "yes".
+  const records = recordsOn && mayUse(entitlements, "records_pack");
   // Open bets have their own request, read to the end, so none is pushed out of the list by
   // newer settled bets. Settled bets are read one page at a time; the page is in the address.
   const [summary, open, leagues, books, syncProviders, syncConnections] = await Promise.all([
@@ -183,7 +188,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         title="Bet tracker"
         description="Results you enter yourself are self-reported. Past results don't predict future ones."
         actions={
-          inbox || leak ? (
+          inbox || leak || records ? (
             <div className="flex flex-wrap gap-2">
               {inbox ? (
                 <ButtonLink href="/app/tracker/inbox" variant="secondary">
@@ -198,6 +203,11 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
               {leak ? (
                 <ButtonLink href="/app/tracker/leak" variant="secondary">
                   Leak Report
+                </ButtonLink>
+              ) : null}
+              {records ? (
+                <ButtonLink href="/app/tracker/records" variant="secondary">
+                  Records and tax
                 </ButtonLink>
               ) : null}
             </div>

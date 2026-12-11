@@ -18,7 +18,8 @@ from pydantic import BaseModel
 
 #: The operations whose numbers carry provenance (``provenance=true``): the 21 of P0.2
 #: and those the feature items add (F01: ``check_bet_slip``; F03: ``get_leak_report``,
-#: ``get_leak_report_breakdown`` and P0.1's ``get_bet_placement_prices``).
+#: ``get_leak_report_breakdown`` and P0.1's ``get_bet_placement_prices``; F05:
+#: ``get_tax_year_report``).
 SCOPE_OPERATIONS: frozenset[str] = frozenset(
     {
         "list_events",
@@ -47,6 +48,8 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
         "get_bet_placement_prices",
         "get_leak_report",
         "get_leak_report_breakdown",
+        # F05 records pack: the tax-year report (its estimate is a nested carrier).
+        "get_tax_year_report",
     }
 )
 
@@ -168,6 +171,19 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
         "Its numbers are embedded BetOut and EventSummaryOut objects built by bet_out and "
         "Board.event_summary through the registered methods, as on their own routes, plus "
         "tallies; Tap to Explain adds the parameter.",
+    ),
+    "get_records_overview": (
+        "none",
+        "Records pack: tax years to choose from, counts of stored statement lines and the "
+        "import limits; tallies and settings, no calculation.",
+    ),
+    "read_statement_headers": (
+        "none",
+        "Records pack: the number of data rows in an uploaded file, a tally.",
+    ),
+    "import_statement": (
+        "none",
+        "Records pack: the number of statement lines stored, a tally.",
     ),
 }
 

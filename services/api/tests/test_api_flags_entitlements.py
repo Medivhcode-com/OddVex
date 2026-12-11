@@ -43,6 +43,8 @@ DEFAULTS = {
     "sync_inbox": False,
     "leak_report": False,
     "today": False,
+    "records_pack": False,
+    "tax_estimate": False,
 }
 
 
@@ -168,6 +170,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "leak_report.breakdown": {"enabled": True, "limit": None},
             "leak_report.history": {"enabled": True, "limit": 52},
             "today.live_refresh": {"enabled": True, "limit": None},
+            "records_pack": {"enabled": True, "limit": None},
         },
     }
 
@@ -182,19 +185,21 @@ GATED = {"check_my_bet.checks_per_day": "F01"}
 PREMIUM_ONLY = {
     "leak_report.breakdown": "F03, Tier: free headline, premium breakdown and history",
     "today.live_refresh": "F04, Tier: free, premium live refresh",
+    "records_pack": "F05, Tier: premium, plus a one-time unlock",
 }
 
 
 def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
-    """No packaging decision has been made beyond three backlog items' placeholders: every
+    """No packaging decision has been made beyond four backlog items' placeholders: every
     other feature gives each user tier the same thing, so even with the flag on every other
     feature stays enabled for a free user. The exceptions, listed here so any other tiered
     entry still fails: ``GATED``, F01 Check My Bet's free daily cap of checks (OQ-50), and
     ``tiered``, with their exact specs: the F03 Leak Report's premium breakdown and history
-    (OQ-60) and F04 Today's premium live refresh (OQ-68). ``PREMIUM_ONLY`` names the tiered
-    entries a free user does not get at all (the F03 breakdown and the F04 live refresh).
-    All are placeholders shipped under the Founder's build-session waiver (D-019, O-17
-    open)."""
+    (OQ-60), F04 Today's premium live refresh (OQ-68) and F05's records pack, Premium and
+    Pro or the one-time unlock ``records_unlock`` (OQ-71). ``PREMIUM_ONLY`` names the tiered
+    entries a free user does not get at all (the F03 breakdown, the F04 live refresh and
+    the F05 records pack). All are placeholders shipped under the Founder's build-session
+    waiver (D-019, O-17 open)."""
     tiered = {
         "leak_report.breakdown": catalog.Feature(
             free=catalog.NOT_INCLUDED,
@@ -210,6 +215,12 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
             free=catalog.NOT_INCLUDED,
             premium=catalog.Entitlement(True),
             pro=catalog.Entitlement(True),
+        ),
+        "records_pack": catalog.Feature(
+            free=catalog.NOT_INCLUDED,
+            premium=catalog.Entitlement(True),
+            pro=catalog.Entitlement(True),
+            unlocked_by="records_unlock",
         ),
     }
     for feature, spec in catalog.CATALOG.items():

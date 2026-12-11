@@ -109,7 +109,7 @@ jobs:
         env:
           # Throwaway credentials for the job's own service container.
           ODDVEX_TEST_DATABASE_URL: postgresql+psycopg://oddvex:oddvex@localhost:5432/oddvex_test
-        run: pytest -q tests/test_archive_*.py tests/test_migrations_seed_openapi.py tests/test_profile_*.py tests/test_suppression_*.py
+        run: pytest -q tests/test_archive_*.py tests/test_migrations_seed_openapi.py tests/test_profile_*.py tests/test_suppression_*.py tests/test_records_*.py
 
   web:
     name: Web (lint, types, unit, build)

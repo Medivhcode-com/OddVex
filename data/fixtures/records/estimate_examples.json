@@ -1,0 +1,32 @@
+{
+ "description": "Three worked examples of the 90% rule for tax year 2026 (26 U.S.C. 165(d) as amended for tax years from 2026). Synthetic figures.",
+ "examples": [
+  {
+   "name": "A",
+   "winnings": "10000.00",
+   "losses": "8000.00",
+   "loss_cap": "7200.00",
+   "deductible_estimate": "7200.00",
+   "limited_by": "losses",
+   "working": "0.90 x 8000.00 = 7200.00; 7200.00 is below the winnings 10000.00, so the losses limit it"
+  },
+  {
+   "name": "B",
+   "winnings": "5000.00",
+   "losses": "12000.00",
+   "loss_cap": "10800.00",
+   "deductible_estimate": "5000.00",
+   "limited_by": "winnings",
+   "working": "0.90 x 12000.00 = 10800.00; that is above the winnings 5000.00, so the winnings limit it"
+  },
+  {
+   "name": "C",
+   "winnings": "1234.56",
+   "losses": "1000.05",
+   "loss_cap": "900.05",
+   "deductible_estimate": "900.05",
+   "limited_by": "losses",
+   "working": "0.90 x 1000.05 = 900.045; rounded half up to the cent 900.05 (half even would give 900.04); below 1234.56"
+  }
+ ]
+}

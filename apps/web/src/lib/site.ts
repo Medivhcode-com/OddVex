@@ -113,6 +113,7 @@ export const FLAGGED_PATHS: readonly FlaggedPath[] = [
   { path: "/app/tracker/inbox", flag: "sync_inbox" },
   { path: "/app/tracker/leak", flag: "leak_report" },
   { path: "/app/tracker/leak", flag: "snapshot_archive" },
+  { path: "/app/tracker/records", flag: "records_pack" },
 ];
 
 /** The flags a path needs, without duplicates. Empty for a page that is always there. */
