@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { adminSignIn, signUp } from "./helpers";
+import { adminSignIn, bodyShown, signUp } from "./helpers";
 
 const API = "http://localhost:8210";
 const HELPLINE = "1-800-MY-RESET (1-800-697-3738)";
@@ -70,6 +70,8 @@ test.describe("research screens (signed out)", () => {
   test("the app shell shows the 21+ line and the helpline at every width", async ({ page }) => {
     for (const path of ["/app", "/app/odds", "/app/tracker", "/app/settings"]) {
       await page.goto(path);
+      // The position check below needs the page at its full height.
+      await bodyShown(page);
       const wide = (page.viewportSize()?.width ?? 0) >= 1024;
       const shown = page.getByTestId(wide ? "shell-help-sidebar" : "shell-help-footer");
       const hidden = page.getByTestId(wide ? "shell-help-footer" : "shell-help-sidebar");
@@ -95,6 +97,8 @@ test.describe("research screens (signed out)", () => {
       const odds = await (await request.get(`${API}/v1/events/${event.id}/odds?market=moneyline`)).json();
       if (!odds.books.some((b: { is_stale: boolean; status: string }) => b.is_stale || b.status !== "open")) continue;
       await page.goto(`/app/games/${event.id}`);
+      // rows.all() does not wait: before the body is shown it finds no rows, and the loop checks nothing.
+      await bodyShown(page);
       const rows = page.getByRole("table", { name: /prices by sportsbook/i }).locator("tbody tr");
       for (const row of await rows.all()) {
         const text = await row.innerText();
@@ -770,6 +774,7 @@ test.describe("layout", () => {
     const props = await (await request.get(`${API}/v1/props`)).json();
     for (const path of ["/app", "/app/games", `/app/games/${events[0].id}`, "/app/odds", "/app/props", `/app/props/${props[0].player.id}`, "/app/tracker", "/app/tracker/analytics", "/app/value", "/app/alerts", "/app/tools", "/app/parlay", "/app/assistant", "/app/settings"]) {
       await page.goto(path);
+      await bodyShown(page);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(overflow, path).toBeLessThanOrEqual(1);
     }

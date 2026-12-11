@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import type { APIRequestContext } from "@playwright/test";
-import { ADMIN_EMAIL, adminSignIn, API, logIn, openMoreOnPhone, PASSWORD, setFlag, sidewaysOverflow, signUp } from "./helpers";
+import { ADMIN_EMAIL, adminSignIn, API, bodyShown, logIn, openMoreOnPhone, PASSWORD, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /** A fresh account made through the API, with a token for direct API calls. */
 async function member(request: APIRequestContext, tag: string) {
@@ -131,6 +131,7 @@ test.describe("admin console", () => {
 
       // Unsuspend, then the same password works again.
       await page.goto(`/app/admin/users?q=${encodeURIComponent(email)}`);
+      await bodyShown(page);
       await expect(row.getByRole("button", { name: /^Suspend/ })).toHaveCount(0);
       await row.getByRole("button", { name: /^Unsuspend/ }).click();
       await row.getByRole("button", { name: "Confirm unsuspend" }).click();

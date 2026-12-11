@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, BrowserContext } from "@playwright/test";
 import { expect, test, watchCsp, type Page } from "./fixtures";
-import { adminSignIn, adminToken, API, logIn, openMoreOnPhone, setFlag, sidewaysOverflow, signUp } from "./helpers";
+import { adminSignIn, adminToken, API, bodyShown, logIn, openMoreOnPhone, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /**
  * The community section, end to end against the real API.
@@ -545,6 +545,7 @@ test.describe("community", () => {
     await expect(seen.getByRole("button", { name: /Delete/ })).toHaveCount(0);
 
     await b.reload();
+    await bodyShown(b);
     expect(await sidewaysOverflow(b), "pick page").toBeLessThanOrEqual(1);
     await expectNoBannedCopy(b, "pick page");
     await auditBothThemes(b, "pick page", async () => {

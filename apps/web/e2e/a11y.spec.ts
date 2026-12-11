@@ -1,14 +1,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { adminSignIn, logIn } from "./helpers";
+import { adminSignIn, bodyShown, logIn } from "./helpers";
 
 const API = "http://localhost:8210";
 
 /**
  * Automated accessibility checks (WCAG 2.2 A and AA rules that axe can evaluate).
  * This catches contrast, naming and structure regressions. It does not replace a manual screen reader pass.
+ * The page is audited once its body is on screen: axe skips the hidden, still streaming body.
  */
 async function audit(page: import("@playwright/test").Page) {
+  await bodyShown(page);
   // Let fades and color transitions finish first. Auditing mid-transition reads a half-faded color
   // and reports a contrast failure that no one would ever see.
   await page.evaluate(async () => {
