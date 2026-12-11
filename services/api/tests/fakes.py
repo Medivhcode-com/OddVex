@@ -17,7 +17,8 @@ class ControlledProvider(SyntheticProvider):
 
     Without overrides it behaves exactly like :class:`SyntheticProvider` at ``self.current``.
     ``set_odds`` replaces a market's quotes, ``finish`` makes an event final with a chosen
-    score and ``hide`` makes the provider forget an event.
+    score and ``hide`` makes the provider forget an event. ``drop`` leaves one book's quote
+    out of a market, overrides or seeded data alike (F09).
     """
 
     def __init__(self, now: datetime = FROZEN_NOW) -> None:
@@ -26,6 +27,7 @@ class ControlledProvider(SyntheticProvider):
         self._quotes: dict[tuple[str, str], list[Quote]] = {}
         self._finished: dict[str, Score] = {}
         self._hidden: set[str] = set()
+        self._dropped: set[tuple[str, str, str]] = set()
 
     # ------------------------------------------------------------- controls
     def advance(self, **delta: float) -> None:
@@ -39,6 +41,12 @@ class ControlledProvider(SyntheticProvider):
 
     def hide(self, event_id: str) -> None:
         self._hidden.add(event_id)
+
+    def drop(self, event_id: str, market: str, book: str) -> None:
+        self._dropped.add((event_id, market, book))
+
+    def undrop(self) -> None:
+        self._dropped.clear()
 
     # ------------------------------------------------------------ overrides
     def _apply(self, event: Event | None) -> Event | None:
@@ -66,6 +74,13 @@ class ControlledProvider(SyntheticProvider):
         return [e for e in events if e is not None and (status is None or e.status == status)]
 
     def get_odds(self, event_id: str, market: str) -> list[OddsSnapshot]:
+        return [
+            snap
+            for snap in self._odds(event_id, market)
+            if (event_id, market, snap.sportsbook_id) not in self._dropped
+        ]
+
+    def _odds(self, event_id: str, market: str) -> list[OddsSnapshot]:
         quotes = self._quotes.get((event_id, market))
         if quotes is None:
             return super().get_odds(event_id, market)

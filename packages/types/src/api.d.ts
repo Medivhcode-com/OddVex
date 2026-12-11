@@ -2330,7 +2330,7 @@ export interface paths {
         };
         /**
          * Market discrepancies: best price against the consensus of the other books
-         * @description Outcomes of upcoming events whose best open, non-stale price is longer than the no-vig consensus of the other open, non-stale sportsbooks at the same line. Events in progress and finished events are never listed: in play, prices move with the score, so quotes taken moments apart are not comparable. The sportsbook with the best price is excluded from its own consensus and at least 2 other sportsbooks are required, otherwise the outcome is skipped. Sorted by `edge`, largest first. A price above the consensus is not proof of an edge and this is not a prediction; read `caveat`. `league` and `market` must be supported keys; any other value is a 422. Behind the `value_screen` flag.
+         * @description Outcomes of upcoming events whose best open, non-stale price is longer than the no-vig consensus of the other open, non-stale sportsbooks at the same line. Events in progress and finished events are never listed: in play, prices move with the score, so quotes taken moments apart are not comparable. The sportsbook with the best price is excluded from its own consensus and at least 2 other sportsbooks are required, otherwise the outcome is skipped. Sorted by `edge`, largest first. A price above the consensus is not proof of an edge and this is not a prediction; read `caveat`. `league` and `market` must be supported keys; any other value is a 422. Behind the `value_screen` flag. With `stress=true`, while the `consensus_stress` flag is on, each row also carries its consensus stress test (`stress`).
          *
          *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no rows; the method and caveat as usual. The answer carries `X-OddVex-Suppressed`.
          */
@@ -4369,6 +4369,44 @@ export interface components {
              * @description Mean of each book's no-vig (proportional) probability. Not a prediction.
              */
             no_vig_probability: number;
+        };
+        /**
+         * ConsensusStressOut
+         * @description How much a value row's comparison leans on single books (F09).
+         */
+        ConsensusStressOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The clock the ages are measured at: when the comparison was computed, up to 10 s before the screen's `as_of` while it is cached.
+             */
+            as_of: string;
+            /**
+             * Books
+             * @description Every book in the comparison, the best book included, in provider order.
+             */
+            books: components["schemas"]["StressBookOut"][];
+            /**
+             * Coverage Min Books
+             * @description A consensus of fewer books than this is thin.
+             */
+            coverage_min_books: number;
+            /**
+             * Fragile
+             * @description `thin_coverage` or `one_book_erases`. A sturdy comparison is still not a prediction.
+             */
+            fragile: boolean;
+            /**
+             * One Book Erases
+             * @description At least one book has `erases`.
+             */
+            one_book_erases: boolean;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /**
+             * Thin Coverage
+             * @description Fewer than `coverage_min_books` books feed the consensus.
+             */
+            thin_coverage: boolean;
         };
         /** ConvertRequest */
         ConvertRequest: {
@@ -8654,6 +8692,55 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        /**
+         * StressBookOut
+         * @description One book of a value row's comparison, and the comparison recomputed without it.
+         */
+        StressBookOut: {
+            /**
+             * Age Seconds
+             * @description Whole seconds between `last_updated` and the stress test's `as_of`.
+             */
+            age_seconds: number;
+            /**
+             * Best Book Without Key
+             * @description Without this book, the book with the best price; one of `books`. Null when no comparison remains (fewer than 2 other books).
+             */
+            best_book_without_key: string | null;
+            /**
+             * Consensus Without
+             * @description Without this book, the consensus probability. Null when no comparison remains.
+             */
+            consensus_without: number | null;
+            /**
+             * Edge Without
+             * @description Without this book, the edge of the best price left. Null when no comparison remains. Not a forecast.
+             */
+            edge_without: number | null;
+            /**
+             * Erases
+             * @description Without this book, the best price would no longer beat the consensus (no edge above 0, or no comparison left). Measured against 0, not against the request's `min_edge`.
+             */
+            erases: boolean;
+            /**
+             * Last Updated
+             * Format: date-time
+             * @description When this book last updated the quote, as the provider gave it.
+             */
+            last_updated: string;
+            /**
+             * No Vig Probability
+             * @description This book's own multiplicative no-vig probability of the outcome.
+             */
+            no_vig_probability: number;
+            /**
+             * Role
+             * @description `best`: the book with the row's best price. `consensus`: one of the books whose mean makes the consensus.
+             * @enum {string}
+             */
+            role: "best" | "consensus";
+            sportsbook: components["schemas"]["SportsbookRef"];
+        };
         /** SubjectOut */
         SubjectOut: {
             /**
@@ -9076,6 +9163,8 @@ export interface components {
              * @description A quote older than this is stale and is not on this screen.
              */
             stale_after_seconds: number;
+            /** @description Only with `stress=true` while the `consensus_stress` flag is on: every book in this row's comparison, each quote's age, and the comparison recomputed with each book removed in turn. Absent otherwise. */
+            stress?: components["schemas"]["ConsensusStressOut"] | null;
         };
         /** ValueScreenOut */
         ValueScreenOut: {
@@ -16370,6 +16459,8 @@ export interface operations {
                 provenance?: boolean;
                 /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
                 dollar_view?: boolean;
+                /** @description `true` adds a `stress` member to each row: every book in its comparison, each quote's age, and the comparison recomputed with each book removed in turn. Behind the `consensus_stress` flag; while the flag is off, or when the caller is not entitled, the parameter is ignored. */
+                stress?: boolean;
             };
             header?: never;
             path?: never;

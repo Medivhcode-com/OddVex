@@ -16,6 +16,7 @@ float sums. Pure: no clock, no I/O.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -26,7 +27,7 @@ from typing import Any
 
 from .novig import no_vig
 from .odds import american_to_decimal, price_formats
-from .value import BookQuote, best_price_vs_consensus
+from .value import BookQuote, best_price_vs_consensus, consensus_stress, is_listed
 
 #: A quote whose timestamp is further in the future than this is stale (``providers.base``
 #: holds the same value; a test keeps them equal).
@@ -302,13 +303,14 @@ def value_candidates(
     quotes: Sequence[Quote], clock: Clock, market: str
 ) -> list[tuple[float | None, str, str]]:
     """``(line, outcome keys joined by "|", outcome key)`` of every outcome whose best price
-    beats the consensus of the other books (positive EV): the rows of the value screen."""
+    beats the consensus of the other books (positive EV, :func:`value.is_listed`): the
+    rows of the value screen."""
     found = []
     for (line, keys), group in _value_groups(quotes, clock, market).items():
         quotes_in = [BookQuote(book=r.book, prices=list(r.prices)) for r in group]
         for index, key in enumerate(keys):
             result = best_price_vs_consensus(quotes_in, index)
-            if result is not None and result.ev.ev_per_unit > 0:
+            if is_listed(result):
                 found.append((line, "|".join(keys), key))
     return found
 
@@ -342,4 +344,53 @@ def value_best_vs_consensus(
         "edge": round(result.ev.ev_per_unit, 6),
         "breakeven_probability": round(result.ev.breakeven_probability, 6),
         "stale_after_seconds": clock["stale_after_seconds"],
+    }
+
+
+def value_consensus_stress(
+    quotes: Sequence[Quote],
+    clock: Clock,
+    market: str,
+    line: float | None,
+    keys: str,
+    outcome: str,
+) -> dict[str, Any]:
+    """``value.consensus_stress`` (F09): every book of one value row's comparison, the best
+    book included, with its quote's age and its own no-vig probability, and the
+    comparison recomputed without it (:func:`value.consensus_stress`). Ages are whole
+    seconds at ``clock["now"]``; a quote up to the clock-skew allowance ahead counts as 0."""
+    group = _value_groups(quotes, clock, market).get((line, tuple(keys.split("|"))), [])
+    index = keys.split("|").index(outcome)
+    result = consensus_stress([BookQuote(book=r.book, prices=list(r.prices)) for r in group], index)
+    if result is None:
+        raise ValueError("no comparison for this outcome")
+    now = parse_time(clock["now"])
+    assert now is not None
+    stamps = [quotes[r.index][2] for r in group]
+    ages = []
+    for stamp in stamps:
+        updated = parse_time(stamp)
+        assert updated is not None  # a usable quote has a timestamp
+        ages.append(max(0, math.floor((now - updated).total_seconds())))
+    removals = result.removals
+    return {
+        "best_book_key": result.value.best_book,
+        "as_of": clock["now"],
+        "book_keys": [r.book for r in removals],
+        "roles": [r.role for r in removals],
+        "last_updated": stamps,
+        "age_seconds": ages,
+        "no_vig_probabilities": [round(r.no_vig_probability, 6) for r in removals],
+        "best_without_keys": [r.best_book_without for r in removals],
+        "consensus_without": [
+            None if r.consensus_without is None else round(r.consensus_without, 6) for r in removals
+        ],
+        "edge_without": [
+            None if r.edge_without is None else round(r.edge_without, 6) for r in removals
+        ],
+        "erases": [r.erases for r in removals],
+        "coverage_min_books": result.coverage_min_books,
+        "thin_coverage": result.thin_coverage,
+        "one_book_erases": result.one_book_erases,
+        "fragile": result.fragile,
     }

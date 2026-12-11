@@ -263,6 +263,52 @@ simply be the slow or the sharp one; limits and availability differ by sportsboo
 move. It compares prices and is not a prediction. On the synthetic data every book is the
 same model plus a margin and noise, so no row reflects a real edge.
 
+## Consensus stress test (F09)
+
+`quant.value.consensus_stress`, the method `value.consensus_stress@1`, used by
+`GET /v1/value?stress=true` behind the `consensus_stress` flag.
+
+For one value row (one outcome's comparable group: the best book and its `n - 1` consensus
+books), every book `b` of the group is removed in turn, the best book included, and the
+comparison is made again exactly as the value screen would make it without `b`:
+`without(b) = best_price_vs_consensus(group minus b)`. Removing a consensus book keeps the
+best price and averages the other consensus books; removing the best book compares the
+next-best price (the first book at the highest remaining price) with the consensus of the
+books left. With fewer than 2 other books left there is no comparison (null values).
+
+Two thresholds, both module constants in `quant/value.py`; changing either one needs
+version 2 of the method (its pinned vectors and digest refuse the change otherwise):
+
+```
+STRESS_THIN_BELOW_BOOKS = 4
+LISTED_EDGE_ABOVE = 0.0
+```
+
+- **Thin coverage**: fewer than `STRESS_THIN_BELOW_BOOKS` books feed the consensus.
+- **Erases**: without `b`, no comparison remains, or its unrounded edge is at or below
+  `LISTED_EDGE_ABOVE`. That constant is also the value screen's own listing rule: an outcome
+  is listed when its unrounded edge is above it. Both decisions go through one predicate,
+  `quant.value.is_listed`, so "erases" means exactly "the screen would not list it". It is
+  measured against 0, not against a user's minimum-edge filter.
+- **Fragile** = thin coverage, or at least one removal erases.
+
+Each book's age is whole seconds between its quote's own timestamp and the clock, floored; a
+timestamp up to 60 s ahead of the clock counts as 0 s old. Each book's no-vig probability is
+its own multiplicative no-vig probability of the outcome. Probabilities and edges are rounded
+to 6 places like the rest of the value screen.
+
+Worked example (the `DRIVER` fixture, home side): northline +150 (2.50) is the best price;
+the consensus of cardinal +145/-185, summit +140/-180, kestrel +142/-182 and blueharbor
++100/-120 is 0.411978 and the edge 0.029945. blueharbor's no-vig home probability is
+0.5 / (0.5 + 0.545455) = 0.478261. Without it the consensus is (0.386048 + 0.393258 +
+0.390344) / 3 = 0.389883 and the edge 0.389883 x 2.5 - 1 = -0.025291: that one removal
+erases the comparison, so the row is fragile. Without northline, cardinal's 2.45 against the
+mean of the other three (0.420621) still has an edge of 0.030522.
+
+The calculation runs in linear time (about `3n` no-vig calls per row); a property test checks
+that every field equals the direct definition bit for bit. A sturdy comparison is still not a
+prediction.
+
 ## Tracker analytics
 
 `quant.tracker` (pure helpers) and `bets.analytics` (grouping), used by
@@ -403,6 +449,7 @@ removed.
 | `value.best_vs_consensus@1` | quotes, clock | no | The best open, non-stale price of an outcome against the mean no-vig probability of at least two other books on the same line, and its expected value per unit staked if that mean were the true probability. |
 | `records.loss_estimate@1` | wagers, period, rules | no | The lesser of the rule's loss fraction times the tax year's losses, rounded half up to the cent, and its winnings, over the same bets as `records.tax_year`; nothing when no rule covers the year (F05, `tax_estimate` flag; an estimate, not tax advice). |
 | `records.tax_year@1` | wagers, statements, period, clock | no | Winnings, losses and net of the settled bets whose settlement date (placement when there is none) in the chosen time zone falls in the tax year, by sportsbook and day, in exact cents (`Decimal`, never a float; an input with more than two places is refused); each statement-covered day compared with the tracker; and the runs of days no statement covers up to today (F05). |
+| `value.consensus_stress@1` | quotes, clock | no | Every book in a value row's comparison, the best-priced book included: each quote's age and no-vig probability, and the best book, consensus and edge recomputed with that book removed; coverage is thin below 4 consensus books, and the comparison is fragile when thin or when one removal leaves no edge above 0. |
 
 **Records (F05) and time zones.** A wager's local date comes from `zoneinfo`, which reads the
 system's zone files first and the `tzdata` package second, so CI (Ubuntu's files) and the API

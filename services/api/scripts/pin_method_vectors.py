@@ -131,7 +131,8 @@ def write_statements() -> int:
 
 
 def harvest() -> dict[str, list[dict[str, Any]]]:
-    """Every distinct call of the fixture responses with ``provenance=true``, by method."""
+    """Every distinct call of the fixture responses with ``provenance=true``, by method: the
+    baseline cases and the backlog items' cases."""
     import json
 
     from tests.provenance_vectors import canonical as canon

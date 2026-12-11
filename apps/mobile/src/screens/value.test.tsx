@@ -2,7 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { FEATURE_UNAVAILABLE } from '@/api/client';
+import type { ValueRow } from '@/api/types';
 import { ValueEntry } from '@/components/value-entry';
+import { FlagsContext, type FlagsValue } from '@/providers/flags';
 import { consensusText, EDGE_LABEL, outcomeText, ValueScreen } from '@/screens/value';
 import { errorResponse, installFetch, serveRoutes } from '@/test/api';
 import { valueRow, valueScreen } from '@/test/fixtures';
@@ -105,6 +107,49 @@ describe('ValueScreen', () => {
     expect(await screen.findByText(/^1 outcome, largest first\./)).toBeOnTheScreen();
     expect(screen.queryByText('Over 44.5')).toBeNull();
     expect(sent().map((request) => request.path)).toContain('/v1/value?league=nfl&market=spread&min_edge=0.02');
+  });
+
+  it('asks for the stress test only while its flag is on, and shows it under the row', async () => {
+    const stress: NonNullable<ValueRow['stress']> = {
+      as_of: '2026-11-15T19:59:30Z',
+      books: [
+        {
+          sportsbook: { key: 'book_c', name: 'Cedar Book' },
+          role: 'best',
+          last_updated: '2026-11-15T19:59:18Z',
+          age_seconds: 12,
+          no_vig_probability: 0.47,
+          best_book_without_key: null,
+          consensus_without: null,
+          edge_without: null,
+          erases: true,
+        },
+      ],
+      coverage_min_books: 4,
+      thin_coverage: true,
+      one_book_erases: true,
+      fragile: true,
+    };
+    const flagsOn: FlagsValue = { status: 'ready', isOn: (flag) => flag === 'consensus_stress', reload: () => {} };
+    const { fetchMock, sent } = installFetch();
+    serveRoutes(fetchMock, { 'GET /v1/value?stress=true': { ...valueScreen, rows: [{ ...valueRow, stress }] }, 'GET /v1/leagues': leagues });
+    await render(
+      <FlagsContext value={flagsOn}>
+        <ValueScreen />
+      </FlagsContext>,
+    );
+    expect(await screen.findByRole('button', { name: /^Stress test: Fragile/ })).toBeOnTheScreen();
+    expect(sent().map((request) => request.path)).toContain('/v1/value?stress=true');
+    expectNoBannedWords();
+  });
+
+  it('leaves the request and the rows as they were while the flag is off', async () => {
+    const { fetchMock, sent } = installFetch();
+    serveRoutes(fetchMock, { 'GET /v1/value': valueScreen, 'GET /v1/leagues': leagues });
+    await render(<ValueScreen />);
+    expect(await screen.findByText('Harbor City Gulls −3.5')).toBeOnTheScreen();
+    expect(sent().filter((request) => request.path.startsWith('/v1/value')).map((request) => request.path)).toEqual(['/v1/value']);
+    expect(screen.queryByRole('button', { name: /^Stress test/ })).toBeNull();
   });
 
   it('explains an empty screen instead of looking broken', async () => {

@@ -146,6 +146,34 @@ _M = (
         "if that mean were the true probability.",
         _value_sample,
     ),
+    Method(
+        "value.consensus_stress",
+        1,
+        market.value_consensus_stress,
+        ("quotes", "clock"),
+        (
+            "best_book_key",
+            "as_of",
+            "book_keys",
+            "roles",
+            "last_updated",
+            "age_seconds",
+            "no_vig_probabilities",
+            "best_without_keys",
+            "consensus_without",
+            "edge_without",
+            "erases",
+            "coverage_min_books",
+            "thin_coverage",
+            "one_book_erases",
+            "fragile",
+        ),
+        "Every book in a value row's comparison, the best-priced book included: each quote's "
+        "age and no-vig probability, and the best book, consensus and edge recomputed with "
+        "that book removed; coverage is thin below 4 consensus books, and the comparison is "
+        "fragile when thin or when one removal leaves no edge above 0.",
+        _value_sample,
+    ),
 )
 
 

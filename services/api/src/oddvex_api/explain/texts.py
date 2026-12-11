@@ -256,6 +256,102 @@ _VALUE = {
     ),
 }
 
+# ------------------------------------------------------ consensus stress (F09)
+_WITHOUT = "The best book, consensus and edge are worked out again as if that book had no quote."
+_CONSENSUS_STRESS = {
+    "best_book_key": _t(
+        "Book with the best price",
+        "The sportsbook whose price the row compares with the consensus.",
+        "It is the same book as the row's own best price.",
+        "Book = the first qualifying book whose price equals the best price. " + _FRESH,
+    ),
+    "as_of": _t(
+        "Time of the stress test",
+        "The time the quotes' ages are measured at.",
+        "It is the time the row was worked out.",
+        "As of = the time of the calculation.",
+    ),
+    "book_keys": _t(
+        "Sportsbook",
+        "A book in this row's comparison, the book with the best price included.",
+        _LABEL,
+        "Book = as given, in the order of the quotes. " + _FRESH,
+    ),
+    "roles": _t(
+        "Role",
+        "Whether this book has the best price or is one of the consensus books.",
+        "The book with the best price is never part of its own consensus.",
+        "Role = best for the book with the best price, consensus for every other book.",
+    ),
+    "last_updated": _t(
+        "Quote time",
+        "When this book last updated its quote.",
+        "It is the time the data gives for the quote.",
+        "Quote time = as given.",
+    ),
+    "age_seconds": _t(
+        "Quote age",
+        "How old this book's quote was, in whole seconds, when the row was worked out.",
+        "A quote a little ahead of the clock counts as no age at all.",
+        "Age = time of the calculation - quote time, rounded down to whole seconds, at least 0.",
+    ),
+    "no_vig_probabilities": _t(
+        "This book's no-vig probability",
+        "This book's own probability for the outcome once its margin is taken out.",
+        "The consensus is the mean of these over the consensus books.",
+        "No-vig probability = implied probability / sum of the book's implied probabilities. "
+        + _AMERICAN,
+    ),
+    "best_without_keys": _t(
+        "Best book without it",
+        "The book with the best price if this book had no quote.",
+        "Removing a consensus book leaves the best book as it is.",
+        "Best book without = the best book of the comparison without this book. " + _FRESH,
+    ),
+    "consensus_without": _t(
+        "Consensus without it",
+        "The consensus no-vig probability if this book had no quote.",
+        "Empty when too few other books would be left for a comparison.",
+        "Consensus without = mean no-vig probability of the other books, this book left out.",
+    ),
+    "edge_without": _t(
+        "Edge without it",
+        "The edge of the best price without this book, against the consensus without it.",
+        "Empty when too few other books would be left for a comparison.",
+        "Edge without = consensus without x decimal price of the best book without - 1.",
+    ),
+    "erases": _t(
+        "Removal erases the edge",
+        "Whether the row would no longer be listed if this book had no quote.",
+        _WITHOUT,
+        "Erases = no comparison is left, or the edge without it is not above the listing edge.",
+    ),
+    "coverage_min_books": _t(
+        "Books needed for full coverage",
+        "The fewest consensus books for which coverage is not called thin.",
+        "It is a fixed setting of the method, the same for every row.",
+        "Coverage minimum = the documented constant of the method.",
+    ),
+    "thin_coverage": _t(
+        "Thin coverage",
+        "Whether fewer consensus books than the coverage minimum feed the consensus.",
+        "Few books make the consensus lean on each of them.",
+        "Thin = books in the consensus < coverage minimum.",
+    ),
+    "one_book_erases": _t(
+        "One book erases the edge",
+        "Whether removing any one book would leave the row unlisted.",
+        "It checks against the listing edge, not against your minimum-edge filter.",
+        "One book erases = any book's removal erases the edge.",
+    ),
+    "fragile": _t(
+        "Fragile",
+        "Whether the comparison leans on a single book or on too few books.",
+        "It describes the comparison. It is not a prediction of the result.",
+        "Fragile = thin coverage or one book erases.",
+    ),
+}
+
 # --------------------------------------------------------------------- props
 _OFFER_ROWS = {
     "book_keys": _t("Sportsbook", "The sportsbook this offer is from.", _LABEL, "Book = as given."),
@@ -2052,6 +2148,8 @@ OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("dollars.calc_ev", 1): _DOLLARS_EV,
     ("dollars.calc_parlay", 1): _DOLLARS_PARLAY,
     ("dollars.calc_clv", 1): _DOLLARS_CLV,
+    # F09.
+    ("value.consensus_stress", 1): _CONSENSUS_STRESS,
 }
 
 #: The answer for a stored figure whose computation was not recorded (P0.2's markers).

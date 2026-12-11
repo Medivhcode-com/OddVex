@@ -388,7 +388,7 @@ IN_SCOPE_OPERATIONS = (
 #: with the cases that exercise them. They are not in the baseline (it records the answers
 #: from before P0.2); the done-when module compares their bodies without the
 #: ``provenance`` members with the same build's default answer instead.
-ITEM_FLAGS = ("check_my_bet", "leak_report", "snapshot_archive")
+ITEM_FLAGS = ("check_my_bet", "leak_report", "snapshot_archive", "consensus_stress")
 ITEM_OPERATIONS = (
     "check_bet_slip",
     "get_leak_report",
@@ -443,6 +443,9 @@ ITEM_CASES: list[Case] = [
         path="/v1/bets/{leak_bet}/placement-prices",
         account="leak",
     ),
+    # F09: the value screen with each row's consensus stress test (``list_value`` is in
+    # the P0.2 scope already; the ``stress`` member is new, so it has no baseline file).
+    Case("value_stress", "list_value", path="/v1/value", params={"stress": "true"}),
 ]
 
 

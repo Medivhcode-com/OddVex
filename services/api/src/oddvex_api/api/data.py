@@ -11,6 +11,7 @@ from sqlalchemy import text
 
 from .. import __version__
 from ..board import SYNTHETIC_NOTICE
+from ..consensus_stress import StressDep
 from ..deps import BoardDep, ProviderDep
 from ..dollar_view.deps import DollarBoardDep
 from ..dollar_view.verify import verified
@@ -337,7 +338,9 @@ def list_props(
         "required, otherwise the outcome is skipped. Sorted by `edge`, largest first. A "
         "price above the consensus is not proof of an edge and this is not a prediction; "
         "read `caveat`. `league` and `market` must be supported keys; any other value is a "
-        "422. Behind the `value_screen` flag."
+        "422. Behind the `value_screen` flag. With `stress=true`, while the "
+        "`consensus_stress` flag is on, each row also carries its consensus stress test "
+        "(`stress`)."
     ),
     dependencies=[Depends(require_flag("value_screen"))],
     responses={
@@ -353,7 +356,10 @@ def list_value(
         float, Query(ge=0, le=10, description="Smallest edge to include, as a fraction.")
     ] = 0.0,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    *,
+    stress: StressDep,
 ) -> ValueScreenOut:
     return verified(
-        board.dollars, checked(board.prov, board.value_screen(league, market, min_edge, limit))
+        board.dollars,
+        checked(board.prov, board.value_screen(league, market, min_edge, limit, stress=stress)),
     )

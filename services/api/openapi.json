@@ -5695,6 +5695,77 @@
           "key"
         ]
       },
+      "ConsensusStressOut": {
+        "description": "How much a value row's comparison leans on single books (F09).",
+        "properties": {
+          "as_of": {
+            "description": "The clock the ages are measured at: when the comparison was computed, up to 10 s before the screen's `as_of` while it is cached.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "books": {
+            "description": "Every book in the comparison, the best book included, in provider order.",
+            "items": {
+              "$ref": "#/components/schemas/StressBookOut"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "coverage_min_books": {
+            "description": "A consensus of fewer books than this is thin.",
+            "title": "Coverage Min Books",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "value.consensus_stress"
+              ]
+            }
+          },
+          "fragile": {
+            "description": "`thin_coverage` or `one_book_erases`. A sturdy comparison is still not a prediction.",
+            "title": "Fragile",
+            "type": "boolean"
+          },
+          "one_book_erases": {
+            "description": "At least one book has `erases`.",
+            "title": "One Book Erases",
+            "type": "boolean"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thin_coverage": {
+            "description": "Fewer than `coverage_min_books` books feed the consensus.",
+            "title": "Thin Coverage",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "as_of",
+          "books",
+          "coverage_min_books",
+          "thin_coverage",
+          "one_book_erases",
+          "fragile"
+        ],
+        "title": "ConsensusStressOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "as_of",
+          "thin_coverage",
+          "one_book_erases",
+          "fragile"
+        ]
+      },
       "ConvertRequest": {
         "properties": {
           "odds": {
@@ -17180,6 +17251,124 @@
         "title": "StoredRecordsOut",
         "type": "object"
       },
+      "StressBookOut": {
+        "description": "One book of a value row's comparison, and the comparison recomputed without it.",
+        "properties": {
+          "age_seconds": {
+            "description": "Whole seconds between `last_updated` and the stress test's `as_of`.",
+            "title": "Age Seconds",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.consensus_stress"
+              ]
+            }
+          },
+          "best_book_without_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Without this book, the book with the best price; one of `books`. Null when no comparison remains (fewer than 2 other books).",
+            "title": "Best Book Without Key"
+          },
+          "consensus_without": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Without this book, the consensus probability. Null when no comparison remains.",
+            "title": "Consensus Without",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.consensus_stress"
+              ]
+            }
+          },
+          "edge_without": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Without this book, the edge of the best price left. Null when no comparison remains. Not a forecast.",
+            "title": "Edge Without",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.consensus_stress"
+              ]
+            }
+          },
+          "erases": {
+            "description": "Without this book, the best price would no longer beat the consensus (no edge above 0, or no comparison left). Measured against 0, not against the request's `min_edge`.",
+            "title": "Erases",
+            "type": "boolean"
+          },
+          "last_updated": {
+            "description": "When this book last updated the quote, as the provider gave it.",
+            "format": "date-time",
+            "title": "Last Updated",
+            "type": "string"
+          },
+          "no_vig_probability": {
+            "description": "This book's own multiplicative no-vig probability of the outcome.",
+            "title": "No Vig Probability",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "value.consensus_stress"
+              ]
+            }
+          },
+          "role": {
+            "description": "`best`: the book with the row's best price. `consensus`: one of the books whose mean makes the consensus.",
+            "enum": [
+              "best",
+              "consensus"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sportsbook": {
+            "$ref": "#/components/schemas/SportsbookRef"
+          }
+        },
+        "required": [
+          "sportsbook",
+          "role",
+          "last_updated",
+          "age_seconds",
+          "no_vig_probability",
+          "best_book_without_key",
+          "consensus_without",
+          "edge_without",
+          "erases"
+        ],
+        "title": "StressBookOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key",
+          "role",
+          "last_updated",
+          "best_book_without_key",
+          "erases"
+        ]
+      },
       "SubjectOut": {
         "properties": {
           "path": {
@@ -18279,6 +18468,17 @@
                 "value.best_vs_consensus"
               ]
             }
+          },
+          "stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsensusStressOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only with `stress=true` while the `consensus_stress` flag is on: every book in this row's comparison, each quote's age, and the comparison recomputed with each book removed in turn. Absent otherwise."
           }
         },
         "required": [
@@ -29477,7 +29677,7 @@
     },
     "/v1/value": {
       "get": {
-        "description": "Outcomes of upcoming events whose best open, non-stale price is longer than the no-vig consensus of the other open, non-stale sportsbooks at the same line. Events in progress and finished events are never listed: in play, prices move with the score, so quotes taken moments apart are not comparable. The sportsbook with the best price is excluded from its own consensus and at least 2 other sportsbooks are required, otherwise the outcome is skipped. Sorted by `edge`, largest first. A price above the consensus is not proof of an edge and this is not a prediction; read `caveat`. `league` and `market` must be supported keys; any other value is a 422. Behind the `value_screen` flag.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no rows; the method and caveat as usual. The answer carries `X-OddVex-Suppressed`.",
+        "description": "Outcomes of upcoming events whose best open, non-stale price is longer than the no-vig consensus of the other open, non-stale sportsbooks at the same line. Events in progress and finished events are never listed: in play, prices move with the score, so quotes taken moments apart are not comparable. The sportsbook with the best price is excluded from its own consensus and at least 2 other sportsbooks are required, otherwise the outcome is skipped. Sorted by `edge`, largest first. A price above the consensus is not proof of an edge and this is not a prediction; read `caveat`. `league` and `market` must be supported keys; any other value is a 422. Behind the `value_screen` flag. With `stress=true`, while the `consensus_stress` flag is on, each row also carries its consensus stress test (`stress`).\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no rows; the method and caveat as usual. The answer carries `X-OddVex-Suppressed`.",
         "operationId": "list_value",
         "parameters": [
           {
@@ -29569,6 +29769,18 @@
             "required": false,
             "schema": {
               "title": "Dollar View",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "`true` adds a `stress` member to each row: every book in its comparison, each quote's age, and the comparison recomputed with each book removed in turn. Behind the `consensus_stress` flag; while the flag is off, or when the caller is not entitled, the parameter is ignored.",
+            "in": "query",
+            "name": "stress",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `stress` member to each row: every book in its comparison, each quote's age, and the comparison recomputed with each book removed in turn. Behind the `consensus_stress` flag; while the flag is off, or when the caller is not entitled, the parameter is ignored.",
+              "title": "Stress",
               "type": "boolean"
             }
           }

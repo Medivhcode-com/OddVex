@@ -42,7 +42,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | F06 | Dollar View | 1 | — | [MED-83](https://linear.app/medivh-code-team/issue/MED-83/f06-dollar-view) | Merged | [#39](https://github.com/Medivhcode-com/OddVex/pull/39) |
 | F07 | Tap to Explain | 1 | P0.2 | [MED-84](https://linear.app/medivh-code-team/issue/MED-84/f07-tap-to-explain) | Merged | [#40](https://github.com/Medivhcode-com/OddVex/pull/40) |
 | F08 | Clear Mode | 1 | — | [MED-85](https://linear.app/medivh-code-team/issue/MED-85/f08-clear-mode) | Merged | [#41](https://github.com/Medivhcode-com/OddVex/pull/41) |
-| F09 | Consensus Stress Test | 1 | — | [MED-86](https://linear.app/medivh-code-team/issue/MED-86/f09-consensus-stress-test) | Not started | — |
+| F09 | Consensus Stress Test | 1 | — | [MED-86](https://linear.app/medivh-code-team/issue/MED-86/f09-consensus-stress-test) | Merged | [#43](https://github.com/Medivhcode-com/OddVex/pull/43) |
 | F10 | Trend Stress Test | 1 | — | [MED-87](https://linear.app/medivh-code-team/issue/MED-87/f10-trend-stress-test) | Not started | — |
 | F11 | Quiet Mode | 1 | — | [MED-88](https://linear.app/medivh-code-team/issue/MED-88/f11-quiet-mode) | Not started | — |
 | F12 | Open Scorecards | 1 | — | [MED-89](https://linear.app/medivh-code-team/issue/MED-89/f12-open-scorecards) | Not started | — |

@@ -466,7 +466,7 @@ def _without_provenance(value: Any) -> Any:
 def test_body_without_provenance_members_equals_the_default_body(recorded: Recorded) -> None:
     """The number served is the number explained: with every ``provenance`` member taken
     out, each answer (and each write of the account, made with the parameter) is the
-    default answer of the baseline."""
+    default answer of the baseline (for an item case: the same build's default answer)."""
     from .provenance_support import baseline_path, normalize
 
     different = []

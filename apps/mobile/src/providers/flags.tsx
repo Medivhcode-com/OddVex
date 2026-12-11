@@ -20,7 +20,8 @@ export type FlagKey =
   | 'leak_report'
   | 'today'
   | 'records_pack'
-  | 'tap_to_explain';
+  | 'tap_to_explain'
+  | 'consensus_stress';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

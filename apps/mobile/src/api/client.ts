@@ -334,16 +334,18 @@ export async function getFlags(signal?: AbortSignal): Promise<Flags> {
 
 /** Best price against the consensus of the other books. Behind the `value_screen` flag. */
 export function getValueScreen(
-  filters: { league?: string | null; market?: Market | null; minEdge?: number | null } = {},
+  filters: { league?: string | null; market?: Market | null; minEdge?: number | null; stress?: boolean } = {},
   signal?: AbortSignal,
   explaining: Explaining = {},
 ): Promise<ValueScreen> {
   return apiGet<ValueScreen>('/v1/value', {
+    // `stress` (F09) only while the `consensus_stress` flag is on: otherwise today's request.
     query: {
       league: filters.league,
       market: filters.market,
       min_edge: filters.minEdge || undefined,
       provenance: explaining.provenance || undefined,
+      stress: filters.stress ? 'true' : undefined,
     },
     signal,
   });
