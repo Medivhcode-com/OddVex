@@ -182,6 +182,13 @@ _SPECS = (
         "profile_settings on). Free on every plan. While off, a stored Clear Mode reads "
         "as standard.",
     ),
+    FlagSpec(
+        "consensus_stress",
+        False,
+        "Consensus stress test on the value screen: with `stress=true` each row lists every "
+        "book in its comparison, each quote's age and the comparison with each book removed, "
+        "and says when the comparison is fragile. Off: the parameter is ignored.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

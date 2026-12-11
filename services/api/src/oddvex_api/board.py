@@ -7,6 +7,7 @@ library. Every number shown to a client comes from here (and therefore from
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from datetime import datetime
@@ -21,6 +22,7 @@ from .api.schemas import (
     BookOddsOut,
     ConsensusOut,
     ConsensusOutcomeOut,
+    ConsensusStressOut,
     EventDetailOut,
     EventOddsOut,
     EventSummaryOut,
@@ -38,6 +40,7 @@ from .api.schemas import (
     PropOfferOut,
     ScoreOut,
     SportsbookOut,
+    StressBookOut,
     ValueRowOut,
     ValueScreenOut,
 )
@@ -69,6 +72,8 @@ from .suppression.verdict import (
     Verdict,
 )
 from .suppression.withheld import NoCache, WithheldMarket
+
+logger = logging.getLogger("oddvex.board")
 
 HIT_RATE_CAVEAT = (
     "Hit rate is a historical frequency over a small sample, shown with a 95% Wilson "
@@ -621,7 +626,13 @@ class Board:
 
     # ----------------------------------------------------------- value screen
     def value_screen(
-        self, league: str | None, market: str | None, min_edge: float, limit: int
+        self,
+        league: str | None,
+        market: str | None,
+        min_edge: float,
+        limit: int,
+        *,
+        stress: bool = False,
     ) -> ValueScreenOut:
         """``None`` means no filter. A league the provider does not have or a market that
         is not an event market matches nothing: no rows, and nothing is cached for it.
@@ -630,18 +641,26 @@ class Board:
         worked out from that read without recording, the rows that pass ``min_edge`` and
         ``limit`` are chosen, and only those are recorded and sealed, on the same quotes.
         A narrow request charges the budget for the rows it returns and no others, and no
-        second read of the provider can disagree with the first."""
+        second read of the provider can disagree with the first.
+
+        ``stress`` (F09) gives each row its stress test, from the same read and candidate
+        (:meth:`_value_row`); cached rows with it are kept under their own key."""
         rows: list[ValueRowOut] = []
         known_league = league is None or league in {lg.key for lg in self.provider.list_leagues()}
         if known_league and (market is None or market in _VALUE_MARKETS):
             if self.prov.enabled:
-                rows = self._value_rows_recorded(league, market, min_edge, limit)
+                rows = self._value_rows_recorded(league, market, min_edge, limit, stress)
             else:
+                key = (
+                    cache_key("value", league, market, *self._dollar_key(), "stress")
+                    if stress
+                    else cache_key("value", league, market, *self._dollar_key())
+                )
                 rows = cached(
                     self.cache,
-                    cache_key("value", league, market, *self._dollar_key()),
+                    key,
                     _BOARD_TTL_SECONDS,
-                    lambda: self._value_rows(league, market),
+                    lambda: self._value_rows(league, market, stress),
                 )
         return ValueScreenOut(
             rows=[row for row in rows if row.edge >= min_edge][:limit],
@@ -678,18 +697,22 @@ class Board:
         """The value rows of one event market, from one read of its quotes, unsorted."""
         return self._read_value_rows(self._value_read(event, market))
 
-    def _read_value_rows(self, read: _ValueRead) -> list[ValueRowOut]:
+    def _read_value_rows(self, read: _ValueRead, stress: bool = False) -> list[ValueRowOut]:
         return [
-            self._value_row(self.prov.carrier(), read, candidate)
+            self._value_row(self.prov.carrier(), read, candidate, stress=stress)
             for candidate in _market.value_candidates(read.quotes, read.clock, read.market)
         ]
 
-    def _value_rows(self, league: str | None, market: str | None) -> list[ValueRowOut]:
+    def _value_rows(
+        self, league: str | None, market: str | None, stress: bool = False
+    ) -> list[ValueRowOut]:
         """Every outcome of an upcoming event whose best price beats the consensus of the
         other books, largest edge first. The same usable quotes as :meth:`event_odds` and
         :meth:`best_price`."""
         rows = [
-            row for read in self._value_reads(league, market) for row in self._read_value_rows(read)
+            row
+            for read in self._value_reads(league, market)
+            for row in self._read_value_rows(read, stress)
         ]
         rows.sort(
             key=lambda r: _value_order(
@@ -699,7 +722,12 @@ class Board:
         return rows
 
     def _value_rows_recorded(
-        self, league: str | None, market: str | None, min_edge: float, limit: int
+        self,
+        league: str | None,
+        market: str | None,
+        min_edge: float,
+        limit: int,
+        stress: bool = False,
     ) -> list[ValueRowOut]:
         """The rows :meth:`_value_rows` would return that pass ``min_edge`` and ``limit``,
         each with its provenance, from one read of the provider. A candidate's numbers are
@@ -723,7 +751,9 @@ class Board:
         chosen.sort(key=lambda item: item[0])
         rows: list[ValueRowOut] = []
         for _order, read, candidate, found in chosen[:limit]:
-            row = self._value_row(self.prov.carrier(), read, candidate, expected=found)
+            row = self._value_row(
+                self.prov.carrier(), read, candidate, expected=found, stress=stress
+            )
             rows.append(row)
         return rows
 
@@ -733,10 +763,15 @@ class Board:
         read: _ValueRead,
         candidate: tuple[float | None, str, str],
         expected: Out | None = None,
+        *,
+        stress: bool = False,
     ) -> ValueRowOut:
         """One value row from one read. ``expected`` is the same call's outputs worked out
         without recording; the methods are pure, so a difference cannot happen on one read,
-        and is refused rather than returned."""
+        and is refused rather than returned.
+
+        The only place a value row, and its stress test (F09, ``stress``), are built: both
+        from this one read and candidate, so they cannot describe different quotes."""
         found = c.calc(
             "value.best_vs_consensus",
             **_value_args(read, candidate),
@@ -765,6 +800,7 @@ class Board:
         )
         snap = {s.sportsbook_id: s for s in read.snaps}[found["book_key"]]
         outcome = next(o for o in snap.outcomes if o.key == candidate[2])
+        stressed = self._value_stress(read, candidate, found) if stress else None
         return c.seal(
             ValueRowOut(
                 event=self.event_summary(read.event),
@@ -781,6 +817,95 @@ class Board:
                 breakeven_probability=found["breakeven_probability"],
                 last_updated=snap.last_updated,
                 stale_after_seconds=found["stale_after_seconds"],
+                stress=stressed,
+            )
+        )
+
+    def _value_stress(
+        self, read: _ValueRead, candidate: tuple[float | None, str, str], found: Out
+    ) -> ConsensusStressOut:
+        """The stress test of one value row (F09), on the row's own read and candidate,
+        with its own carrier. Refused (500 ``consensus_stress_incomplete``) unless it names
+        the row's best book exactly once and one more book than the row's consensus."""
+        s = self.prov.carrier()
+        out = s.calc(
+            "value.consensus_stress",
+            **_value_args(read, candidate),
+            bind={
+                "as_of": "as_of",
+                "books[*].sportsbook.key": "book_keys",
+                "books[*].role": "roles",
+                "books[*].last_updated": "last_updated",
+                "books[*].age_seconds": "age_seconds",
+                "books[*].no_vig_probability": "no_vig_probabilities",
+                "books[*].best_book_without_key": "best_without_keys",
+                "books[*].consensus_without": "consensus_without",
+                "books[*].edge_without": "edge_without",
+                "books[*].erases": "erases",
+                "coverage_min_books": "coverage_min_books",
+                "thin_coverage": "thin_coverage",
+                "one_book_erases": "one_book_erases",
+                "fragile": "fragile",
+            },
+        )
+        bests = [i for i, role in enumerate(out["roles"]) if role == "best"]
+        if not (
+            out["best_book_key"] == found["book_key"]
+            and len(bests) == 1
+            and out["book_keys"][bests[0]] == found["book_key"]
+            and len(out["book_keys"]) == found["books_in_consensus"] + 1
+        ):
+            logger.error(
+                "consensus_stress_incomplete",
+                extra={"event_id": read.event.id, "market": read.market},
+            )
+            raise ApiError(
+                500,
+                "consensus_stress_incomplete",
+                "The stress test of this answer could not be verified, so none is given.",
+            )
+        return s.seal(
+            ConsensusStressOut(
+                as_of=out["as_of"],
+                books=[
+                    StressBookOut(
+                        sportsbook=self.book_ref(key),
+                        role=role,
+                        last_updated=stamp,
+                        age_seconds=age,
+                        no_vig_probability=fair,
+                        best_book_without_key=best_without,
+                        consensus_without=consensus_without,
+                        edge_without=edge_without,
+                        erases=erases,
+                    )
+                    for (
+                        key,
+                        role,
+                        stamp,
+                        age,
+                        fair,
+                        best_without,
+                        consensus_without,
+                        edge_without,
+                        erases,
+                    ) in zip(
+                        out["book_keys"],
+                        out["roles"],
+                        out["last_updated"],
+                        out["age_seconds"],
+                        out["no_vig_probabilities"],
+                        out["best_without_keys"],
+                        out["consensus_without"],
+                        out["edge_without"],
+                        out["erases"],
+                        strict=True,
+                    )
+                ],
+                coverage_min_books=out["coverage_min_books"],
+                thin_coverage=out["thin_coverage"],
+                one_book_erases=out["one_book_erases"],
+                fragile=out["fragile"],
             )
         )
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Schemas } from "@oddvex/types";
 import { AutoRefresh } from "@/components/app/auto-refresh";
 import { AnnouncedRow } from "@/components/app/clear-mode";
+import { ConsensusStress } from "@/components/app/consensus-stress";
 import { StatusBadge } from "@/components/app/event-bits";
 import { Freshness } from "@/components/app/freshness";
 import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
@@ -12,8 +13,9 @@ import { earliestAsOf } from "@/lib/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Notice, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
 import { api, withQuery } from "@/lib/api";
+import { STRESS_FLAG } from "@/lib/consensus-stress";
 import { explainMode } from "@/lib/explain-page";
-import { requireFlag } from "@/lib/flags";
+import { flagOn, requireFlag } from "@/lib/flags";
 import { formatLine, formatPercent, formatSignedPercent, titleCase } from "@/lib/format";
 import type { ValueRowParts } from "@/lib/clear-mode";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
@@ -113,7 +115,7 @@ function TrackLink({ row }: { row: Row }) {
 }
 
 export default async function ValuePage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; min_edge?: string; explain?: string }> }) {
-  await requireFlag("value_screen");
+  const flags = await requireFlag("value_screen");
   const params = await searchParams;
   const mode = await explainMode("/app/value", params);
   const [leagues, user] = await Promise.all([getLeagues(), currentUser()]);
@@ -121,7 +123,13 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
   const market = pick(params.market, ["all", ...MARKETS.map((m) => m.value)], "all");
   const minEdge = pick(params.min_edge, MIN_EDGES.map((m) => m.value), "0");
   const screen = await api<ValueScreen>("/v1/value", {
-    query: { league: league === "all" ? undefined : league, market: market === "all" ? undefined : market, min_edge: minEdge, ...mode.query },
+    query: {
+      league: league === "all" ? undefined : league,
+      market: market === "all" ? undefined : market,
+      min_edge: minEdge,
+      stress: flagOn(flags, STRESS_FLAG) ? "true" : undefined,
+      ...mode.query,
+    },
   });
   const { rows } = screen;
 
@@ -188,7 +196,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
           <>
             {/* Phones: one card per outcome. */}
             <ul className="divide-y divide-line md:hidden">
-              {rows.map((row) => (
+              {rows.map((row, index) => (
                 <AnnouncedRow as="li" key={rowId(row)} rowKey={`value-card:${rowId(row)}`} parts={valueParts(row)} className="space-y-3 px-4 py-4">
                   <ExplainScope carrier={rowCarrier(row, "card")} source={source(row)}>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -238,6 +246,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                       </dd>
                     </div>
                   </dl>
+                  <ConsensusStress row={row} idPrefix={`stress-card-${index}`} />
                   {user ? <TrackLink row={row} /> : null}
                   <WhyLink ruleKey="value.row" />
                   </ExplainScope>
@@ -245,8 +254,11 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
               ))}
             </ul>
 
-            {/* From tablet width: a table. */}
-            <div className="hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
+            {/*
+              From tablet width: a table. Relative, so the table's absolutely positioned screen-reader text (the Actions
+              header) is clipped by this box instead of widening the page when the table scrolls sideways.
+            */}
+            <div className="relative hidden overflow-x-auto md:block" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
               <table className="w-full min-w-[52rem] border-collapse text-sm">
                 <caption className="sr-only">Outcomes where the best price is above the no-vig consensus of the other sportsbooks</caption>
                 <thead>
@@ -260,9 +272,10 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                     {user ? <th scope="col" className="px-5 py-2.5 font-medium"><span className="sr-only">Actions</span></th> : null}
                   </tr>
                 </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <AnnouncedRow as="tr" key={rowId(row)} rowKey={`value-table:${rowId(row)}`} parts={valueParts(row)} className="border-t border-line align-top">
+                {/* One body per outcome: its row, then its stress test in a full-width row of its own (F09). */}
+                {rows.map((row, index) => (
+                  <tbody key={rowId(row)}>
+                    <AnnouncedRow as="tr" rowKey={`value-table:${rowId(row)}`} parts={valueParts(row)} className="border-t border-line align-top">
                       <ExplainScope carrier={rowCarrier(row, "table")} source={source(row)}>
                       <th scope="row" className="px-5 py-3 text-left font-medium">
                         <Link href={gameHref(row)} className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
@@ -305,8 +318,15 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                       ) : null}
                       </ExplainScope>
                     </AnnouncedRow>
-                  ))}
-                </tbody>
+                    {row.stress ? (
+                      <tr>
+                        <td colSpan={user ? 7 : 6} className="px-5 pb-3">
+                          <ConsensusStress row={row} idPrefix={`stress-table-${index}`} />
+                        </td>
+                      </tr>
+                    ) : null}
+                  </tbody>
+                ))}
               </table>
             </div>
             <p className="border-t border-line px-4 py-2.5 text-xs text-muted sm:px-5" data-explain-exempt="echo">

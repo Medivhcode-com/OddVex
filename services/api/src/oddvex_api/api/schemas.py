@@ -394,6 +394,96 @@ class PropBoardRowOut(CarrierModel):
 _VALUE = "value.best_vs_consensus"
 
 
+_STRESS = "value.consensus_stress"
+
+
+class StressBookOut(BaseModel):
+    """One book of a value row's comparison, and the comparison recomputed without it."""
+
+    model_config = {
+        "json_schema_extra": subjects(
+            "sportsbook.key", "role", "last_updated", "best_book_without_key", "erases"
+        )
+    }
+
+    sportsbook: SportsbookRef
+    role: Literal["best", "consensus"] = Field(
+        description=(
+            "`best`: the book with the row's best price. `consensus`: one of the books whose "
+            "mean makes the consensus."
+        )
+    )
+    last_updated: datetime = Field(
+        description="When this book last updated the quote, as the provider gave it."
+    )
+    age_seconds: int = Field(
+        description="Whole seconds between `last_updated` and the stress test's `as_of`.",
+        json_schema_extra=number("derived", _STRESS),
+    )
+    no_vig_probability: float = Field(
+        description="This book's own multiplicative no-vig probability of the outcome.",
+        json_schema_extra=number("derived", _STRESS),
+    )
+    best_book_without_key: str | None = Field(
+        description=(
+            "Without this book, the book with the best price; one of `books`. Null when no "
+            "comparison remains (fewer than 2 other books)."
+        )
+    )
+    consensus_without: float | None = Field(
+        description=(
+            "Without this book, the consensus probability. Null when no comparison remains."
+        ),
+        json_schema_extra=number("derived", _STRESS),
+    )
+    edge_without: float | None = Field(
+        description=(
+            "Without this book, the edge of the best price left. Null when no comparison "
+            "remains. Not a forecast."
+        ),
+        json_schema_extra=number("derived", _STRESS),
+    )
+    erases: bool = Field(
+        description=(
+            "Without this book, the best price would no longer beat the consensus (no edge "
+            "above 0, or no comparison left). Measured against 0, not against the request's "
+            "`min_edge`."
+        )
+    )
+
+
+class ConsensusStressOut(CarrierModel):
+    """How much a value row's comparison leans on single books (F09)."""
+
+    model_config = {
+        "json_schema_extra": subjects("as_of", "thin_coverage", "one_book_erases", "fragile")
+    }
+
+    as_of: datetime = Field(
+        description=(
+            "The clock the ages are measured at: when the comparison was computed, up to 10 s "
+            "before the screen's `as_of` while it is cached."
+        )
+    )
+    books: list[StressBookOut] = Field(
+        description="Every book in the comparison, the best book included, in provider order."
+    )
+    coverage_min_books: int = Field(
+        description="A consensus of fewer books than this is thin.",
+        json_schema_extra=number("setting", _STRESS),
+    )
+    thin_coverage: bool = Field(
+        description="Fewer than `coverage_min_books` books feed the consensus."
+    )
+    one_book_erases: bool = Field(description="At least one book has `erases`.")
+    fragile: bool = Field(
+        description=(
+            "`thin_coverage` or `one_book_erases`. A sturdy comparison is still not a prediction."
+        )
+    )
+    provenance: ProvenanceOut | None = None
+
+
 class ValueRowOut(CarrierModel):
     model_config = {"json_schema_extra": subjects("sportsbook.key", "outcome_key")}
 
@@ -439,6 +529,15 @@ class ValueRowOut(CarrierModel):
     stale_after_seconds: int = Field(
         description="A quote older than this is stale and is not on this screen.",
         json_schema_extra=number("setting", _VALUE),
+    )
+    stress: ConsensusStressOut | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Only with `stress=true` while the `consensus_stress` flag is on: every book in "
+            "this row's comparison, each quote's age, and the comparison recomputed with each "
+            "book removed in turn. Absent otherwise."
+        ),
     )
     provenance: ProvenanceOut | None = None
 

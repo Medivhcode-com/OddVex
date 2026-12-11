@@ -262,6 +262,34 @@ def get_optional_user(
 
 OptionalUserDep = Annotated[User | None, Depends(get_optional_user)]
 
+#: The bearer credentials of the request, or ``None``: nothing is decoded or read.
+BearerDep = Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]
+
+
+def optional_account(
+    db: Session, settings: Settings, credentials: HTTPAuthorizationCredentials | None
+) -> User | None:
+    """The signed-in account a valid token names, or ``None`` for a visitor.
+
+    The same checks as :func:`_authenticate` (``decode_access_token``, so the expiry is
+    checked; the account exists, is active, its ``token_version`` matches, it is not
+    suspended), but any failure is ``None`` instead of a 401: for a public route that adds
+    content for an entitled caller (F09), where a stale token must not turn into an error.
+    No ``sync_admin_role``, no commit. Not :func:`_viewer_id`, which skips those checks
+    because suppression only ever removes content. A test runs every token case through
+    both this and :func:`get_optional_user`."""
+    if credentials is None:
+        return None
+    claims = decode_access_token(credentials.credentials, settings.jwt_secret)
+    if claims is None:
+        return None
+    user = db.get(User, str(claims["sub"]))
+    if user is None or not user.is_active or claims.get("ver", 0) != user.token_version:
+        return None
+    if user.status == "suspended":
+        return None
+    return user
+
 
 def get_quiet_optional_user(
     db: DbDep,

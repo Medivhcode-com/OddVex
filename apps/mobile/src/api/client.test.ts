@@ -426,6 +426,15 @@ describe('flags, value screen, analytics and account flows', () => {
     expect(sent().map((request) => request.path)).toEqual(['/v1/value', '/v1/value?league=nba&market=total&min_edge=0.02', '/v1/value']);
   });
 
+  it('asks for the consensus stress test only when told to', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ rows: [] }));
+
+    await client.getValueScreen({ league: 'nba', stress: true });
+    await client.getValueScreen({ stress: false });
+
+    expect(sent().map((request) => request.path)).toEqual(['/v1/value?league=nba&stress=true', '/v1/value']);
+  });
+
   it('sends the token for analytics, entitlements and a verification request, and not for the link flows', async () => {
     setAuthToken('token-1');
     fetchMock.mockResolvedValue(jsonResponse({ message: 'ok' }, 202));

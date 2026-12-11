@@ -268,5 +268,10 @@
   "retired": false,
   "seeded_sha256": "8ac71b42a6d0de3bed04381562374045eaec1107f489e3ce0e95fb226c419b5c",
   "vectors_sha256": "c7d7db6df07176b9fb1c17b48b59beb920fab2daa27d8c80dfa90b5c2209641e"
+ },
+ "value.consensus_stress@1": {
+  "retired": false,
+  "seeded_sha256": "634f7912e53aa62f8d71f858647c55fbb1ac019eee58d685994669ee90b1915e",
+  "vectors_sha256": "24af50a4e5a426283e60f2b283bb7c12922bf5c657b6f221294de03780cb38dd"
  }
 }

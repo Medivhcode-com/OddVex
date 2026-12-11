@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { adminSignIn, bodyShown, logIn } from "./helpers";
+import { adminSignIn, bodyShown, logIn, setFlag } from "./helpers";
 
 const API = "http://localhost:8210";
 
@@ -57,6 +57,20 @@ for (const theme of ["dark", "light"] as const) {
         await page.goto(path);
         await expect(page.locator("h1")).toHaveCount(1);
         expect(await audit(page), path).toEqual([]);
+      }
+    });
+
+    test("the value screen with the consensus stress test open has no detectable WCAG A/AA violations", async ({ page, request }) => {
+      await setFlag(request, "consensus_stress", true);
+      try {
+        await page.goto("/app/value");
+        // count() does not wait: before the body is shown it finds no disclosure, and the test audits it closed.
+        await bodyShown(page);
+        const disclosure = page.getByTestId("consensus-stress").filter({ visible: true }).first();
+        if ((await disclosure.count()) > 0) await disclosure.locator("summary").click();
+        expect(await audit(page)).toEqual([]);
+      } finally {
+        await setFlag(request, "consensus_stress", false);
       }
     });
 

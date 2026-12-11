@@ -7,6 +7,7 @@ import type { Provenance } from '@/api/explain';
 import { MARKETS, type League, type Market, type ValueRow } from '@/api/types';
 import { carriesDollars, DollarAmounts, DollarCaption } from '@/components/dollar-amounts';
 import { FilterChips } from '@/components/choice';
+import { ConsensusStress } from '@/components/consensus-stress';
 import {
   ExplainBanner,
   ExplainExempt,
@@ -25,6 +26,7 @@ import { Num, Txt } from '@/components/text';
 import { useNow } from '@/hooks/use-now';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
+import { useFlag } from '@/providers/flags';
 import { useOddsFormat } from '@/providers/odds-format';
 import { leagueLabel } from '@/screens/games';
 import { fontSize, radius, space, touchTarget } from '@/theme';
@@ -216,8 +218,15 @@ export function ValueScreen() {
   const edgeFraction = MIN_EDGES.find((item) => item.value === minEdge)?.fraction ?? null;
   const explain = useExplainState();
   const mode = explain.explaining ? `:explain:${explain.revision}` : '';
-  const value = useResource(`value:${league ?? ''}:${selectedMarket ?? ''}:${minEdge ?? ''}${mode}`, (signal) =>
-    getValueScreen({ league, market: selectedMarket, minEdge: edgeFraction }, signal, { provenance: explain.explaining }),
+  // F09: the stress test is asked for only while its flag is on; the flag is part of the key, so the screen
+  // asks again when the flags arrive.
+  const stress = useFlag('consensus_stress');
+  const value = useResource(`value:${league ?? ''}:${selectedMarket ?? ''}:${minEdge ?? ''}${stress ? ':stress' : ''}${mode}`, (signal) =>
+    getValueScreen(
+      { league, market: selectedMarket, minEdge: edgeFraction, ...(stress ? { stress: true } : {}) },
+      signal,
+      { provenance: explain.explaining },
+    ),
   );
   const record = (provenance: Provenance | null | undefined) =>
     explain.explaining && provenance ? ({ kind: 'record', provenance } as const) : null;
@@ -288,6 +297,7 @@ export function ValueScreen() {
             value.data.rows.map((row) => (
               <ExplainScope key={`${row.event.id}:${row.market}:${row.outcome_key}:${row.line ?? ''}`} carrier={rowCarrier(row)} source={record(row.provenance)}>
                 <ValueRowCard row={row} leagues={leagueList} now={now} />
+                {row.stress ? <ConsensusStress row={row} now={now} /> : null}
               </ExplainScope>
             ))
           )}

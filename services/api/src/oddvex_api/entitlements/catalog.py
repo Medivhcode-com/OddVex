@@ -128,4 +128,5 @@ CATALOG: dict[str, Feature] = {
     "tap_to_explain": _same_for_everyone(Entitlement(True)),
     # F08 Clear Mode: an accessibility (safety) feature, so free on every plan.
     "clear_mode": _same_for_everyone(Entitlement(True)),
+    "consensus_stress": _same_for_everyone(Entitlement(True)),
 }

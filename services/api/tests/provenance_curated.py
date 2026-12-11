@@ -338,6 +338,70 @@ def _calc(odds: Any, fmt: str = "american") -> dict[str, Any]:
     return {"request": {"odds": odds, "odds_format": fmt}}
 
 
+# ------------------------------------------------- F09: value.consensus_stress
+def aged(book: str, home: int, away: int, seconds: int) -> list[Any]:
+    """A moneyline quote made ``seconds`` before ``NOW``."""
+    minutes, rest = divmod(30 * 60 - seconds, 60)
+    stamp = f"2026-03-14T19:{minutes:02d}:{rest:02d}Z" if minutes >= 0 else ""
+    assert stamp, seconds
+    return ml(book, home, away, at=stamp)
+
+
+#: The F09 fixtures (docs/features/f09.md): northline +150 is 60 s old and the best home
+#: price; the other books are 120, 180, 240 and 300 s old; oldmill is 1,200 s old (stale).
+_NL = aged("northline", 150, -190, 60)
+_STALE = aged("oldmill", 160, -200, 1200)
+F09_DRIVER = [
+    _NL,
+    aged("cardinal", 145, -185, 120),
+    aged("summit", 140, -180, 180),
+    aged("kestrel", 142, -182, 240),
+    aged("blueharbor", 100, -120, 300),
+    _STALE,
+]
+F09_OUTLIER = [
+    _NL,
+    aged("cardinal", 115, -135, 120),
+    aged("summit", 118, -140, 180),
+    aged("kestrel", 112, -132, 240),
+    aged("blueharbor", 120, -142, 300),
+    _STALE,
+]
+F09_ROBUST = [
+    _NL,
+    aged("cardinal", 146, -182, 120),
+    aged("summit", 118, -140, 180),
+    aged("kestrel", 112, -132, 240),
+    aged("blueharbor", 120, -142, 300),
+    _STALE,
+]
+F09_THIN = [q for q in F09_ROBUST if q[0] != "blueharbor"]
+F09_TWO = [_NL, aged("cardinal", 115, -135, 120), aged("summit", 118, -140, 180), _STALE]
+
+
+def _home(quotes: list[Any], clock: dict[str, Any] = UP) -> dict[str, Any]:
+    return {
+        "quotes": quotes,
+        "clock": clock,
+        "market": "moneyline",
+        "line": None,
+        "keys": "home|away",
+        "outcome": "home",
+    }
+
+
+def _near_zero(cardinal: int) -> list[Any]:
+    """Without northline, cardinal's +128 or +129 against summit, kestrel and blueharbor
+    (consensus 0.437977) leaves an edge just below or just above 0."""
+    return [
+        aged("northline", 150, -190, 60),
+        aged("cardinal", cardinal, -180, 120),
+        aged("summit", 120, -140, 180),
+        aged("kestrel", 118, -138, 240),
+        aged("blueharbor", 122, -142, 300),
+    ]
+
+
 CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
     "event.score": [
         ({"event": {"status": "upcoming", "score": None}}, {"home": None, "away": None}),
@@ -592,6 +656,209 @@ CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
                 "outcome": "home",
             },
             {"book_key": "a", "stale_after_seconds": 600},
+        ),
+    ],
+    "value.consensus_stress": [
+        # blueharbor's no-vig home probability is 0.5 / (0.5 + 0.545455) = 0.478261; without
+        # it the consensus is (0.386048 + 0.393258 + 0.390344) / 3 = 0.389883 and the edge
+        # 0.389883 x 2.5 - 1 = -0.025291: the one removal that erases. oldmill is stale.
+        (
+            _home(F09_DRIVER),
+            {
+                "best_book_key": "northline",
+                "book_keys": ["northline", "cardinal", "summit", "kestrel", "blueharbor"],
+                "roles": ["best", "consensus", "consensus", "consensus", "consensus"],
+                "age_seconds": [60, 120, 180, 240, 300],
+                "erases": [False, False, False, False, True],
+                "consensus_without": [0.420621, 0.420621, 0.418218, 0.419189, 0.389883],
+                "edge_without": [0.030522, 0.051553, 0.045544, 0.047973, -0.025291],
+                "best_without_keys": [
+                    "cardinal",
+                    "northline",
+                    "northline",
+                    "northline",
+                    "northline",
+                ],
+                "fragile": True,
+                "thin_coverage": False,
+                "one_book_erases": True,
+            },
+        ),
+        # Without northline the best is blueharbor +120 = 2.20 against (0.447406 + 0.440205 +
+        # 0.453267) / 3 = 0.446959: 0.446959 x 2.2 - 1 = -0.016689. The best book erases.
+        (
+            _home(F09_OUTLIER),
+            {
+                "erases": [True, False, False, False, False],
+                "best_without_keys": [
+                    "blueharbor",
+                    "northline",
+                    "northline",
+                    "northline",
+                    "northline",
+                ],
+                "consensus_without": [0.446959, 0.443327, 0.445727, 0.441373, 0.446959],
+                "edge_without": [-0.016689, 0.108317, 0.114317, 0.103433, 0.117398],
+                "fragile": True,
+                "thin_coverage": False,
+            },
+        ),
+        # cardinal +146/-182: 1/2.46 = 0.406504, 1/1.549451 = 0.645390, no-vig 0.386450.
+        (
+            _home(F09_ROBUST),
+            {
+                "no_vig_probabilities": [0.379085, 0.38645, 0.440205, 0.453267, 0.436508],
+                "erases": [False, False, False, False, False],
+                "edge_without": [0.090584, 0.108317, 0.06352, 0.052636, 0.066601],
+                "fragile": False,
+                "one_book_erases": False,
+            },
+        ),
+        (
+            _home(F09_THIN),
+            {
+                "coverage_min_books": 4,
+                "thin_coverage": True,
+                "one_book_erases": False,
+                "fragile": True,
+            },
+        ),
+        (
+            _home(F09_TWO),
+            {
+                "best_without_keys": [None, None, None],
+                "consensus_without": [None, None, None],
+                "edge_without": [None, None, None],
+                "erases": [True, True, True],
+                "thin_coverage": True,
+                "fragile": True,
+            },
+        ),
+        # Three-way: a's draw +260 is the best; without a, b's +230 against c and d is below 0.
+        (
+            {
+                "quotes": [
+                    [
+                        "a",
+                        "open",
+                        "2026-03-14T19:29:00Z",
+                        [["home", None, 150], ["away", None, 180], ["draw", None, 260]],
+                    ],
+                    [
+                        "b",
+                        "open",
+                        "2026-03-14T19:28:00Z",
+                        [["home", None, 155], ["away", None, 175], ["draw", None, 230]],
+                    ],
+                    [
+                        "c",
+                        "open",
+                        "2026-03-14T19:27:00Z",
+                        [["home", None, 145], ["away", None, 185], ["draw", None, 220]],
+                    ],
+                    [
+                        "d",
+                        "open",
+                        "2026-03-14T19:26:00Z",
+                        [["home", None, 150], ["away", None, 170], ["draw", None, 225]],
+                    ],
+                ],
+                "clock": UP,
+                "market": "moneyline",
+                "line": None,
+                "keys": "home|away|draw",
+                "outcome": "draw",
+            },
+            {
+                "book_keys": ["a", "b", "c", "d"],
+                "best_without_keys": ["b", "a", "a", "a"],
+                "erases": [True, False, False, False],
+                "thin_coverage": True,
+            },
+        ),
+        # A group on a line that is not the consensus line (4.5; 3.5 has more books): only
+        # the four books at 4.5 take part. Without kestrel the edge is just above 0, without
+        # cardinal just below.
+        (
+            {
+                "quotes": [
+                    spread("northline", 4.5, -105, -115, at="2026-03-14T19:29:00Z"),
+                    spread("cardinal", 4.5, -115, -105, at="2026-03-14T19:28:00Z"),
+                    spread("summit", 4.5, -118, -102, at="2026-03-14T19:27:00Z"),
+                    spread("kestrel", 4.5, -112, -108, at="2026-03-14T19:26:40Z"),
+                    spread("blueharbor", 3.5, -108, -112),
+                    spread("oldmill", 3.5, -110, -110),
+                    spread("x", 3.5, -110, -110),
+                    spread("y", 3.5, -110, -110),
+                    spread("z", 3.5, -110, -110),
+                ],
+                "clock": UP,
+                "market": "spread",
+                "line": 4.5,
+                "keys": "home|away",
+                "outcome": "home",
+            },
+            {
+                "book_keys": ["northline", "cardinal", "summit", "kestrel"],
+                "age_seconds": [60, 120, 180, 200],
+                "edge_without": [-0.026884, -0.002632, -0.009007, 0.003717],
+                "erases": [True, True, True, False],
+            },
+        ),
+        # A tie at +143: northline (first) is best and kestrel stays in the consensus;
+        # without northline, kestrel is the best.
+        (
+            _home(
+                [
+                    aged("northline", 143, -170, 60),
+                    aged("kestrel", 143, -165, 120),
+                    aged("summit", 140, -168, 180),
+                    aged("blueharbor", 135, -160, 240),
+                ]
+            ),
+            {
+                "best_book_key": "northline",
+                "roles": ["best", "consensus", "consensus", "consensus"],
+                "best_without_keys": ["kestrel", "northline", "northline", "northline"],
+            },
+        ),
+        # A quote 30 s ahead of the clock (within the 60 s allowance) is 0 s old; one with
+        # microseconds 60.25 s old is 60 s old, and its text is kept as given.
+        (
+            _home(
+                [
+                    ml("northline", 150, -190, at="2026-03-14T19:30:30Z"),
+                    ml("cardinal", 120, -140, at="2026-03-14T19:28:59.750000Z"),
+                    aged("summit", 118, -138, 180),
+                    aged("kestrel", 122, -142, 240),
+                ]
+            ),
+            {
+                "age_seconds": [0, 60, 180, 240],
+                "last_updated": [
+                    "2026-03-14T19:30:30Z",
+                    "2026-03-14T19:28:59.750000Z",
+                    "2026-03-14T19:27:00Z",
+                    "2026-03-14T19:26:00Z",
+                ],
+            },
+        ),
+        # The best book's removal leaves an edge just below 0 (+128: erases) and just above
+        # 0 (+129: 0.437977 x 2.29 - 1 = 0.002966, holds).
+        (
+            _home(_near_zero(128)),
+            {
+                "edge_without": [-0.001414, 0.094941, 0.067946, 0.064835, 0.071006],
+                "erases": [True, False, False, False, False],
+            },
+        ),
+        (
+            _home(_near_zero(129)),
+            {
+                "edge_without": [0.002966, 0.094941, 0.067067, 0.063956, 0.070128],
+                "erases": [False, False, False, False, False],
+                "fragile": False,
+            },
         ),
     ],
     "prop.offer_rows": [

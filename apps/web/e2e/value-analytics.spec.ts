@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { API, logIn, openMoreOnPhone, sidewaysOverflow, signUp } from "./helpers";
+import { API, logIn, openMoreOnPhone, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /** Wording the value screen must never use, anywhere on the page (brand voice, banned claims). */
 const BANNED = [/guarantee/i, /free money/i, /\blocks?\b/i, /risk[- ]free/i, /\+\s?ev pick/i, /best bets?\b/i, /sure thing/i, /can[’']t lose/i, /top picks?/i];
@@ -85,6 +85,112 @@ test.describe("value screen", () => {
     await track.click();
     await expect(page).toHaveURL(/\/app\/games\/[^?]+\?market=\w+#quickbet-heading$/);
     await expect(page.getByRole("region", { name: "Track a bet on this game" })).toBeVisible();
+  });
+
+  test("with the consensus stress test on, each row opens by keyboard to the books behind it", async ({ page, request }) => {
+    await setFlag(request, "consensus_stress", true);
+    try {
+      const screen = await (await request.get(`${API}/v1/value`, { params: { stress: "true" } })).json();
+      expect((await page.goto("/app/value"))?.status()).toBe(200);
+      const panel = page.getByRole("region", { name: "Prices above the consensus" });
+      const disclosures = panel.getByTestId("consensus-stress").filter({ visible: true });
+      if (screen.rows.length === 0) {
+        // Synthetic rows come and go; with none there is nothing to disclose.
+        await expect(panel.getByText("Nothing qualifies right now")).toBeVisible();
+        await expect(disclosures).toHaveCount(0);
+      } else {
+        // Every row the API sent carries its stress test, and every visible row shows it.
+        for (const row of screen.rows) expect(row.stress.books.length).toBe(row.books_in_consensus + 1);
+        const first = disclosures.first();
+        const summary = first.locator("summary");
+        await expect(summary).toContainText(/^Stress test: (Fragile|The best price still beats the consensus)/);
+        await expect(first.getByRole("table")).toBeHidden();
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        const table = first.getByRole("table");
+        await expect(table).toBeVisible();
+        for (const column of ["Book", "Role", "Quote age", "No-vig probability", "Best price without it", "Consensus without it", "Edge without it"]) {
+          await expect(table.getByRole("columnheader", { name: column, exact: true })).toBeVisible();
+        }
+        // The disclosure belongs to its row (a card, or the table body that holds the row and its stress row): one line
+        // per book, the row's best book in the "Best price" role.
+        const container = first.locator("xpath=ancestor::*[self::li or self::tbody][1]");
+        const consensus = Number((await container.getByText(/Consensus of \d+ other books?/).first().innerText()).match(/\d+/)?.[0]);
+        await expect(table.locator("tbody tr")).toHaveCount(consensus + 1);
+        const bestName = (await container.getByText(/^at /).first().innerText()).replace(/^at /, "");
+        await expect(table.locator("tbody tr").filter({ has: page.getByRole("cell", { name: "Best price", exact: true }) }).locator("th")).toHaveText(bestName);
+        await expect(table.locator("tbody tr").first()).toContainText(/\d+ s/);
+        await expect(first).toContainText("not against your minimum-edge filter");
+        await expect(first).toContainText("It is not a prediction.");
+      }
+      const text = await page.locator("body").innerText();
+      for (const banned of BANNED) expect(text, String(banned)).not.toMatch(banned);
+      expect(await sidewaysOverflow(page)).toBeLessThanOrEqual(1);
+    } finally {
+      await setFlag(request, "consensus_stress", false);
+    }
+  });
+
+  test("an open stress test never makes the page scroll sideways or widen the value table", async ({ page, request }, testInfo) => {
+    test.setTimeout(240_000);
+    await setFlag(request, "consensus_stress", true);
+    try {
+      // Signed in, so the table has its Track column: the widest table the screen shows.
+      await signUp(page, "stress-width");
+      const panel = page.getByRole("region", { name: "Prices above the consensus" });
+      const disclosures = panel.getByTestId("consensus-stress").filter({ visible: true });
+      // Synthetic value rows come and go with the prices: load the screen again until it lists one.
+      await expect(async () => {
+        await page.goto("/app/value");
+        await expect(disclosures.first(), "a value row with its stress test").toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 150_000, intervals: [5_000] });
+
+      const desktop = testInfo.project.name !== "mobile";
+      const tableRegion = panel.getByRole("region", { name: "Table, scrolls sideways" });
+      const valueTable = tableRegion.getByRole("table").first();
+      for (const width of desktop ? [1280, 1024] : [0]) {
+        if (width) await page.setViewportSize({ width, height: 900 });
+        // The row with the most books has the longest stress table.
+        const counts = await disclosures.evaluateAll((all) => all.map((element) => element.querySelectorAll("tbody tr").length));
+        const disclosure = disclosures.nth(counts.indexOf(Math.max(...counts)));
+        const summary = disclosure.locator("summary");
+        const tableWidth = () => valueTable.evaluate((table) => Math.round(table.getBoundingClientRect().width));
+        const before = desktop ? await tableWidth() : 0;
+
+        // Still a native disclosure: it opens and closes from the keyboard, and the browser exposes its state.
+        await summary.focus();
+        await page.keyboard.press("Enter");
+        await expect(disclosure).toHaveAttribute("open", "");
+        const stressTable = disclosure.getByRole("table");
+        await expect(stressTable).toBeVisible();
+
+        expect(await sidewaysOverflow(page), `page width at ${width || "phone"}`).toBeLessThanOrEqual(1);
+        // The stress table fits, or scrolls inside its own box, which is no wider than the panel or the value table.
+        const box = await disclosure.getByRole("region").evaluate((region) => {
+          const own = region.getBoundingClientRect();
+          const valueTable = region.closest('[role="region"][aria-label="Table, scrolls sideways"]')?.querySelector("table");
+          return { width: own.width, limit: (valueTable ?? region.closest("li"))!.getBoundingClientRect().width };
+        });
+        expect(box.width).toBeLessThanOrEqual(box.limit + 1);
+        if (desktop) {
+          // Opening it leaves the value table's columns as they were; at 1280 the table fits without scrolling.
+          expect(await tableWidth(), `value table width at ${width}`).toBe(before);
+          if (width === 1280) {
+            expect(await tableRegion.evaluate((region) => region.scrollWidth - region.clientWidth)).toBeLessThanOrEqual(1);
+          }
+        }
+        await page.keyboard.press("Enter");
+        await expect(disclosure).not.toHaveAttribute("open", "");
+      }
+    } finally {
+      await setFlag(request, "consensus_stress", false);
+    }
+  });
+
+  test("with the consensus stress test off, no row shows one", async ({ page }) => {
+    expect((await page.goto("/app/value"))?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "Value" })).toBeVisible();
+    await expect(page.getByTestId("consensus-stress")).toHaveCount(0);
   });
 });
 
