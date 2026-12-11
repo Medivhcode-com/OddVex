@@ -213,6 +213,13 @@ _SPECS = (
         "and how it compared with the closing line. Needs snapshot_archive to build new "
         "records.",
     ),
+    FlagSpec(
+        "market_search",
+        False,
+        "Plain-English market search: type a player or a team and a market to open that "
+        "market's page. When a phrase fits more than one, it asks the user to choose; when "
+        "OddVex does not carry the market, it says so. Shows no prices.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

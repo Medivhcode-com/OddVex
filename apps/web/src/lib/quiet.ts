@@ -80,6 +80,8 @@ export const QUIET_HIDDEN_PATHS: readonly QuietPath[] = [
   { path: "/app/community" },
   // F01 Check My Bet: each leg's fair price and the best price available now.
   { path: "/app/check" },
+  // F13 market search: it exists to open current market pages (OQ-110).
+  { path: "/app/search" },
 ];
 
 const OUTSIDE_APP = "Outside the signed-in app; shows no current prices (the sample board is fixed, fictional data).";

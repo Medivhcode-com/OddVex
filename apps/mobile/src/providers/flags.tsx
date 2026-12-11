@@ -24,7 +24,8 @@ export type FlagKey =
   | 'consensus_stress'
   | 'trend_stress'
   | 'quiet_mode'
-  | 'open_scorecards';
+  | 'open_scorecards'
+  | 'market_search';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

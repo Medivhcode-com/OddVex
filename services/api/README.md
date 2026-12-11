@@ -159,6 +159,7 @@ Errors always use one envelope, including validation errors and 404s:
 | Organisations (organisation key, flag `entitlement_keys`) | `GET /v1/b2b/entitlements` |
 | Moderation (admin, flag `community`) | `GET /v1/admin/community/overview`, `GET /v1/admin/community/reports`, `POST /v1/admin/community/reports/{id}/resolve`, `POST /v1/admin/community/restore` |
 | Dev (404 in production) | `GET /v1/dev/email-outbox/latest?to=` |
+| Market search (flag `market_search`) | `POST /v1/search/markets` (`docs/features/f13.md`) |
 
 ### Feature flags
 
@@ -179,6 +180,7 @@ that is off answers `404 feature_disabled` with `details.flag`. In code:
 | `premium_gating` | off | Whether plan entitlements are enforced. **Turning it on is a pricing decision: Founder approval first** |
 | `entitlement_keys` | off | Whether grants (Pro, a one-league pass, a Premium grant) and organisation (b2b) keys are read, and the eight routes that manage and use them. It sets no price; `premium_gating` still decides whether anything is enforced (`docs/features/p0-3.md`) |
 | `data_feeds` | off | Only what `FeedsDep` and `feeds_for` return (P0.5, `docs/features/p0-5.md`): off, every data feed answers unknown or empty; on, the synthetic fixtures (with the synthetic sports provider only). Nothing reads a feed yet, so it changes no response |
+| `market_search` | off | `POST /v1/search/markets` (F13, `docs/features/f13.md`); the web Search entry and page and the mobile search button and screen read the same flag |
 
 ### Plans and entitlements (no billing)
 

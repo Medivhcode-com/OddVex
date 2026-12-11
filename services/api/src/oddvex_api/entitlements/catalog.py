@@ -131,4 +131,5 @@ CATALOG: dict[str, Feature] = {
     "consensus_stress": _same_for_everyone(Entitlement(True)),
     "trend_stress": _same_for_everyone(Entitlement(True)),
     "scorecards": _same_for_everyone(Entitlement(True)),
+    "market_search": _same_for_everyone(Entitlement(True)),
 }

@@ -67,6 +67,8 @@ import type {
   PropWindow,
   QuietMode,
   RecordsOverview,
+  SearchRefine,
+  SearchResult,
   StakeReminder,
   SyncConnection,
   SyncDelete,
@@ -591,6 +593,18 @@ export function quantParlay(body: ParlayRequest): Promise<ParlayResult> {
 
 export function askAssistant(message: string): Promise<AssistantReply> {
   return apiRequest<AssistantReply>('/v1/assistant/query', { auth: 'optional', body: { message } });
+}
+
+// Market search (F13)
+
+/**
+ * Finds the market a phrase names. The phrase goes in the POST body, never in the URL: free text can hold a
+ * crisis disclosure, and URLs are logged by the shared proxy. The pins come back unchanged from a choice's
+ * `refine`, two team ids as a list. The token goes when there is one.
+ */
+export function searchMarkets(input: { q: string } & Partial<SearchRefine>, signal?: AbortSignal): Promise<SearchResult> {
+  const body = { q: input.q, player_id: input.player_id ?? null, team_id: [...(input.team_id ?? [])], event_id: input.event_id ?? null };
+  return apiRequest<SearchResult>('/v1/search/markets', { method: 'POST', auth: 'optional', body, signal });
 }
 
 // Sportsbook sync (mock provider only)

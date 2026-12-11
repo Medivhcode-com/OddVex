@@ -42,3 +42,14 @@ describe("flagsForPath", () => {
     expect(APP_NAV.find((item) => item.href === "/app/community")?.flag).toBe("community");
   });
 });
+
+describe("market search (F13)", () => {
+  it("puts the search page behind its flag, and only the page itself", () => {
+    expect(flagsForPath("/app/search")).toEqual(["market_search"]);
+    expect(flagsForPath("/app/search/")).toEqual(["market_search"]);
+    expect(flagsForPath("/app/searchx")).toEqual([]);
+  });
+  it("lists the Search entry behind the same flag, so it is hidden while the flag is off", () => {
+    expect(APP_NAV.find((item) => item.href === "/app/search")?.flag).toBe("market_search");
+  });
+});

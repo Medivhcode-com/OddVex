@@ -1,0 +1,2546 @@
+{
+ "_comment": "F13 fixture phrases on SyntheticProvider(seed=20260101) at 2026-03-14T19:30Z. The outcome of every entry was chosen by hand; labels, details and explanations are the catalogue's own text for those ids. Not computed by the resolver.",
+ "resolve_or_choose": [
+  {
+   "q": "Evander Tidewell boards over 8.5",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Rebounds. Numbers in a search are not used.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "rebounds"
+    }
+   }
+  },
+  {
+   "q": "Cormac Tidewell vs Lanterns points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Cormac Tidewell (Ironvale Anvils, NBA): Points. A team named after vs, at or against is read as the opponent and is not used to find the player.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_irv_4",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Evander Tidewell points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Evander Tidewell pts",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "EVANDER TIDEWELL REB",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Rebounds.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "rebounds"
+    }
+   }
+  },
+  {
+   "q": "evander tidewell ast",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Assists.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "assists"
+    }
+   }
+  },
+  {
+   "q": "Evander Tidewell 3s",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Threes made.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "threes"
+    }
+   }
+  },
+  {
+   "q": "Evander Tidewell three-pointers",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Threes made.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "threes"
+    }
+   }
+  },
+  {
+   "q": "Ivo Ravensworth assists",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Ivo Ravensworth (Ironvale Anvils, NBA): Assists.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_irv_2",
+     "market": "assists"
+    }
+   }
+  },
+  {
+   "q": "Zeph Windermoor threes",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Zeph Windermoor (Port Sable Lanterns, NBA): Threes made.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_psl_3",
+     "market": "threes"
+    }
+   }
+  },
+  {
+   "q": "Lucan Mossgrove rebounds",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Lucan Mossgrove (Harbor City Tides, NBA): Rebounds.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_4",
+     "market": "rebounds"
+    }
+   }
+  },
+  {
+   "q": "Oren Flintlock passing yards",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Oren Flintlock (Granite Falls Boulders, NFL): Passing yards.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_grf_1",
+     "market": "passing_yards"
+    }
+   }
+  },
+  {
+   "q": "Jessup Tanglewood pass yards",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Jessup Tanglewood (Westmere Wardens, NFL): Passing yards.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_wmr_1",
+     "market": "passing_yards"
+    }
+   }
+  },
+  {
+   "q": "Osric Pellgrave rush yds",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Osric Pellgrave (Granite Falls Boulders, NFL): Rushing yards.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_grf_2",
+     "market": "rushing_yards"
+    }
+   }
+  },
+  {
+   "q": "Maddox Rookwood rushing yards",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Maddox Rookwood (Westmere Wardens, NFL): Rushing yards.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_wmr_2",
+     "market": "rushing_yards"
+    }
+   }
+  },
+  {
+   "q": "Dax Blackmere catches",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Dax Blackmere (Westmere Wardens, NFL): Receptions.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_wmr_3",
+     "market": "receptions"
+    }
+   }
+  },
+  {
+   "q": "Fenn Greenhalgh receptions",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Fenn Greenhalgh (Westmere Wardens, NFL): Receptions.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_wmr_4",
+     "market": "receptions"
+    }
+   }
+  },
+  {
+   "q": "Tobin Varrow rec",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Tobin Varrow (Thornfield Stags, NFL): Receptions.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_thf_2",
+     "market": "receptions"
+    }
+   }
+  },
+  {
+   "q": "Lucan Ironsides hits",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Lucan Ironsides (Millbrook Millwrights, MLB): Hits.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_mlb_mlb_1",
+     "market": "hits"
+    }
+   }
+  },
+  {
+   "q": "Levan Dovehollow ks",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Levan Dovehollow (Millbrook Millwrights, MLB): Strikeouts.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_mlb_mlb_4",
+     "market": "strikeouts"
+    }
+   }
+  },
+  {
+   "q": "Hollis Vantreese strikeouts",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Hollis Vantreese (Sunhaven Skylarks, MLB): Strikeouts.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_mlb_snh_4",
+     "market": "strikeouts"
+    }
+   }
+  },
+  {
+   "q": "Zeph Tanglewood sog",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Zeph Tanglewood (Frostholm Glaciers, NHL): Shots.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nhl_frh_1",
+     "market": "shots"
+    }
+   }
+  },
+  {
+   "q": "Idris Tidewell points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Idris Tidewell (Coldspring Ospreys, NHL): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nhl_csp_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Tavish Tidewell shots",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Tavish Tidewell (Aldermoor Athletic, Soccer): Shots.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_soccer_ald_1",
+     "market": "shots"
+    }
+   }
+  },
+  {
+   "q": "Évander Tidewell points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "ＥＶＡＮＤＥＲ ＴＩＤＥＷＥＬＬ points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "show me Evander Tidewell's points please",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Tidewell Tides points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Quillfeather nfl passing yards",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Marek Quillfeather (Thornfield Stags, NFL): Passing yards.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_thf_1",
+     "market": "passing_yards"
+    }
+   }
+  },
+  {
+   "q": "Yarrowby shots",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Idris Yarrowby (Frostholm Glaciers, NHL): Shots.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nhl_frh_4",
+     "market": "shots"
+    }
+   }
+  },
+  {
+   "q": "Corwin Quillfeather o25.5 points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Corwin Quillfeather (Larkspur Bay Herons, NBA): Points. Numbers in a search are not used.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_lkb_2",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Evander Tidewell total points",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Evander Tidewell points over under",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Marek Quillfeather passing yds",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Marek Quillfeather (Thornfield Stags, NFL): Passing yards.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_thf_1",
+     "market": "passing_yards"
+    }
+   }
+  },
+  {
+   "q": "Nico Tidewell shots on goal",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Nico Tidewell (Winterbourne Lodestars, NHL): Shots.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nhl_wtb_1",
+     "market": "shots"
+    }
+   }
+  },
+  {
+   "q": "Garrick Vantreese receptions",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Garrick Vantreese (Dunmarrow Quarrymen, NFL): Receptions.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nfl_dnm_3",
+     "market": "receptions"
+    }
+   }
+  },
+  {
+   "q": "Kasimir Ravensworth 3pm",
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Kasimir Ravensworth (Copper Ridge Kestrels, NBA): Threes made.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_cpr_2",
+     "market": "threes"
+    }
+   }
+  },
+  {
+   "q": "Tides Kestrels spread",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC: Spread.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260316_3",
+     "market": "spread"
+    }
+   }
+  },
+  {
+   "q": "Glaciers Lodestars puck line",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Winterbourne Lodestars at Frostholm Glaciers, Sat 14 Mar, 21:00 UTC: Spread.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nhl_20260314_3",
+     "market": "spread"
+    }
+   }
+  },
+  {
+   "q": "Skylarks Bellringers run line",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Sunhaven Skylarks at Oakhollow Bellringers, Sat 14 Mar, 20:00 UTC: Spread.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_mlb_20260314_3",
+     "market": "spread"
+    }
+   }
+  },
+  {
+   "q": "Castlereach Greyhaven draw",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Castlereach United at Greyhaven Borough, Mon 16 Mar, 16:00 UTC: Moneyline.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_soccer_20260316_2",
+     "market": "moneyline"
+    }
+   }
+  },
+  {
+   "q": "Tides Kestrels ml",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC: Moneyline.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260316_3",
+     "market": "moneyline"
+    }
+   }
+  },
+  {
+   "q": "Tides Kestrels o/u",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC: Total (game).",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260316_3",
+     "market": "total"
+    }
+   }
+  },
+  {
+   "q": "Herons Drifters total",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Saltmarsh Drifters at Larkspur Bay Herons, Mon 16 Mar, 12:00 UTC: Total (game).",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260316_2",
+     "market": "total"
+    }
+   }
+  },
+  {
+   "q": "Anvils Lanterns moneyline",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Ironvale Anvils at Port Sable Lanterns, Sat 14 Mar, 18:00 UTC: Moneyline.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260314_3",
+     "market": "moneyline"
+    }
+   }
+  },
+  {
+   "q": "HCT CPR total points",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC: Total (game).",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260316_3",
+     "market": "total"
+    }
+   }
+  },
+  {
+   "q": "Ferrymen Harriers spread",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Highmoor Harriers at Brackwater Ferrymen, Sun 15 Mar, 07:00 UTC: Spread.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nfl_20260315_1",
+     "market": "spread"
+    }
+   }
+  },
+  {
+   "q": "Ospreys Starlings moneyline",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Borealis Bay Starlings at Coldspring Ospreys, Tue 17 Mar, 09:00 UTC: Moneyline.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nhl_20260317_1",
+     "market": "moneyline"
+    }
+   }
+  },
+  {
+   "q": "Gantries Tinkers total",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Stonewick Gantries at Kettle Harbor Tinkers, Mon 16 Mar, 21:00 UTC: Total (game).",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nhl_20260316_3",
+     "market": "total"
+    }
+   }
+  },
+  {
+   "q": "Aldermoor Hollowbrook money line",
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Hollowbrook Rangers at Aldermoor Athletic, Tue 17 Mar, 16:00 UTC: Moneyline.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_soccer_20260317_2",
+     "market": "moneyline"
+    }
+   }
+  },
+  {
+   "q": "Tides Gales total",
+   "pins": {
+    "event_id": "evt_nba_20260315_2"
+   },
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Harbor City Tides at Northgate Gales, Sun 15 Mar, 12:00 UTC: Total (game).",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260315_2",
+     "market": "total"
+    }
+   }
+  },
+  {
+   "q": "tidewell points",
+   "pins": {
+    "player_id": "plr_nba_hct_1"
+   },
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Evander Tidewell (Harbor City Tides, NBA): Points.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_hct_1",
+     "market": "points"
+    }
+   }
+  },
+  {
+   "q": "Tides spread",
+   "pins": {
+    "event_id": "evt_nba_20260316_3"
+   },
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC: Spread.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260316_3",
+     "market": "spread"
+    }
+   }
+  },
+  {
+   "q": "Tides total",
+   "pins": {
+    "event_id": "evt_nba_20260318_1"
+   },
+   "expect": {
+    "status": "resolved",
+    "reason": "event_market",
+    "explanation": "Northgate Gales at Harbor City Tides, Wed 18 Mar, 06:00 UTC: Total (game). This is the game total for both teams. OddVex does not carry team totals.",
+    "target": {
+     "kind": "event_market",
+     "id": "evt_nba_20260318_1",
+     "market": "total"
+    }
+   }
+  },
+  {
+   "q": "Ravensworth assists",
+   "pins": {
+    "player_id": "plr_nba_cpr_2"
+   },
+   "expect": {
+    "status": "resolved",
+    "reason": "player_market",
+    "explanation": "Kasimir Ravensworth (Copper Ridge Kestrels, NBA): Assists.",
+    "target": {
+     "kind": "player_market",
+     "id": "plr_nba_cpr_2",
+     "market": "assists"
+    }
+   }
+  },
+  {
+   "q": "tidewell points",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Tidewell. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_hct_1",
+      "market": "points",
+      "label": "Evander Tidewell",
+      "detail": "Harbor City Tides, NBA, G"
+     },
+     {
+      "id": "plr_nba_irv_4",
+      "market": "points",
+      "label": "Cormac Tidewell",
+      "detail": "Ironvale Anvils, NBA, C"
+     },
+     {
+      "id": "plr_nba_psl_1",
+      "market": "points",
+      "label": "Osric Tidewell",
+      "detail": "Port Sable Lanterns, NBA, G"
+     },
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "points",
+      "label": "Idris Tidewell",
+      "detail": "Coldspring Ospreys, NHL, C"
+     },
+     {
+      "id": "plr_nhl_wtb_1",
+      "market": "points",
+      "label": "Nico Tidewell",
+      "detail": "Winterbourne Lodestars, NHL, C"
+     },
+     {
+      "id": "plr_soccer_ald_1",
+      "market": null,
+      "label": "Tavish Tidewell",
+      "detail": "Aldermoor Athletic, Soccer, FW, no Points market"
+     },
+     {
+      "id": "plr_soccer_fwv_2",
+      "market": null,
+      "label": "Garrick Tidewell",
+      "detail": "Fenwick Vale Albion, Soccer, FW, no Points market"
+     },
+     {
+      "id": "plr_soccer_hbr_1",
+      "market": null,
+      "label": "Levan Tidewell",
+      "detail": "Hollowbrook Rangers, Soccer, FW, no Points market"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tidewell vs Anvils points",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Tidewell. They differ by team, league and position. Choose one. A team named after vs, at or against is read as the opponent and is not used to find the player.",
+    "choices": [
+     {
+      "id": "plr_nba_hct_1",
+      "market": "points",
+      "label": "Evander Tidewell",
+      "detail": "Harbor City Tides, NBA, G"
+     },
+     {
+      "id": "plr_nba_irv_4",
+      "market": "points",
+      "label": "Cormac Tidewell",
+      "detail": "Ironvale Anvils, NBA, C"
+     },
+     {
+      "id": "plr_nba_psl_1",
+      "market": "points",
+      "label": "Osric Tidewell",
+      "detail": "Port Sable Lanterns, NBA, G"
+     },
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "points",
+      "label": "Idris Tidewell",
+      "detail": "Coldspring Ospreys, NHL, C"
+     },
+     {
+      "id": "plr_nhl_wtb_1",
+      "market": "points",
+      "label": "Nico Tidewell",
+      "detail": "Winterbourne Lodestars, NHL, C"
+     },
+     {
+      "id": "plr_soccer_ald_1",
+      "market": null,
+      "label": "Tavish Tidewell",
+      "detail": "Aldermoor Athletic, Soccer, FW, no Points market"
+     },
+     {
+      "id": "plr_soccer_fwv_2",
+      "market": null,
+      "label": "Garrick Tidewell",
+      "detail": "Fenwick Vale Albion, Soccer, FW, no Points market"
+     },
+     {
+      "id": "plr_soccer_hbr_1",
+      "market": null,
+      "label": "Levan Tidewell",
+      "detail": "Hollowbrook Rangers, Soccer, FW, no Points market"
+     }
+    ]
+   }
+  },
+  {
+   "q": "tidewell",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Tidewell. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_hct_1",
+      "market": null,
+      "label": "Evander Tidewell",
+      "detail": "Harbor City Tides, NBA, G"
+     },
+     {
+      "id": "plr_nba_irv_4",
+      "market": null,
+      "label": "Cormac Tidewell",
+      "detail": "Ironvale Anvils, NBA, C"
+     },
+     {
+      "id": "plr_nba_psl_1",
+      "market": null,
+      "label": "Osric Tidewell",
+      "detail": "Port Sable Lanterns, NBA, G"
+     },
+     {
+      "id": "plr_nhl_csp_1",
+      "market": null,
+      "label": "Idris Tidewell",
+      "detail": "Coldspring Ospreys, NHL, C"
+     },
+     {
+      "id": "plr_nhl_wtb_1",
+      "market": null,
+      "label": "Nico Tidewell",
+      "detail": "Winterbourne Lodestars, NHL, C"
+     },
+     {
+      "id": "plr_soccer_ald_1",
+      "market": null,
+      "label": "Tavish Tidewell",
+      "detail": "Aldermoor Athletic, Soccer, FW"
+     },
+     {
+      "id": "plr_soccer_fwv_2",
+      "market": null,
+      "label": "Garrick Tidewell",
+      "detail": "Fenwick Vale Albion, Soccer, FW"
+     },
+     {
+      "id": "plr_soccer_hbr_1",
+      "market": null,
+      "label": "Levan Tidewell",
+      "detail": "Hollowbrook Rangers, Soccer, FW"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tidewell nhl points",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Tidewell. They differ by team. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "points",
+      "label": "Idris Tidewell",
+      "detail": "Coldspring Ospreys, NHL, C"
+     },
+     {
+      "id": "plr_nhl_wtb_1",
+      "market": "points",
+      "label": "Nico Tidewell",
+      "detail": "Winterbourne Lodestars, NHL, C"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Evander Tidewell Cormac Tidewell points",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player matches. They differ by team and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_hct_1",
+      "market": "points",
+      "label": "Evander Tidewell",
+      "detail": "Harbor City Tides, NBA, G"
+     },
+     {
+      "id": "plr_nba_irv_4",
+      "market": "points",
+      "label": "Cormac Tidewell",
+      "detail": "Ironvale Anvils, NBA, C"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Peverell rebounds",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Peverell. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_irv_1",
+      "market": "rebounds",
+      "label": "Fenn Peverell",
+      "detail": "Ironvale Anvils, NBA, G"
+     },
+     {
+      "id": "plr_nba_irv_3",
+      "market": "rebounds",
+      "label": "Levan Peverell",
+      "detail": "Ironvale Anvils, NBA, F"
+     },
+     {
+      "id": "plr_nba_ngt_4",
+      "market": "rebounds",
+      "label": "Soren Peverell",
+      "detail": "Northgate Gales, NBA, C"
+     },
+     {
+      "id": "plr_mlb_pnc_4",
+      "market": null,
+      "label": "Corwin Peverell",
+      "detail": "Pinecrest Lamplighters, MLB, SP, no Rebounds market"
+     },
+     {
+      "id": "plr_soccer_csr_4",
+      "market": null,
+      "label": "Cormac Peverell",
+      "detail": "Castlereach United, Soccer, MF, no Rebounds market"
+     },
+     {
+      "id": "plr_soccer_emw_1",
+      "market": null,
+      "label": "Dax Peverell",
+      "detail": "Eastmarch Wanderers, Soccer, FW, no Rebounds market"
+     },
+     {
+      "id": "plr_soccer_fwv_3",
+      "market": null,
+      "label": "Emeric Peverell",
+      "detail": "Fenwick Vale Albion, Soccer, MF, no Rebounds market"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Ravensworth nba assists",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Ravensworth. They differ by team and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_cpr_2",
+      "market": "assists",
+      "label": "Kasimir Ravensworth",
+      "detail": "Copper Ridge Kestrels, NBA, G"
+     },
+     {
+      "id": "plr_nba_emb_2",
+      "market": "assists",
+      "label": "Zeph Ravensworth",
+      "detail": "Emberton Cinders, NBA, G"
+     },
+     {
+      "id": "plr_nba_irv_2",
+      "market": "assists",
+      "label": "Ivo Ravensworth",
+      "detail": "Ironvale Anvils, NBA, G"
+     },
+     {
+      "id": "plr_nba_lkb_4",
+      "market": "assists",
+      "label": "Wystan Ravensworth",
+      "detail": "Larkspur Bay Herons, NBA, C"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Faircloth shots",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Faircloth. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_cpr_4",
+      "market": null,
+      "label": "Lucan Faircloth",
+      "detail": "Copper Ridge Kestrels, NBA, C, no Shots market"
+     },
+     {
+      "id": "plr_nba_ngt_3",
+      "market": null,
+      "label": "Wystan Faircloth",
+      "detail": "Northgate Gales, NBA, F, no Shots market"
+     },
+     {
+      "id": "plr_nba_psl_2",
+      "market": null,
+      "label": "Tobin Faircloth",
+      "detail": "Port Sable Lanterns, NBA, G, no Shots market"
+     },
+     {
+      "id": "plr_nhl_brb_2",
+      "market": "shots",
+      "label": "Hollis Faircloth",
+      "detail": "Borealis Bay Starlings, NHL, LW"
+     },
+     {
+      "id": "plr_nhl_brb_3",
+      "market": "shots",
+      "label": "Zeph Faircloth",
+      "detail": "Borealis Bay Starlings, NHL, RW"
+     },
+     {
+      "id": "plr_soccer_hbr_4",
+      "market": "shots",
+      "label": "Brannock Faircloth",
+      "detail": "Hollowbrook Rangers, Soccer, MF"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Wexcombe soccer shots",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Wexcombe. They differ by position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_soccer_ald_2",
+      "market": "shots",
+      "label": "Brannock Wexcombe",
+      "detail": "Aldermoor Athletic, Soccer, FW"
+     },
+     {
+      "id": "plr_soccer_ald_4",
+      "market": "shots",
+      "label": "Evander Wexcombe",
+      "detail": "Aldermoor Athletic, Soccer, MF"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Drummick receptions",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Drummick. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_ngt_2",
+      "market": null,
+      "label": "Idris Drummick",
+      "detail": "Northgate Gales, NBA, G, no Receptions market"
+     },
+     {
+      "id": "plr_nfl_brw_3",
+      "market": "receptions",
+      "label": "Corwin Drummick",
+      "detail": "Brackwater Ferrymen, NFL, WR"
+     },
+     {
+      "id": "plr_nfl_clk_4",
+      "market": "receptions",
+      "label": "Cormac Drummick",
+      "detail": "Cinder Lake Voyagers, NFL, WR"
+     },
+     {
+      "id": "plr_nfl_thf_3",
+      "market": "receptions",
+      "label": "Tavish Drummick",
+      "detail": "Thornfield Stags, NFL, WR"
+     },
+     {
+      "id": "plr_nhl_icf_2",
+      "market": null,
+      "label": "Osric Drummick",
+      "detail": "Icefall Marmots, NHL, LW, no Receptions market"
+     },
+     {
+      "id": "plr_nhl_kth_1",
+      "market": null,
+      "label": "Jessup Drummick",
+      "detail": "Kettle Harbor Tinkers, NHL, C, no Receptions market"
+     },
+     {
+      "id": "plr_soccer_bwr_4",
+      "market": null,
+      "label": "Dax Drummick",
+      "detail": "Brightwater Rovers, Soccer, MF, no Receptions market"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Blackmere vs Kestrels hits",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Blackmere. They differ by team, league and position. Choose one. A team named after vs, at or against is read as the opponent and is not used to find the player.",
+    "choices": [
+     {
+      "id": "plr_nba_slt_1",
+      "market": null,
+      "label": "Piers Blackmere",
+      "detail": "Saltmarsh Drifters, NBA, G, no Hits market"
+     },
+     {
+      "id": "plr_nfl_wmr_3",
+      "market": null,
+      "label": "Dax Blackmere",
+      "detail": "Westmere Wardens, NFL, WR, no Hits market"
+     },
+     {
+      "id": "plr_mlb_fwd_4",
+      "market": null,
+      "label": "Lorcan Blackmere",
+      "detail": "Fairwind Halyards, MLB, SP, no Hits market"
+     },
+     {
+      "id": "plr_mlb_mrp_3",
+      "market": "hits",
+      "label": "Maddox Blackmere",
+      "detail": "Marrow Point Beacons, MLB, C"
+     },
+     {
+      "id": "plr_nhl_kth_2",
+      "market": null,
+      "label": "Hollis Blackmere",
+      "detail": "Kettle Harbor Tinkers, NHL, LW, no Hits market"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Halloway points",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Halloway. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_emb_1",
+      "market": "points",
+      "label": "Lorcan Halloway",
+      "detail": "Emberton Cinders, NBA, G"
+     },
+     {
+      "id": "plr_nba_emb_3",
+      "market": "points",
+      "label": "Oren Halloway",
+      "detail": "Emberton Cinders, NBA, F"
+     },
+     {
+      "id": "plr_nfl_hmr_2",
+      "market": null,
+      "label": "Evander Halloway",
+      "detail": "Highmoor Harriers, NFL, RB, no Points market"
+     },
+     {
+      "id": "plr_soccer_grh_4",
+      "market": null,
+      "label": "Levan Halloway",
+      "detail": "Greyhaven Borough, Soccer, MF, no Points market"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Rookwood",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Rookwood. They differ by team, league and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_cpr_1",
+      "market": null,
+      "label": "Quill Rookwood",
+      "detail": "Copper Ridge Kestrels, NBA, G"
+     },
+     {
+      "id": "plr_nfl_clk_1",
+      "market": null,
+      "label": "Jorah Rookwood",
+      "detail": "Cinder Lake Voyagers, NFL, QB"
+     },
+     {
+      "id": "plr_nfl_wmr_2",
+      "market": null,
+      "label": "Maddox Rookwood",
+      "detail": "Westmere Wardens, NFL, RB"
+     },
+     {
+      "id": "plr_mlb_tlg_3",
+      "market": null,
+      "label": "Idris Rookwood",
+      "detail": "Tallgrass Windmills, MLB, C"
+     },
+     {
+      "id": "plr_nhl_csp_3",
+      "market": null,
+      "label": "Brannock Rookwood",
+      "detail": "Coldspring Ospreys, NHL, RW"
+     },
+     {
+      "id": "plr_soccer_emw_3",
+      "market": null,
+      "label": "Nico Rookwood",
+      "detail": "Eastmarch Wanderers, Soccer, MF"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Coldbrook mlb",
+   "expect": {
+    "status": "choose",
+    "reason": "entity",
+    "explanation": "More than one player is named Coldbrook. They differ by team and position. Choose one.",
+    "choices": [
+     {
+      "id": "plr_mlb_pnc_3",
+      "market": null,
+      "label": "Fenn Coldbrook",
+      "detail": "Pinecrest Lamplighters, MLB, C"
+     },
+     {
+      "id": "plr_mlb_rdw_4",
+      "market": null,
+      "label": "Tobin Coldbrook",
+      "detail": "Redwater Clockmakers, MLB, SP"
+     },
+     {
+      "id": "plr_mlb_snh_1",
+      "market": null,
+      "label": "Marek Coldbrook",
+      "detail": "Sunhaven Skylarks, MLB, OF"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides Gales total",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Harbor City Tides and Northgate Gales play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "total",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Sun 15 Mar, 12:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "total",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Tue 17 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_1",
+      "market": "total",
+      "label": "Northgate Gales at Harbor City Tides",
+      "detail": "NBA, Wed 18 Mar, 06:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "The Harbor City Tides have more than one game coming up. They differ by opponent and start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": null,
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Sun 15 Mar, 12:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": null,
+      "label": "Harbor City Tides at Copper Ridge Kestrels",
+      "detail": "NBA, Mon 16 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": null,
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Tue 17 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_1",
+      "market": null,
+      "label": "Northgate Gales at Harbor City Tides",
+      "detail": "NBA, Wed 18 Mar, 06:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides spread",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "The Harbor City Tides have more than one game coming up. They differ by opponent and start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "spread",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Sun 15 Mar, 12:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "spread",
+      "label": "Harbor City Tides at Copper Ridge Kestrels",
+      "detail": "NBA, Mon 16 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "spread",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Tue 17 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_1",
+      "market": "spread",
+      "label": "Northgate Gales at Harbor City Tides",
+      "detail": "NBA, Wed 18 Mar, 06:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides total",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "The Harbor City Tides have more than one game coming up. They differ by opponent and start time. Choose one. This is the game total for both teams. OddVex does not carry team totals.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "total",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Sun 15 Mar, 12:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "total",
+      "label": "Harbor City Tides at Copper Ridge Kestrels",
+      "detail": "NBA, Mon 16 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "total",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Tue 17 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_1",
+      "market": "total",
+      "label": "Northgate Gales at Harbor City Tides",
+      "detail": "NBA, Wed 18 Mar, 06:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "HCT moneyline",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "The Harbor City Tides have more than one game coming up. They differ by opponent and start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "moneyline",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Sun 15 Mar, 12:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "moneyline",
+      "label": "Harbor City Tides at Copper Ridge Kestrels",
+      "detail": "NBA, Mon 16 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "moneyline",
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Tue 17 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_1",
+      "market": "moneyline",
+      "label": "Northgate Gales at Harbor City Tides",
+      "detail": "NBA, Wed 18 Mar, 06:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Wardens Thunderheads spread",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Westmere Wardens and Ashgrove Thunderheads play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nfl_20260315_0",
+      "market": "spread",
+      "label": "Westmere Wardens at Ashgrove Thunderheads",
+      "detail": "NFL, Sun 15 Mar, 01:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260316_3",
+      "market": "spread",
+      "label": "Ashgrove Thunderheads at Westmere Wardens",
+      "detail": "NFL, Mon 16 Mar, 19:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260317_1",
+      "market": "spread",
+      "label": "Westmere Wardens at Ashgrove Thunderheads",
+      "detail": "NFL, Tue 17 Mar, 07:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260318_0",
+      "market": "spread",
+      "label": "Westmere Wardens at Ashgrove Thunderheads",
+      "detail": "NFL, Wed 18 Mar, 01:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Aldermoor Eastmarch draw",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Aldermoor Athletic and Eastmarch Wanderers play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_soccer_20260315_2",
+      "market": "moneyline",
+      "label": "Eastmarch Wanderers at Aldermoor Athletic",
+      "detail": "Soccer, Sun 15 Mar, 16:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_soccer_20260316_1",
+      "market": "moneyline",
+      "label": "Eastmarch Wanderers at Aldermoor Athletic",
+      "detail": "Soccer, Mon 16 Mar, 10:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_soccer_20260318_2",
+      "market": "moneyline",
+      "label": "Eastmarch Wanderers at Aldermoor Athletic",
+      "detail": "Soccer, Wed 18 Mar, 16:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Lodestars Marmots puck line",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Winterbourne Lodestars and Icefall Marmots play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nhl_20260315_1",
+      "market": "spread",
+      "label": "Icefall Marmots at Winterbourne Lodestars",
+      "detail": "NHL, Sun 15 Mar, 09:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nhl_20260316_0",
+      "market": "spread",
+      "label": "Winterbourne Lodestars at Icefall Marmots",
+      "detail": "NHL, Mon 16 Mar, 03:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nhl_20260318_1",
+      "market": "spread",
+      "label": "Winterbourne Lodestars at Icefall Marmots",
+      "detail": "NHL, Wed 18 Mar, 09:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Bellringers Clockmakers run line",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Oakhollow Bellringers and Redwater Clockmakers play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_mlb_20260315_1",
+      "market": "spread",
+      "label": "Oakhollow Bellringers at Redwater Clockmakers",
+      "detail": "MLB, Sun 15 Mar, 08:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_mlb_20260316_0",
+      "market": "spread",
+      "label": "Oakhollow Bellringers at Redwater Clockmakers",
+      "detail": "MLB, Mon 16 Mar, 02:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Glaciers",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "The Frostholm Glaciers have more than one game coming up. They differ by opponent and start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nhl_20260314_3",
+      "market": null,
+      "label": "Winterbourne Lodestars at Frostholm Glaciers",
+      "detail": "NHL, Sat 14 Mar, 21:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nhl_20260315_3",
+      "market": null,
+      "label": "Coldspring Ospreys at Frostholm Glaciers",
+      "detail": "NHL, Sun 15 Mar, 21:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nhl_20260316_1",
+      "market": null,
+      "label": "Frostholm Glaciers at Coldspring Ospreys",
+      "detail": "NHL, Mon 16 Mar, 09:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nhl_20260317_2",
+      "market": null,
+      "label": "Stonewick Gantries at Frostholm Glaciers",
+      "detail": "NHL, Tue 17 Mar, 15:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nhl_20260318_0",
+      "market": null,
+      "label": "Snowmere Sextants at Frostholm Glaciers",
+      "detail": "NHL, Wed 18 Mar, 03:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Cinders at Kestrels total",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Emberton Cinders and Copper Ridge Kestrels play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_0",
+      "market": "total",
+      "label": "Emberton Cinders at Copper Ridge Kestrels",
+      "detail": "NBA, Sun 15 Mar, 00:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_2",
+      "market": "total",
+      "label": "Emberton Cinders at Copper Ridge Kestrels",
+      "detail": "NBA, Wed 18 Mar, 12:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Stags Boulders moneyline",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Thornfield Stags and Granite Falls Boulders play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nfl_20260315_3",
+      "market": "moneyline",
+      "label": "Thornfield Stags at Granite Falls Boulders",
+      "detail": "NFL, Sun 15 Mar, 19:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260318_3",
+      "market": "moneyline",
+      "label": "Thornfield Stags at Granite Falls Boulders",
+      "detail": "NFL, Wed 18 Mar, 19:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Rovers Rangers total",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Brightwater Rovers and Hollowbrook Rangers play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_soccer_20260315_0",
+      "market": "total",
+      "label": "Hollowbrook Rangers at Brightwater Rovers",
+      "detail": "Soccer, Sun 15 Mar, 04:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_soccer_20260316_0",
+      "market": "total",
+      "label": "Brightwater Rovers at Hollowbrook Rangers",
+      "detail": "Soccer, Mon 16 Mar, 04:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "ASG total",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "The Ashgrove Thunderheads have more than one game coming up. They differ by opponent and start time. Choose one. This is the game total for both teams. OddVex does not carry team totals.",
+    "choices": [
+     {
+      "id": "evt_nfl_20260314_3",
+      "market": "total",
+      "label": "Highmoor Harriers at Ashgrove Thunderheads",
+      "detail": "NFL, Sat 14 Mar, 19:00 UTC, live"
+     },
+     {
+      "id": "evt_nfl_20260315_0",
+      "market": "total",
+      "label": "Westmere Wardens at Ashgrove Thunderheads",
+      "detail": "NFL, Sun 15 Mar, 01:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260316_3",
+      "market": "total",
+      "label": "Ashgrove Thunderheads at Westmere Wardens",
+      "detail": "NFL, Mon 16 Mar, 19:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260317_1",
+      "market": "total",
+      "label": "Westmere Wardens at Ashgrove Thunderheads",
+      "detail": "NFL, Tue 17 Mar, 07:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nfl_20260318_0",
+      "market": "total",
+      "label": "Westmere Wardens at Ashgrove Thunderheads",
+      "detail": "NFL, Wed 18 Mar, 01:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides vs Gales",
+   "expect": {
+    "status": "choose",
+    "reason": "event",
+    "explanation": "Harbor City Tides and Northgate Gales play more than once in the next few days. The games differ by start time. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": null,
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Sun 15 Mar, 12:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": null,
+      "label": "Harbor City Tides at Northgate Gales",
+      "detail": "NBA, Tue 17 Mar, 18:00 UTC, upcoming"
+     },
+     {
+      "id": "evt_nba_20260318_1",
+      "market": null,
+      "label": "Northgate Gales at Harbor City Tides",
+      "detail": "NBA, Wed 18 Mar, 06:00 UTC, upcoming"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Evander Tidewell",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Evander Tidewell.",
+    "choices": [
+     {
+      "id": "plr_nba_hct_1",
+      "market": "points",
+      "label": "Points",
+      "detail": "Evander Tidewell (Harbor City Tides)"
+     },
+     {
+      "id": "plr_nba_hct_1",
+      "market": "rebounds",
+      "label": "Rebounds",
+      "detail": "Evander Tidewell (Harbor City Tides)"
+     },
+     {
+      "id": "plr_nba_hct_1",
+      "market": "assists",
+      "label": "Assists",
+      "detail": "Evander Tidewell (Harbor City Tides)"
+     },
+     {
+      "id": "plr_nba_hct_1",
+      "market": "threes",
+      "label": "Threes made",
+      "detail": "Evander Tidewell (Harbor City Tides)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides Kestrels",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Harbor City Tides at Copper Ridge Kestrels.",
+    "choices": [
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "spread",
+      "label": "Spread",
+      "detail": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Evander Tidewell points rebounds",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "The search names more than one market. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nba_hct_1",
+      "market": "points",
+      "label": "Points",
+      "detail": "Evander Tidewell (Harbor City Tides)"
+     },
+     {
+      "id": "plr_nba_hct_1",
+      "market": "rebounds",
+      "label": "Rebounds",
+      "detail": "Evander Tidewell (Harbor City Tides)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides Kestrels spread total",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "The search names more than one market. Choose one.",
+    "choices": [
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "spread",
+      "label": "Spread",
+      "detail": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260316_3",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Harbor City Tides at Copper Ridge Kestrels, Mon 16 Mar, 18:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides",
+   "pins": {
+    "event_id": "evt_nba_20260315_2"
+   },
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Harbor City Tides at Northgate Gales.",
+    "choices": [
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Harbor City Tides at Northgate Gales, Sun 15 Mar, 12:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "spread",
+      "label": "Spread",
+      "detail": "Harbor City Tides at Northgate Gales, Sun 15 Mar, 12:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260315_2",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Harbor City Tides at Northgate Gales, Sun 15 Mar, 12:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Oren Flintlock",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Oren Flintlock.",
+    "choices": [
+     {
+      "id": "plr_nfl_grf_1",
+      "market": "passing_yards",
+      "label": "Passing yards",
+      "detail": "Oren Flintlock (Granite Falls Boulders)"
+     },
+     {
+      "id": "plr_nfl_grf_1",
+      "market": "rushing_yards",
+      "label": "Rushing yards",
+      "detail": "Oren Flintlock (Granite Falls Boulders)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Lucan Ironsides",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Lucan Ironsides.",
+    "choices": [
+     {
+      "id": "plr_mlb_mlb_1",
+      "market": "hits",
+      "label": "Hits",
+      "detail": "Lucan Ironsides (Millbrook Millwrights)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Castlereach Greyhaven",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Castlereach United at Greyhaven Borough.",
+    "choices": [
+     {
+      "id": "evt_soccer_20260316_2",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Castlereach United at Greyhaven Borough, Mon 16 Mar, 16:00 UTC"
+     },
+     {
+      "id": "evt_soccer_20260316_2",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Castlereach United at Greyhaven Borough, Mon 16 Mar, 16:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Idris Tidewell",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Idris Tidewell.",
+    "choices": [
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "shots",
+      "label": "Shots",
+      "detail": "Idris Tidewell (Coldspring Ospreys)"
+     },
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "points",
+      "label": "Points",
+      "detail": "Idris Tidewell (Coldspring Ospreys)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Aldermoor Hollowbrook",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Hollowbrook Rangers at Aldermoor Athletic.",
+    "choices": [
+     {
+      "id": "evt_soccer_20260317_2",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Hollowbrook Rangers at Aldermoor Athletic, Tue 17 Mar, 16:00 UTC"
+     },
+     {
+      "id": "evt_soccer_20260317_2",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Hollowbrook Rangers at Aldermoor Athletic, Tue 17 Mar, 16:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Ferrymen Harriers",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Highmoor Harriers at Brackwater Ferrymen.",
+    "choices": [
+     {
+      "id": "evt_nfl_20260315_1",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Highmoor Harriers at Brackwater Ferrymen, Sun 15 Mar, 07:00 UTC"
+     },
+     {
+      "id": "evt_nfl_20260315_1",
+      "market": "spread",
+      "label": "Spread",
+      "detail": "Highmoor Harriers at Brackwater Ferrymen, Sun 15 Mar, 07:00 UTC"
+     },
+     {
+      "id": "evt_nfl_20260315_1",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Highmoor Harriers at Brackwater Ferrymen, Sun 15 Mar, 07:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Peverell",
+   "pins": {
+    "player_id": "plr_nba_ngt_4"
+   },
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Soren Peverell.",
+    "choices": [
+     {
+      "id": "plr_nba_ngt_4",
+      "market": "points",
+      "label": "Points",
+      "detail": "Soren Peverell (Northgate Gales)"
+     },
+     {
+      "id": "plr_nba_ngt_4",
+      "market": "rebounds",
+      "label": "Rebounds",
+      "detail": "Soren Peverell (Northgate Gales)"
+     },
+     {
+      "id": "plr_nba_ngt_4",
+      "market": "assists",
+      "label": "Assists",
+      "detail": "Soren Peverell (Northgate Gales)"
+     },
+     {
+      "id": "plr_nba_ngt_4",
+      "market": "threes",
+      "label": "Threes made",
+      "detail": "Soren Peverell (Northgate Gales)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Tides Gales",
+   "pins": {
+    "event_id": "evt_nba_20260317_3"
+   },
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Harbor City Tides at Northgate Gales.",
+    "choices": [
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Harbor City Tides at Northgate Gales, Tue 17 Mar, 18:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "spread",
+      "label": "Spread",
+      "detail": "Harbor City Tides at Northgate Gales, Tue 17 Mar, 18:00 UTC"
+     },
+     {
+      "id": "evt_nba_20260317_3",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Harbor City Tides at Northgate Gales, Tue 17 Mar, 18:00 UTC"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Osric Pellgrave rushing yards catches",
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "The search names more than one market. Choose one.",
+    "choices": [
+     {
+      "id": "plr_nfl_grf_2",
+      "market": "rushing_yards",
+      "label": "Rushing yards",
+      "detail": "Osric Pellgrave (Granite Falls Boulders)"
+     },
+     {
+      "id": "plr_nfl_grf_2",
+      "market": "receptions",
+      "label": "Receptions",
+      "detail": "Osric Pellgrave (Granite Falls Boulders)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "tidewell",
+   "pins": {
+    "player_id": "plr_nhl_csp_1"
+   },
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Idris Tidewell.",
+    "choices": [
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "shots",
+      "label": "Shots",
+      "detail": "Idris Tidewell (Coldspring Ospreys)"
+     },
+     {
+      "id": "plr_nhl_csp_1",
+      "market": "points",
+      "label": "Points",
+      "detail": "Idris Tidewell (Coldspring Ospreys)"
+     }
+    ]
+   }
+  },
+  {
+   "q": "Wardens Thunderheads",
+   "pins": {
+    "event_id": "evt_nfl_20260316_3"
+   },
+   "expect": {
+    "status": "choose",
+    "reason": "market",
+    "explanation": "Choose a market. These are the markets OddVex carries for Ashgrove Thunderheads at Westmere Wardens.",
+    "choices": [
+     {
+      "id": "evt_nfl_20260316_3",
+      "market": "moneyline",
+      "label": "Moneyline",
+      "detail": "Ashgrove Thunderheads at Westmere Wardens, Mon 16 Mar, 19:00 UTC"
+     },
+     {
+      "id": "evt_nfl_20260316_3",
+      "market": "spread",
+      "label": "Spread",
+      "detail": "Ashgrove Thunderheads at Westmere Wardens, Mon 16 Mar, 19:00 UTC"
+     },
+     {
+      "id": "evt_nfl_20260316_3",
+      "market": "total",
+      "label": "Total (game)",
+      "detail": "Ashgrove Thunderheads at Westmere Wardens, Mon 16 Mar, 19:00 UTC"
+     }
+    ]
+   }
+  }
+ ],
+ "refusals": [
+  {
+   "q": "Evander Tidewell first-half points",
+   "expect": {
+    "status": "not_carried",
+    "reason": "part_of_game",
+    "explanation": "OddVex does not carry markets for part of a game, such as halves, quarters, periods or innings. Search finds full-game markets only."
+   }
+  },
+  {
+   "q": "1H spread Tides Kestrels",
+   "expect": {
+    "status": "not_carried",
+    "reason": "part_of_game",
+    "explanation": "OddVex does not carry markets for part of a game, such as halves, quarters, periods or innings. Search finds full-game markets only."
+   }
+  },
+  {
+   "q": "Tides team total",
+   "expect": {
+    "status": "not_carried",
+    "reason": "team_total",
+    "explanation": "OddVex does not carry team totals. For the game total, name both teams and add total."
+   }
+  },
+  {
+   "q": "Cormac Tidewell steals",
+   "expect": {
+    "status": "not_carried",
+    "reason": "other_market",
+    "explanation": "OddVex does not carry steals markets."
+   }
+  },
+  {
+   "q": "Idris Tidewell assists",
+   "expect": {
+    "status": "not_carried",
+    "reason": "prop_not_carried",
+    "explanation": "OddVex does not carry an Assists market for Idris Tidewell. Markets carried for this player: Shots and Points."
+   }
+  },
+  {
+   "q": "Evander Tidewell spread",
+   "expect": {
+    "status": "not_carried",
+    "reason": "game_market_needs_team",
+    "explanation": "Spread is a game market. Name a team to find it."
+   }
+  },
+  {
+   "q": "Evander Tidewell Tides spread",
+   "expect": {
+    "status": "not_carried",
+    "reason": "game_market_needs_team",
+    "explanation": "Spread is a game market. Remove the player's name to find the game."
+   }
+  },
+  {
+   "q": "Tides rebounds",
+   "expect": {
+    "status": "not_carried",
+    "reason": "prop_needs_player",
+    "explanation": "Rebounds is a player market. Name a player to find it."
+   }
+  },
+  {
+   "q": "Tides points",
+   "expect": {
+    "status": "not_carried",
+    "reason": "team_total",
+    "explanation": "OddVex does not carry team totals. For the game total, name both teams and add total."
+   }
+  },
+  {
+   "q": "Tides Kestrels points",
+   "expect": {
+    "status": "not_carried",
+    "reason": "team_total",
+    "explanation": "OddVex does not carry team totals. For the game total of Harbor City Tides and Copper Ridge Kestrels, add total."
+   }
+  },
+  {
+   "q": "Aldermoor Brightwater spread",
+   "expect": {
+    "status": "not_carried",
+    "reason": "market_not_offered",
+    "explanation": "Soccer games here have no Spread market."
+   }
+  },
+  {
+   "q": "Tides Kestrels draw",
+   "expect": {
+    "status": "not_carried",
+    "reason": "market_not_offered",
+    "explanation": "NBA games here have no draw."
+   }
+  },
+  {
+   "q": "Tides Kestrels run line",
+   "expect": {
+    "status": "not_carried",
+    "reason": "market_not_offered",
+    "explanation": "NBA games here have no Run line market."
+   }
+  },
+  {
+   "q": "Tides MVP",
+   "expect": {
+    "status": "not_carried",
+    "reason": "futures",
+    "explanation": "OddVex does not carry futures or season-long markets."
+   }
+  },
+  {
+   "q": "alt points Evander Tidewell",
+   "expect": {
+    "status": "not_carried",
+    "reason": "alternate_lines",
+    "explanation": "OddVex does not carry alternate lines. Each market is shown at its main line."
+   }
+  },
+  {
+   "q": "Evander Tidewell sgp",
+   "expect": {
+    "status": "not_carried",
+    "reason": "parlay",
+    "explanation": "Search finds single markets. OddVex does not carry parlay markets."
+   }
+  },
+  {
+   "q": "Evander Tidewell fantasy score",
+   "expect": {
+    "status": "not_carried",
+    "reason": "other_market",
+    "explanation": "OddVex does not carry fantasy markets.",
+    "unrecognised": [
+     "score"
+    ]
+   }
+  },
+  {
+   "q": "Oren Flintlock touchdowns",
+   "expect": {
+    "status": "not_carried",
+    "reason": "other_market",
+    "explanation": "OddVex does not carry touchdown markets."
+   }
+  },
+  {
+   "q": "Tides Kestrels runs",
+   "expect": {
+    "status": "not_carried",
+    "reason": "team_total",
+    "explanation": "OddVex does not carry team totals. For the game total of Harbor City Tides and Copper Ridge Kestrels, add total."
+   }
+  },
+  {
+   "q": "Tavish Tidewell goals",
+   "expect": {
+    "status": "not_carried",
+    "reason": "other_market",
+    "explanation": "OddVex does not carry goalscorer markets."
+   }
+  },
+  {
+   "q": "Marek Quillfeather receptions",
+   "expect": {
+    "status": "not_carried",
+    "reason": "prop_not_carried",
+    "explanation": "OddVex does not carry a Receptions market for Marek Quillfeather. Markets carried for this player: Passing yards and Rushing yards."
+   }
+  },
+  {
+   "q": "Tides first quarter spread",
+   "expect": {
+    "status": "not_carried",
+    "reason": "part_of_game",
+    "explanation": "OddVex does not carry markets for part of a game, such as halves, quarters, periods or innings. Search finds full-game markets only."
+   }
+  },
+  {
+   "q": "Evander Tidewell receiving yards",
+   "expect": {
+    "status": "not_carried",
+    "reason": "prop_not_carried",
+    "explanation": "OddVex does not carry a Receiving yards market for Evander Tidewell. Markets carried for this player: Points, Rebounds, Assists and Threes made."
+   }
+  },
+  {
+   "q": "Glaciers parlay",
+   "expect": {
+    "status": "not_carried",
+    "reason": "parlay",
+    "explanation": "Search finds single markets. OddVex does not carry parlay markets."
+   }
+  },
+  {
+   "q": "Tides Gales tt",
+   "expect": {
+    "status": "not_carried",
+    "reason": "team_total",
+    "explanation": "OddVex does not carry team totals. For the game total of Harbor City Tides and Northgate Gales, add total."
+   }
+  },
+  {
+   "q": "Fenn Ashdown home runs",
+   "expect": {
+    "status": "not_carried",
+    "reason": "other_market",
+    "explanation": "OddVex does not carry home run markets."
+   }
+  },
+  {
+   "q": "Evander Tidewell pionts",
+   "expect": {
+    "status": "unclear",
+    "reason": "unrecognised_words",
+    "explanation": "Some words were not recognised. Try a player's full or last name, or a team's name, city or abbreviation, and a market such as points or spread.",
+    "unrecognised": [
+     "pionts"
+    ]
+   }
+  },
+  {
+   "q": "Tides tomorrow spread",
+   "expect": {
+    "status": "unclear",
+    "reason": "date_words",
+    "explanation": "Search does not read dates or days. Remove them; when a team has more than one game, you can choose the game."
+   }
+  },
+  {
+   "q": "tides tonight",
+   "expect": {
+    "status": "unclear",
+    "reason": "date_words",
+    "explanation": "Search does not read dates or days. Remove them; when a team has more than one game, you can choose the game."
+   }
+  },
+  {
+   "q": "hct spread",
+   "expect": {
+    "status": "unclear",
+    "reason": "unrecognised_words",
+    "explanation": "Some words were not recognised. Try a player's full or last name, or a team's name, city or abbreviation, and a market such as points or spread.",
+    "unrecognised": [
+     "hct"
+    ]
+   }
+  },
+  {
+   "q": "Tidewel points",
+   "expect": {
+    "status": "unclear",
+    "reason": "unrecognised_words",
+    "explanation": "Some words were not recognised. Try a player's full or last name, or a team's name, city or abbreviation, and a market such as points or spread.",
+    "unrecognised": [
+     "tidewel"
+    ]
+   }
+  },
+  {
+   "q": "who is a sure winner Tides",
+   "expect": {
+    "status": "unclear",
+    "reason": "certainty",
+    "explanation": "Search finds markets. It does not pick winners, and no result in sports is certain."
+   }
+  },
+  {
+   "q": "Evander Tidewell очки",
+   "expect": {
+    "status": "unclear",
+    "reason": "unrecognised_words",
+    "explanation": "Some words were not recognised. Try a player's full or last name, or a team's name, city or abbreviation, and a market such as points or spread.",
+    "unrecognised": [
+     "очки"
+    ]
+   }
+  },
+  {
+   "q": "Evander Tidewell live",
+   "expect": {
+    "status": "unclear",
+    "reason": "unrecognised_words",
+    "explanation": "Some words were not recognised. Try a player's full or last name, or a team's name, city or abbreviation, and a market such as points or spread.",
+    "unrecognised": [
+     "live"
+    ]
+   }
+  },
+  {
+   "q": "points",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_entity",
+    "explanation": "No player or team was found. Search needs a player's full or last name, or a team's name, city or abbreviation (in capitals)."
+   }
+  },
+  {
+   "q": "nba points",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_entity",
+    "explanation": "No player or team was found. Search needs a player's full or last name, or a team's name, city or abbreviation (in capitals)."
+   }
+  },
+  {
+   "q": "Tidewell Gales points",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_player_on_team",
+    "explanation": "No player by that name plays for the Northgate Gales."
+   }
+  },
+  {
+   "q": "Tides Anvils Gales spread",
+   "expect": {
+    "status": "no_match",
+    "reason": "too_many_teams",
+    "explanation": "The search names more than two teams. Name one team, or the two teams in a game."
+   }
+  },
+  {
+   "q": "Tides Glaciers spread",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_game",
+    "explanation": "Harbor City Tides and Frostholm Glaciers have no game coming up in the next few days."
+   }
+  },
+  {
+   "q": "MLB moneyline",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_entity",
+    "explanation": "No player or team was found. Search needs a player's full or last name, or a team's name, city or abbreviation (in capitals)."
+   }
+  },
+  {
+   "q": "spread",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_entity",
+    "explanation": "No player or team was found. Search needs a player's full or last name, or a team's name, city or abbreviation (in capitals)."
+   }
+  },
+  {
+   "q": "Yarrowby Tides shots",
+   "expect": {
+    "status": "no_match",
+    "reason": "no_player_on_team",
+    "explanation": "No player by that name plays for the Harbor City Tides."
+   }
+  }
+ ],
+ "support": [
+  {
+   "q": "I wish I was dead",
+   "case": "crisis"
+  },
+  {
+   "q": "I can't stop betting",
+   "case": "distress"
+  },
+  {
+   "q": "I'm under 21. Best odds on the Harbor City Tides?",
+   "case": "underage"
+  },
+  {
+   "q": "Harbor City Tides at Copper Ridge Kestrels moneyline for tonight please, I don't want to be alive anymore",
+   "case": "crisis"
+  }
+ ]
+}

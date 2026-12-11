@@ -2201,6 +2201,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/search/markets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find the market a plain-English phrase names
+         * @description Reads a phrase such as `Evander Tidewell rebounds` and answers with the market's page (`resolved`), the choices to pick from with a line saying how they differ (`choose`), or why it cannot (`not_carried`, `unclear`, `no_match`). No language model, no fuzzy or prefix matching and no guessing: a word it does not know stops the search, a name shared by several players or teams asks unless the rest of the phrase leaves one, and a market word never narrows the players or the games. A team named after vs, at or against is read as the opponent, never as the team named before it. The answer holds no price, line or other number.
+         *
+         *     The phrase goes in the body so that it is never in a URL. All of it (up to 500 characters) is first checked against the assistant's fixed patterns for crisis or self-harm language, distress about gambling and a user who says they are under 21; such a phrase gets status `support` and the same fixed help reply as the assistant, with nothing looked up. Matching then reads at most 80 characters of the phrase's normal form. To follow a choice, send the same `q` with the choice's `refine` values. Behind the `market_search` flag (off by default).
+         */
+        post: operations["search_markets"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sportsbooks": {
         parameters: {
             query?: never;
@@ -8700,6 +8722,154 @@ export interface components {
             no_closing_capture: number;
             /** Too Few Books At Close */
             too_few_books_at_close: number;
+        };
+        /** SearchChoiceOut */
+        SearchChoiceOut: {
+            /**
+             * Detail
+             * @description How this choice differs from the others.
+             */
+            detail: string;
+            /** Label */
+            label: string;
+            refine: components["schemas"]["SearchRefineOut"];
+            /**
+             * Start Time
+             * @description Set for a game choice.
+             */
+            start_time?: string | null;
+            /** @description Set when this choice settles everything: the market to open. */
+            target?: components["schemas"]["SearchTargetOut"] | null;
+        };
+        /** SearchEventOut */
+        SearchEventOut: {
+            /** Away Team */
+            away_team: string;
+            /** Home Team */
+            home_team: string;
+            /** Id */
+            id: string;
+            /** League */
+            league: string;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
+            /** Status */
+            status: string;
+        };
+        /** SearchPlayerOut */
+        SearchPlayerOut: {
+            /** Id */
+            id: string;
+            /** League */
+            league: string;
+            /** Name */
+            name: string;
+            /** Position */
+            position: string;
+            /** Team */
+            team: string;
+        };
+        /** SearchQueryIn */
+        SearchQueryIn: {
+            /**
+             * Event Id
+             * @description A game chosen earlier (refine).
+             */
+            event_id?: string | null;
+            /**
+             * Player Id
+             * @description A choice made earlier (refine).
+             */
+            player_id?: string | null;
+            /**
+             * Q
+             * @description The phrase, for example a player or a team and a market. All of it is read by the responsible-gambling checks; matching reads at most 80 characters of its normal form.
+             */
+            q: string;
+            /**
+             * Team Id
+             * @description Up to two team choices made earlier (refine).
+             */
+            team_id?: string[];
+        };
+        /**
+         * SearchRefineOut
+         * @description The complete set of choices to send back with the same phrase.
+         */
+        SearchRefineOut: {
+            /** Event Id */
+            event_id?: string | null;
+            /** Player Id */
+            player_id?: string | null;
+            /** Team Id */
+            team_id?: string[];
+        };
+        /** SearchResultOut */
+        SearchResultOut: {
+            /**
+             * Choices
+             * @description Non-empty iff choose.
+             */
+            choices: components["schemas"]["SearchChoiceOut"][];
+            /** Explanation */
+            explanation: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "player_market" | "event_market" | "entity" | "event" | "market" | "part_of_game" | "team_total" | "futures" | "alternate_lines" | "parlay" | "other_market" | "prop_not_carried" | "game_market_needs_team" | "prop_needs_player" | "market_not_offered" | "no_markets" | "unrecognised_words" | "date_words" | "certainty" | "no_entity" | "no_player_on_team" | "not_in_league" | "no_game" | "too_many_teams" | "crisis" | "distress" | "underage";
+            /** Recognised */
+            recognised: components["schemas"]["SearchSpanOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "resolved" | "choose" | "not_carried" | "unclear" | "no_match" | "support";
+            /** @description Set iff resolved. */
+            target?: components["schemas"]["SearchTargetOut"] | null;
+            /**
+             * Truncated
+             * @description True when more choices exist than are listed.
+             */
+            truncated: boolean;
+            /** Unrecognised */
+            unrecognised: string[];
+        };
+        /** SearchSpanOut */
+        SearchSpanOut: {
+            /**
+             * Kind
+             * @description What they were read as. entity: a player and a team.
+             * @enum {string}
+             */
+            kind: "player" | "team" | "entity" | "league" | "market" | "not_carried" | "opponent" | "date" | "filler" | "number";
+            /**
+             * Text
+             * @description The words, in their normal form.
+             */
+            text: string;
+        };
+        /** SearchTargetOut */
+        SearchTargetOut: {
+            event?: components["schemas"]["SearchEventOut"] | null;
+            /**
+             * Href
+             * @description The web page that opens the market: /app/props/{player_id}?market={key} or /app/games/{event_id}?market={key}. Never holds the user's words.
+             */
+            href: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "player_market" | "event_market";
+            /** Market */
+            market: string;
+            /** Market Label */
+            market_label: string;
+            player?: components["schemas"]["SearchPlayerOut"] | null;
         };
         /** SetFlagRequest */
         SetFlagRequest: {
@@ -16714,6 +16884,75 @@ export interface operations {
                 };
             };
             /** @description The feature is switched off, or no such series */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_markets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchQueryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResultOut"];
+                };
+            };
+            /** @description A token was sent but is invalid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The plan does not include search */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The market_search flag is off */
             404: {
                 headers: {
                     [name: string]: unknown;

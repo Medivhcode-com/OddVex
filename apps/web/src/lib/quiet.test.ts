@@ -60,11 +60,11 @@ describe("the Quiet Mode wording", () => {
 
 describe("the hidden screens", () => {
   it("matches the exact path, and every path under a prefix entry, ignoring a trailing slash", () => {
-    for (const path of ["/app", "/app/", "/app/odds", "/app/games", "/app/games/evt_1", "/app/props", "/app/props/ply_1", "/app/value", "/app/parlay", "/app/community", "/app/check"])
+    for (const path of ["/app", "/app/", "/app/odds", "/app/games", "/app/games/evt_1", "/app/props", "/app/props/ply_1", "/app/value", "/app/parlay", "/app/community", "/app/check", "/app/search"])
       expect(isQuietHiddenPath(path), path).toBe(true);
     for (const path of ["/app/tracker", "/app/alerts", "/app/settings", "/app/tools", "/app/assistant", "/app/community/leaderboard", "/app/oddsx", "/responsible-gambling", "/"])
       expect(isQuietHiddenPath(path), path).toBe(false);
-    expect(QUIET_HIDDEN_PATHS.map((entry) => entry.path)).toEqual(["/app", "/app/games", "/app/odds", "/app/props", "/app/value", "/app/parlay", "/app/community", "/app/check"]);
+    expect(QUIET_HIDDEN_PATHS.map((entry) => entry.path)).toEqual(["/app", "/app/games", "/app/odds", "/app/props", "/app/value", "/app/parlay", "/app/community", "/app/check", "/app/search"]);
   });
 });
 

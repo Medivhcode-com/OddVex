@@ -1072,7 +1072,7 @@ No feature flag and no plan check. The endpoint is public with optional auth (an
 - **F01**: Check My Bet's leg-to-market matching needs the same team, player and market-word matching plus American-price regex that engine.py already has, so those helpers should be extracted and shared.
 - **F07**: Tap to Explain can reuse the Explainer protocol and the explain_ev/explain_no_vig templates with formula, inputs and sources, rather than writing a second explanation layer.
 - **F11**: Quiet Mode must stop the compare_odds, line_movement and player_trend intents (and their example prompts on web and mobile) from showing current markets.
-- **F13**: Plain-English market search can reuse engine.py's _find_team, _find_players, _MARKET_WORDS and the ambiguous_player choose-one response, which today live privately inside the Assistant class.
+- **F13**: Plain-English market search can reuse engine.py's _find_team, _find_players, _MARKET_WORDS and the ambiguous_player choose-one response, which today live privately inside the Assistant class. Done in F13: the team and player matching and the market words moved to `services/api/src/oddvex_api/search/entities.py` (`find_team`, `find_players`, `team_hits`, `MARKET_WORDS`), which the assistant imports with its old defaults; `services/api/tests/test_search_entities_parity.py` compares them with a copy of the old code (`docs/features/f13.md`).
 - **F16**: compare_odds picks the best price across all books on the board, so it needs the state and books-held filter to avoid quoting a book the user cannot use.
 
 **What a builder would get wrong by assuming**

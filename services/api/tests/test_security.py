@@ -361,6 +361,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # ``test_explain_checks.py`` checks the bets route's token with the flag on.
         "/v1/explain",
         "/v1/bets/explain",
+        # Market search (F13) is behind ``market_search`` (off); with the flag on it is
+        # public with an optional token, like the assistant (``test_market_search.py``).
+        "/v1/search",
     )
     #: Quiet Mode (F11): reading it and starting a break are behind ``quiet_mode`` (off),
     #: but ending a break is never refused for a flag, so ``PUT`` is checked for its token

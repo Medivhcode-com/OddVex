@@ -22,6 +22,7 @@ const ICONS: Record<string, string> = {
   more: "M4 10h.01M10 10h.01M16 10h.01",
   settings: "M10 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM10 2v2M10 16v2M2 10h2M16 10h2",
   check: "M5 3h10v14H5zM8 7h4M8 10h4M8 13.5l1.5 1.5L12.5 12",
+  search: "M8.5 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM12.5 12.5 17 17",
 };
 
 function Icon({ name }: { name: string }) {

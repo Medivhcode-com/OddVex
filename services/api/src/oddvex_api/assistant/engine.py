@@ -24,6 +24,7 @@ from ..helpline import HELPLINE_CONTACT
 from ..providers import Player, Team
 from ..quant import QuantError, american_to_decimal, expected_value, no_vig
 from ..schemas import price_out
+from ..search.entities import MARKET_WORDS, find_players, find_team
 from ..suppression.registry import MARKET_INTENTS
 from . import safeguards
 from .explainer import Explainer, TemplateExplainer
@@ -64,25 +65,6 @@ _AMERICAN_RE = re.compile(r"(?<![\w.])([+-]\d{3,5})(?![\d.%])")
 _PERCENT_RE = re.compile(r"(\d{1,2}(?:\.\d+)?)\s?%")
 _WINDOW_RE = re.compile(r"last (\d{1,2})")
 
-_MARKET_WORDS: tuple[tuple[str, str], ...] = (
-    ("passing yards", "passing_yards"),
-    ("pass yards", "passing_yards"),
-    ("rushing yards", "rushing_yards"),
-    ("rush yards", "rushing_yards"),
-    ("receptions", "receptions"),
-    ("catches", "receptions"),
-    ("rebounds", "rebounds"),
-    ("boards", "rebounds"),
-    ("assists", "assists"),
-    ("threes", "threes"),
-    ("three-pointers", "threes"),
-    ("3-pointers", "threes"),
-    ("strikeouts", "strikeouts"),
-    ("shots", "shots"),
-    ("hits", "hits"),
-    ("points", "points"),
-)
-
 
 @dataclass
 class ToolResult:
@@ -119,10 +101,6 @@ def with_help_sentence(answer: str) -> str:
     if answer.endswith(safeguards.HELP_SENTENCE):
         return answer
     return f"{answer}\n\n{safeguards.HELP_SENTENCE}" if answer else safeguards.HELP_SENTENCE
-
-
-def _word_in(needle: str, haystack: str) -> bool:
-    return re.search(rf"(?<![a-z0-9]){re.escape(needle)}(?![a-z0-9])", haystack) is not None
 
 
 class Assistant:
@@ -209,24 +187,10 @@ class Assistant:
 
     # --------------------------------------------------------------- entities
     def _find_team(self, original: str, text: str) -> Team | None:
-        teams = self.board.provider.list_teams()
-        for attribute in ("name", "nickname", "city"):
-            candidates = sorted(teams, key=lambda t: -len(getattr(t, attribute)))
-            for team in candidates:
-                if _word_in(getattr(team, attribute).lower(), text):
-                    return team
-        tokens = set(re.findall(r"\b[A-Z]{3}\b", original))
-        for team in teams:
-            if team.abbreviation in tokens:
-                return team
-        return None
+        return find_team(self.board.provider.list_teams(), original, text)
 
     def _find_players(self, text: str) -> list[Player]:
-        players = self.board.provider.list_players()
-        full = [p for p in players if _word_in(p.name.lower(), text)]
-        if full:
-            return full
-        return [p for p in players if _word_in(p.name.lower().split()[-1], text)]
+        return find_players(self.board.provider.list_players(), text)
 
     def _source(self, label: str, data_mode: str | None = None) -> AssistantSourceOut:
         """A source line, prefixed with the provider's data mode unless a mode is given."""
@@ -424,7 +388,7 @@ class Assistant:
             )
         player = players[0]
         market = next(
-            (key for word, key in _MARKET_WORDS if word in text and key in player.prop_markets),
+            (key for word, key in MARKET_WORDS if word in text and key in player.prop_markets),
             player.prop_markets[0],
         )
         window = "10"

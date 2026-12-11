@@ -31,6 +31,8 @@ async function hiddenScreens(request: APIRequestContext): Promise<{ path: string
     { path: "/app/community", marker: "then create a profile" },
     // F01 Check My Bet, hidden at integration.
     { path: "/app/check", marker: "Paste a bet slip to see each leg's fair price" },
+    // F13 market search, hidden at integration (OQ-110).
+    { path: "/app/search", marker: "Type a player or a team and a market" },
   ];
 }
 
@@ -53,12 +55,14 @@ test.describe("Quiet Mode", () => {
     await setFlag(request, "community", true);
     await setFlag(request, "value_screen", true);
     await setFlag(request, "check_my_bet", true);
+    await setFlag(request, "market_search", true);
   });
   test.afterAll(async ({ request }) => {
     await setFlag(request, "quiet_mode", false);
     await setFlag(request, "suppression_hook", false);
     await setFlag(request, "community", false);
     await setFlag(request, "check_my_bet", false);
+    await setFlag(request, "market_search", false);
   });
 
   test("with Quiet Mode on, no opportunity surface renders", async ({ page, request }) => {

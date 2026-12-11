@@ -52,6 +52,7 @@ DEFAULTS = {
     "trend_stress": False,
     "quiet_mode": False,
     "open_scorecards": False,
+    "market_search": False,
 }
 
 
@@ -128,6 +129,7 @@ def test_flagged_routes_are_gone_while_their_flag_is_off(admin_client: TestClien
     calls = [
         ("GET", "/v1/value", None, None),
         ("GET", "/v1/bets/analytics", None, user),
+        ("POST", "/v1/search/markets", {"q": "Evander Tidewell points"}, None),
         ("POST", "/v1/auth/verify-email/request", None, user),
         ("POST", "/v1/auth/verify-email/confirm", {"token": "x" * 43}, None),
         ("POST", "/v1/auth/password-reset/request", {"email": "ada@example.test"}, None),
@@ -184,6 +186,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "consensus_stress": {"enabled": True, "limit": None},
             "trend_stress": {"enabled": True, "limit": None},
             "scorecards": {"enabled": True, "limit": None},
+            "market_search": {"enabled": True, "limit": None},
         },
     }
 
