@@ -298,6 +298,32 @@ describe("the value screen in explanation mode", () => {
   });
 });
 
+describe("the value screen's figure links", () => {
+  it("name the figures that explanation mode explains, one for one", async () => {
+    // As the API answers: provenance only when asked for it.
+    answers.byPath.set("/v1/value", (query: { provenance?: boolean }) => ({
+      as_of: "2026-03-14T19:30:00Z",
+      caveat: "Prices move.",
+      data_mode: "synthetic",
+      method: "Edge is the consensus probability times the decimal price, minus 1.",
+      min_edge: 0,
+      rows: [valueRow(0), valueRow(1)].map((row) => (query.provenance ? row : { ...row, provenance: null })),
+    }));
+    const { default: ValuePage } = await import("@/app/app/value/page");
+    const taggedIds = (html: string, tag: string) =>
+      [...html.matchAll(new RegExp(`<${tag} [^>]*data-explain-id="([^"]+)"`, "g"))].map((m) => m[1].replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
+    // Without explanations every figure is a link to `?explain=<its id>`.
+    const plain = await render(ValuePage({ searchParams: Promise.resolve({}) }));
+    const links = taggedIds(plain, "a");
+    expect(links.length).toBeGreaterThanOrEqual(2 * 2 * 6);
+    expect(links).toEqual(ids(plain));
+    // Following the first link: the same figures, each a button that opens its explanation.
+    const explained = await render(ValuePage({ searchParams: Promise.resolve({ explain: links[0] }) }));
+    expect(taggedIds(explained, "button")).toEqual(links);
+    expect(taggedIds(explained, "a")).toEqual([]);
+  });
+});
+
 describe("the props board in explanation mode", () => {
   it("explains the line, both best prices and the last-10 rate of each row", async () => {
     answers.byPath.set("/v1/props", [propRow("points"), propRow("rebounds")]);
