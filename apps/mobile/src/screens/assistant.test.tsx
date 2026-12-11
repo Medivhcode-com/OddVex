@@ -6,6 +6,7 @@ import type { AssistantReply } from '@/api/types';
 import { AssistantAnswer, AssistantScreen, examplePrompts, sourcesText, suggestionRoute } from '@/screens/assistant';
 import { errorResponse, installFetch, jsonResponse } from '@/test/api';
 import { liveEvent, now, propAnalysis } from '@/test/fixtures';
+import { QUIET_OWN, quietValue, WithQuiet } from '@/test/quiet';
 
 const reply: AssistantReply = {
   intent: 'compare_odds',
@@ -76,6 +77,26 @@ describe('examplePrompts', () => {
 
   it('falls back to the general questions when nothing is loaded', () => {
     expect(examplePrompts([], [])).toEqual(['What is expected value?', 'How do you remove the vig?', 'How are my bets doing?']);
+  });
+
+  it('leaves out the two market examples during Quiet Mode (F11)', () => {
+    const row = { player: propAnalysis.player, market: 'three_pointers' } as Parameters<typeof examplePrompts>[1][number];
+    expect(examplePrompts([liveEvent], [row], { quiet: true })).toEqual(['What is expected value?', 'How do you remove the vig?', 'How are my bets doing?']);
+  });
+});
+
+describe('AssistantScreen during Quiet Mode (F11)', () => {
+  it('stays reachable with the banner, reads no market data and offers only the general examples', async () => {
+    const { fetchMock } = installFetch();
+    await render(
+      <WithQuiet value={quietValue(QUIET_OWN)}>
+        <AssistantScreen />
+      </WithQuiet>,
+    );
+    expect(screen.getByTestId('quiet-banner')).toBeOnTheScreen();
+    expect(await screen.findByRole('button', { name: 'Ask: What is expected value?' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /Ask: Who has the best price/ })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 

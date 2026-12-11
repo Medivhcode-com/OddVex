@@ -4,6 +4,8 @@ import { PageHeader } from "@/components/app/page-header";
 import { ButtonLink, EmptyState, Panel } from "@/components/ui/primitives";
 import { flagOn, requireFlag } from "@/lib/flags";
 import { currentUser } from "@/lib/session";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Check my bet" };
 
@@ -11,6 +13,7 @@ const DESCRIPTION =
   "Paste a bet slip to see each leg's fair price, the best price available and what the offered price costs per $100. Any leg OddVex cannot match with certainty is shown as cannot price, never guessed.";
 
 export default async function CheckPage() {
+  if (await quietPaused()) return <QuietScreen />;
   const flags = await requireFlag("check_my_bet");
   const user = await currentUser();
   if (!user) {

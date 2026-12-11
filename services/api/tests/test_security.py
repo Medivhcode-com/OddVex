@@ -360,12 +360,16 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         "/v1/explain",
         "/v1/bets/explain",
     )
+    #: Quiet Mode (F11): reading it and starting a break are behind ``quiet_mode`` (off),
+    #: but ending a break is never refused for a flag, so ``PUT`` is checked for its token
+    #: below with the other routes; ``test_quiet_mode.py`` repeats both with the flag on.
+    flagged_off_methods = {("get", "/v1/me/quiet")}
     checked = 0
     for path, item in schema["paths"].items():
         if path.startswith(public_prefixes):
             continue
         for method in item:
-            if path.startswith(flagged_off):
+            if path.startswith(flagged_off) or (method, path) in flagged_off_methods:
                 url = path.replace("{", "").replace("}", "")
                 response = client.request(method.upper(), url, json={})
                 assert response.status_code == 404, (method, path, response.status_code)

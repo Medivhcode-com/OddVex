@@ -6,22 +6,32 @@ import { SafeAreaView } from 'react-native-screens/experimental';
 import { ApiError, askAssistant, describeError, getEvents, getProps } from '@/api/client';
 import type { AssistantReply, EventSummary, PropBoardRow } from '@/api/types';
 import { CrisisCall, CrisisText, EmergencyCall, HelplineCall, HelplineText } from '@/components/help-link';
+import { QuietBanner } from '@/components/quiet-banner';
 import { Button } from '@/components/states';
 import { Txt } from '@/components/text';
 import { useNow } from '@/hooks/use-now';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
+import { useQuiet } from '@/providers/quiet';
 import { fontSize, radius, space, touchTarget } from '@/theme';
 import { formatAge } from '@/utils/format';
+import { quietOn } from '@/utils/quiet';
 import { appRoute } from '@/utils/routes';
 
 export const ASSISTANT_INTRO =
   "Answers come only from OddVex data and its calculation engine, with sources listed. It doesn't make picks or predict outcomes.";
 
-/** Example questions seeded with names from the current data, so the first tap gets a real answer. */
-export function examplePrompts(events: readonly EventSummary[], props: readonly PropBoardRow[]): string[] {
-  const team = events[0]?.home_team.name;
-  const prop = props[0];
+/**
+ * Example questions seeded with names from the current data, so the first tap gets a real answer. During Quiet Mode (F11)
+ * the two market examples are left out.
+ */
+export function examplePrompts(
+  events: readonly EventSummary[],
+  props: readonly PropBoardRow[],
+  { quiet = false }: { quiet?: boolean } = {},
+): string[] {
+  const team = quiet ? undefined : events[0]?.home_team.name;
+  const prop = quiet ? undefined : props[0];
   return [
     team ? `Who has the best price on the ${team}?` : null,
     prop ? `How has ${prop.player.name} done on ${prop.market.replace(/_/g, ' ')} lately?` : null,
@@ -138,9 +148,14 @@ export function AssistantScreen() {
   const [busy, setBusy] = useState(false);
   const nextId = useRef(1);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const events = useResource('assistant-events', (signal) => getEvents({ status: 'upcoming' }, signal).catch(() => []));
-  const props = useResource('assistant-props', (signal) => getProps(null, signal).catch(() => []));
-  const examples = events.data && props.data ? examplePrompts(events.data, props.data) : [];
+  // During Quiet Mode (F11) nothing is read for the market examples.
+  const quietValue = useQuiet();
+  const quiet = quietOn(quietValue.status, quietValue.quiet);
+  const events = useResource(`assistant-events:${quiet}`, (signal) =>
+    quiet ? Promise.resolve([]) : getEvents({ status: 'upcoming' }, signal).catch(() => []),
+  );
+  const props = useResource(`assistant-props:${quiet}`, (signal) => (quiet ? Promise.resolve([]) : getProps(null, signal).catch(() => [])));
+  const examples = events.data && props.data ? examplePrompts(events.data, props.data, { quiet }) : [];
 
   async function ask(question: string) {
     const text = question.trim();
@@ -177,6 +192,7 @@ export function AssistantScreen() {
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+        <QuietBanner />
         <Txt variant="secondary" tone="muted">
           {ASSISTANT_INTRO}
         </Txt>

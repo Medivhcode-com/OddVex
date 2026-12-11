@@ -113,6 +113,7 @@ Everything comes from the environment (a local `.env` file is also read). See `.
 | `ODDVEX_RATE_LIMIT_USER_WRITES_PER_MINUTE` | `120` | Bet and sync writes one user can make in a minute, from any address |
 | `ODDVEX_RATE_LIMIT_USER_WRITES_PER_DAY` | `2000` | The same, in 24 hours (counted in hourly buckets) |
 | `ODDVEX_RATE_LIMIT_EXPORT_PER_HOUR` | `10` | `GET /v1/me/export` requests one user can make in an hour |
+| `ODDVEX_RATE_LIMIT_QUIET_STARTS_PER_MINUTE` | `30` | Quiet Mode starts (`PUT /v1/me/quiet {"on": true}`) one user can make in a minute, apart from the writes limit (F11). Not passed by `compose.yaml`, so the default applies there |
 | `ODDVEX_RATE_LIMIT_USER_STREAMS_AT_ONCE` | `8` | Streamed responses (`GET /v1/bets` and the export) one user can have in progress at the same moment |
 | `ODDVEX_ALERT_EVAL_MIN_SECONDS` | `30` | Minimum seconds between two alert evaluations triggered by one user reading their notifications. `0` evaluates on every read (tests) |
 | `ODDVEX_COMMUNITY_PICKS_PER_DAY` | `20` | Community picks one user can post in 24 hours |

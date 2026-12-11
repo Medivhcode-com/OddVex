@@ -84,6 +84,22 @@ def state_of(row: ProfileSettings | None, now: datetime) -> SuppressionState:
     )
 
 
+def quiet_slots_in_effect(row: ProfileSettings | None, now: datetime) -> tuple[QuietSource, ...]:
+    """The quiet slots in effect at ``now``, in ``QUIET_SOURCES`` order, under
+    :func:`state_of`'s rule: on, and no end or ``now`` before the end. ``None`` is a user
+    with no row. F11 reads it to say which break is running (the user's own, which the
+    user can end, or a plan's, which the user cannot end there)."""
+    _aware(now)
+    if row is None:
+        return ()
+    in_effect: list[QuietSource] = []
+    for source in QUIET_SOURCES:
+        until: datetime | None = getattr(row, f"quiet_{source}_until")
+        if getattr(row, f"quiet_{source}_on") and (until is None or now < until):
+            in_effect.append(source)
+    return tuple(in_effect)
+
+
 def stored_row(session: Session, user_id: str) -> ProfileSettings | None:
     """The row as the database holds it now, not as this session loaded it earlier."""
     return session.scalars(
@@ -145,6 +161,7 @@ __all__ = [
     "NOT_QUIET",
     "SuppressionState",
     "profile_books",
+    "quiet_slots_in_effect",
     "state_of",
     "stored_row",
     "suppression_state",

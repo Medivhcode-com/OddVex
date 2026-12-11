@@ -2330,6 +2330,8 @@ EXPECTED_OPERATIONS = {
     ("POST", "/v1/explain"): "explain_number",
     ("POST", "/v1/bets/explain"): "explain_bet_figure",
     ("GET", "/v1/explain/why"): "list_why_rules",
+    ("GET", "/v1/me/quiet"): "get_quiet_mode",
+    ("PUT", "/v1/me/quiet"): "set_quiet_mode",
 }
 
 

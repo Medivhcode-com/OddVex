@@ -1,5 +1,10 @@
+import { QuietGate } from '@/components/quiet-gate';
 import { CommunityFeedScreen } from '@/screens/community-feed';
 
 export default function CommunityRoute() {
-  return <CommunityFeedScreen />;
+  return (
+    <QuietGate>
+      <CommunityFeedScreen />
+    </QuietGate>
+  );
 }

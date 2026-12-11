@@ -14,6 +14,7 @@ import { FlagsProvider } from '@/providers/flags';
 import { MetaProvider } from '@/providers/meta';
 import { OddsFormatProvider } from '@/providers/odds-format';
 import { ProfileProvider } from '@/providers/profile';
+import { QuietProvider } from '@/providers/quiet';
 import { SessionProvider } from '@/providers/session';
 import { useStackOptions } from '@/hooks/use-stack-options';
 
@@ -77,7 +78,10 @@ export default function RootLayout() {
             <FlagsProvider>
               {/* Re-provides the odds format: the account's while the `profile_settings` flag is on and someone is signed in. */}
               <ProfileProvider>
-                <NavigationTheme />
+                {/* Quiet Mode (F11): reads nothing while the `quiet_mode` flag is off or nobody is signed in. */}
+                <QuietProvider>
+                  <NavigationTheme />
+                </QuietProvider>
               </ProfileProvider>
             </FlagsProvider>
           </SessionProvider>

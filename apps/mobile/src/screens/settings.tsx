@@ -15,6 +15,7 @@ import {
   StakeReminderForm,
 } from '@/components/notification-settings';
 import { IMPLIED_NOTE, PROFILE_NOT_LOADED, PROFILE_SYNC_NOTE, ProfileSettingsForm } from '@/components/profile-settings';
+import { QuietModeSettings } from '@/components/quiet-mode-settings';
 import { Screen } from '@/components/screen';
 import { Button, Panel, PanelHeading } from '@/components/states';
 import { Num, Txt } from '@/components/text';
@@ -24,6 +25,7 @@ import { isReplay, isSynthetic, useMeta } from '@/providers/meta';
 import { useFlag } from '@/providers/flags';
 import { useOddsFormat } from '@/providers/odds-format';
 import { useProfile } from '@/providers/profile';
+import { useQuiet } from '@/providers/quiet';
 import { openLogin, useSession } from '@/providers/session';
 import { fontSize, space } from '@/theme';
 import type { OddsFormat } from '@/utils/format';
@@ -206,17 +208,20 @@ function Account() {
   );
 }
 
-export function SettingsScreen() {
+export function SettingsScreen({ confirmQuietEnd = null }: { confirmQuietEnd?: string | null } = {}) {
   const router = useRouter();
   const session = useSession();
   const meta = useMeta();
   const profile = useProfile();
   const { reload: reloadProfile } = profile;
-  // Settings is a tab and stays mounted, so the account's profile is read again each time it comes into focus.
+  const { reload: reloadQuiet, active: quietActive } = useQuiet();
+  // Settings is a tab and stays mounted, so the account's profile is read again each time it comes into focus, and so
+  // is Quiet Mode (F11) while its flag is on.
   useFocusEffect(
     useCallback(() => {
       reloadProfile();
-    }, [reloadProfile]),
+      if (quietActive) reloadQuiet();
+    }, [reloadProfile, reloadQuiet, quietActive]),
   );
 
   return (
@@ -289,6 +294,8 @@ export function SettingsScreen() {
 
       {session.user ? (
         <>
+          {/* Quiet Mode (F11): renders nothing while its flag is off, unless the user's own break is still running. */}
+          <QuietModeSettings confirmEnd={confirmQuietEnd} />
           <Panel>
             <View style={styles.block}>
               <PanelHeading title="Notifications" description={NOTIFICATIONS_IN_APP_ONLY} />

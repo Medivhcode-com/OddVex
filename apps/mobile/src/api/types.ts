@@ -118,6 +118,8 @@ export type StakeReminder = Schemas['StakeReminderOut'];
 export type Profile = Schemas['ProfileSettingsOut'];
 /** Only the fields the user changed: a field sent with a stale value would overwrite a newer one. */
 export type ProfileUpdate = Partial<Pick<Schemas['ProfileSettingsUpdate'], 'state' | 'books_held' | 'odds_format' | 'unit_size' | 'dollar_view' | 'display_mode'>>;
+/** Quiet Mode (F11): `GET` and `PUT /v1/me/quiet`. */
+export type QuietMode = Schemas['QuietModeOut'];
 export type ProfileOptions = Schemas['ProfileSettingsOptionsOut'];
 export type ProfileState = Profile['state'];
 

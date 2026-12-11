@@ -72,6 +72,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const epoch = useRef(0);
   // Whose unsaved form input may be held. Not cleared when the API ends the session, so the next log in can be compared with it.
   const lastUserId = useRef<string | null>(null);
+  // Quiet Mode (F11): requests that send the token when there is one wait until the saved session is read, so the first
+  // screen's market request at launch carries the token and the API's suppression hook (P0.6) knows who is asking.
+  // Taken while rendering (once, as the initial state), because the first screen's effects run before this provider's
+  // own effects. The launch effect below takes the same hold and releases it.
+  useState(() => api.holdUntilSessionKnown());
 
   const end = useCallback(async (reason?: 'suspended' | 'expired') => {
     epoch.current += 1;
@@ -109,13 +114,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const started = epoch.current;
+    // The same hold as the one taken while rendering (or a new one if an earlier run of this effect released it).
+    const release = api.holdUntilSessionKnown();
     loadSession().then((saved) => {
-      if (epoch.current !== started) return;
+      if (epoch.current !== started) {
+        // A log in or log out came first and has already set the token.
+        release();
+        return;
+      }
       if (!saved) {
         setState({ status: 'signedOut', user: null });
+        release();
         return;
       }
       api.setAuthToken(saved.token);
+      release();
       lastUserId.current = saved.user.id;
       setState({ status: 'signedIn', user: saved.user });
       // Confirm the token still works and pick up profile changes. A 401 here ends the session through the
@@ -127,6 +140,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         () => {},
       );
     });
+    // Unmounted before the read finished: nothing waits for it any more.
+    return release;
   }, []);
 
   const value = useMemo<SessionValue>(

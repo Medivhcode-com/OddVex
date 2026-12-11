@@ -197,6 +197,15 @@ _SPECS = (
         "whether dropping one game or leaving out games past regulation changes the result. "
         "Off: the parameter is ignored.",
     ),
+    FlagSpec(
+        "quiet_mode",
+        False,
+        "Quiet Mode controls: a user starts and ends their own break on web and mobile, "
+        "and sees a notice while it is on. Reads as off while suppression_hook is off. "
+        "Switching it off does not end a break a user started; the user can still end it "
+        "from Settings.",
+        requires=("suppression_hook",),
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

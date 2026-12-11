@@ -7,6 +7,8 @@ import { EmptyState, Panel, Segmented } from "@/components/ui/primitives";
 import { api, withQuery } from "@/lib/api";
 import { getLeagues, leagueLabel, pick } from "@/lib/leagues";
 import type { EventSummary } from "@/lib/types";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Games" };
 
@@ -14,6 +16,7 @@ const STATUSES = ["all", "live", "upcoming", "final"] as const;
 const STATUS_LABEL = { all: "All", live: "Live", upcoming: "Upcoming", final: "Final" };
 
 export default async function GamesPage({ searchParams }: { searchParams: Promise<{ league?: string; status?: string }> }) {
+  if (await quietPaused()) return <QuietScreen />;
   const params = await searchParams;
   const leagues = await getLeagues();
   const league = pick(params.league, ["all", ...leagues.map((l) => l.key)], "all");

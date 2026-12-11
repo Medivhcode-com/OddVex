@@ -1,5 +1,10 @@
+import { QuietGate } from '@/components/quiet-gate';
 import { ValueScreen } from '@/screens/value';
 
 export default function ValueRoute() {
-  return <ValueScreen />;
+  return (
+    <QuietGate>
+      <ValueScreen />
+    </QuietGate>
+  );
 }

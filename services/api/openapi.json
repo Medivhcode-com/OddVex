@@ -15148,6 +15148,94 @@
         "title": "ProviderHealthOut",
         "type": "object"
       },
+      "QuietModeOut": {
+        "description": "Quiet Mode for the signed-in user at the time of the request.",
+        "properties": {
+          "on": {
+            "description": "Whether Quiet Mode is in effect now, from either source.",
+            "title": "On",
+            "type": "boolean"
+          },
+          "own_break": {
+            "description": "The user's own break is in effect: the position of the switch. `PUT {\"on\": false}` ends only this.",
+            "title": "Own Break",
+            "type": "boolean"
+          },
+          "plan_break": {
+            "description": "A break Plan Mode started is in effect. It cannot be ended here.",
+            "title": "Plan Break",
+            "type": "boolean"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it started. Null when off.",
+            "title": "Since"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "user",
+                  "plan"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who started it: `user` (the user's own break) or `plan` (Plan Mode). `user` when both are in effect. Null when off.",
+            "title": "Source"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When it ends by itself. Null when off, and null while a break in effect has no end; a break the user started never has one.",
+            "title": "Until"
+          }
+        },
+        "required": [
+          "on",
+          "source",
+          "since",
+          "until",
+          "own_break",
+          "plan_break"
+        ],
+        "title": "QuietModeOut",
+        "type": "object"
+      },
+      "QuietModeUpdate": {
+        "additionalProperties": false,
+        "description": "Start or end the user's own break. Nothing else can be set here.",
+        "properties": {
+          "on": {
+            "description": "`true` starts the user's own break (it lasts until the user ends it); `false` ends it. A break Plan Mode started is never ended here.",
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "QuietModeUpdate",
+        "type": "object"
+      },
       "QuietOut": {
         "description": "Quiet Mode at the time of the request. Read-only on this route.",
         "properties": {
@@ -27292,6 +27380,138 @@
           }
         ],
         "summary": "What the profile form offers",
+        "tags": [
+          "profile"
+        ]
+      }
+    },
+    "/v1/me/quiet": {
+      "get": {
+        "description": "Whether Quiet Mode is on for you now, and which break is running. While Quiet Mode is on, the opportunity surfaces withhold current prices, lines and opportunity lists from this user and no notification is sent to them (the suppression hook, flag `suppression_hook`). Behind the `quiet_mode` flag, which reads as off while `suppression_hook` is off.",
+        "operationId": "get_quiet_mode",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your Quiet Mode",
+        "tags": [
+          "profile"
+        ]
+      },
+      "put": {
+        "description": "`{\"on\": true}` starts your own break, which lasts until you end it; starting it again while it runs changes nothing. `{\"on\": false}` ends your own break; a break Plan Mode started keeps running. Ending is accepted while the flag is off, so a break can always be ended. Ending counts towards the per-user `writes` limit; starting has its own per-user limit (`ODDVEX_RATE_LIMIT_QUIET_STARTS_PER_MINUTE`, default 30 a minute), so other writes never refuse a break. While Quiet Mode is on, the opportunity surfaces withhold current prices, lines and opportunity lists from this user and no notification is sent to them (the suppression hook, flag `suppression_hook`). Behind the `quiet_mode` flag, which reads as off while `suppression_hook` is off.",
+        "operationId": "set_quiet_mode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuietModeUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuietModeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start or end your Quiet Mode",
         "tags": [
           "profile"
         ]

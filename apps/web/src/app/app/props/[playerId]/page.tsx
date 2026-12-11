@@ -22,6 +22,8 @@ import { formatDay, formatLine, formatPercent, titleCase } from "@/lib/format";
 import { pick } from "@/lib/leagues";
 import type { Dollars } from "@/lib/dollar-view";
 import type { PriceT, PropAnalysis } from "@/lib/types";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { QUIET_METADATA, quietPaused } from "@/lib/quiet-server";
 
 type Props = { params: Promise<{ playerId: string }>; searchParams: Promise<{ market?: string; window?: string; split?: string; explain?: string }> };
 
@@ -30,6 +32,7 @@ const SPLITS = ["all", "home", "away", "vs_opponent"] as const;
 const SPLIT_LABEL = { all: "All games", home: "Home", away: "Away", vs_opponent: "Vs opponent" };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  if (await quietPaused()) return QUIET_METADATA;
   const data = await apiOrNull<PropAnalysis>(`/v1/players/${encodeURIComponent((await params).playerId)}/props`).catch(() => null);
   return { title: data ? `${data.player.name} props` : "Player props" };
 }
@@ -67,6 +70,7 @@ function PriceCell({ price, best, path, label, dollars }: { price?: PriceT | nul
 }
 
 export default async function PropAnalyzerPage({ params, searchParams }: Props) {
+  if (await quietPaused()) return <QuietScreen />;
   const playerId = encodeURIComponent((await params).playerId);
   const query = await searchParams;
   const mode = await explainMode(`/app/props/${playerId}`, query);

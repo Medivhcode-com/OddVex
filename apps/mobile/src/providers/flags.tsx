@@ -22,7 +22,8 @@ export type FlagKey =
   | 'records_pack'
   | 'tap_to_explain'
   | 'consensus_stress'
-  | 'trend_stress';
+  | 'trend_stress'
+  | 'quiet_mode';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

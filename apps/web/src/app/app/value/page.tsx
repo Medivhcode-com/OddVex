@@ -20,6 +20,8 @@ import { formatLine, formatPercent, formatSignedPercent, titleCase } from "@/lib
 import type { ValueRowParts } from "@/lib/clear-mode";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
 import { currentUser } from "@/lib/session";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Value" };
 
@@ -115,6 +117,7 @@ function TrackLink({ row }: { row: Row }) {
 }
 
 export default async function ValuePage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; min_edge?: string; explain?: string }> }) {
+  if (await quietPaused()) return <QuietScreen />;
   const flags = await requireFlag("value_screen");
   const params = await searchParams;
   const mode = await explainMode("/app/value", params);

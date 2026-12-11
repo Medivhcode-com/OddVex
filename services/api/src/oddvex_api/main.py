@@ -45,6 +45,7 @@ from .notifications import router as notifications_router
 from .profile import router as profile_router
 from .providers import ReplayProvider, SportsDataProvider, SyntheticProvider
 from .providers.replay import load_replay_dataset
+from .quiet import router as quiet_router
 from .ratelimit import SlidingWindowRateLimiter
 from .records import router as records_router
 from .suppression.registry import SURFACES
@@ -378,6 +379,7 @@ def create_app(
     app.include_router(today_router.router, prefix="/v1")
     app.include_router(records_router.router, prefix="/v1")
     app.include_router(explain_router.router, prefix="/v1")
+    app.include_router(quiet_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

@@ -10,12 +10,15 @@ import { api } from "@/lib/api";
 import { communityContext, getGuidelines, PAGE_SIZE } from "@/lib/community";
 import { VERIFIED_NOTE } from "@/lib/community-copy";
 import { pick } from "@/lib/leagues";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Community" };
 
 const SCOPES = ["following", "everyone"] as const;
 
 export default async function CommunityPage({ searchParams }: { searchParams: Promise<{ scope?: string; deleted?: string }> }) {
+  if (await quietPaused()) return <QuietScreen />;
   const context = await communityContext();
   if (!context.user) return <SignedOut next="/app/community" />;
 

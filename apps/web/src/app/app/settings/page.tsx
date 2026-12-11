@@ -19,13 +19,16 @@ import { logoutEverywhereAction } from "@/lib/auth-actions";
 import { flagOn, getFlags } from "@/lib/flags";
 import { mayUse } from "@/lib/may-use";
 import { PROFILE_FLAG } from "@/lib/profile";
+import { QuietModePanel } from "@/components/app/quiet";
+import { QUIET_FLAG, QUIET_TITLE, quietPanelKind } from "@/lib/quiet";
+import { quietState } from "@/lib/quiet-server";
 import { getProfile, getProfileOptions } from "@/lib/profile-server";
 import { currentUser } from "@/lib/session";
 import { HELPLINE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ quiet?: string }> }) {
   const user = await currentUser();
   const [prefs, reminder, entitlements] = user
     ? await Promise.all([
@@ -46,6 +49,14 @@ export default async function SettingsPage() {
   const plan = entitlements?.plan ?? user?.plan ?? null;
   // F08: the Clear Mode switch shows only when the server offers the mode and the account may use it.
   const offerClear = (profileOptions?.display_modes.includes("clear") ?? false) && mayUse(entitlements, CLEAR_MODE_FEATURE);
+  // Quiet Mode (F11): read on every render of this page (an in-app link included), shared with the layout on a full load.
+  // While `quiet_mode` reads as off, the panel shows only an End Quiet Mode form when the profile says the user's own break
+  // is running, and makes no call of its own.
+  const quietFlag = flagOn(flags, QUIET_FLAG);
+  const quietLoad = await quietState();
+  const profileQuiet = profileLoad.state === "ready" ? profileLoad.profile.quiet : null;
+  const showQuiet = user !== null && quietPanelKind(quietFlag, quietLoad, profileQuiet) !== "none";
+  const confirmEnd = (await searchParams).quiet === "end";
   return (
     <>
       <PageHeader title="Settings" />
@@ -113,6 +124,13 @@ export default async function SettingsPage() {
             )}
           </div>
         </Panel>
+
+        {showQuiet ? (
+          <Panel aria-labelledby="settings-quiet" id="quiet-mode">
+            <PanelHeader id="settings-quiet" title={QUIET_TITLE} />
+            <QuietModePanel flagOn={quietFlag} load={quietLoad} profileQuiet={profileQuiet} confirmEnd={confirmEnd} />
+          </Panel>
+        ) : null}
 
         {prefs ? (
           <Panel aria-labelledby="settings-notifications">

@@ -204,3 +204,6 @@ export function useProfile(): ProfileValue {
 export function useClearMode(): boolean {
   return use(ProfileContext).profile?.display_mode === 'clear';
 }
+
+/** For component tests (F11's Settings panel): provides a fixed profile value. */
+export const ProfileContextForTests = ProfileContext;

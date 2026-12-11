@@ -380,7 +380,8 @@ class UserCeiling:
 
 
 #: The per-user buckets. ``writes`` is shared by the bet write routes and the sync write
-#: routes; ``export`` belongs to ``GET /v1/me/export``.
+#: routes; ``export`` belongs to ``GET /v1/me/export``; ``quiet_starts`` to starting a
+#: break (``PUT /v1/me/quiet {"on": true}``, F11).
 USER_LIMITS: dict[str, tuple[UserCeiling, ...]] = {
     "writes": (
         UserCeiling("rate_limit_user_writes_per_minute", 60),
@@ -388,6 +389,8 @@ USER_LIMITS: dict[str, tuple[UserCeiling, ...]] = {
     ),
     "export": (UserCeiling("rate_limit_export_per_hour", 3_600),),
     "leak_report": (UserCeiling("rate_limit_leak_report_per_minute", 60),),
+    # Quiet Mode (F11): starting a break, apart from ``writes`` so other writes never refuse one.
+    "quiet_starts": (UserCeiling("rate_limit_quiet_starts_per_minute", 60),),
 }
 
 _user_limiters_lock = threading.Lock()

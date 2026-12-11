@@ -13,7 +13,10 @@ import { logoutAction } from "@/lib/auth-actions";
 import { flagOn, getFlags } from "@/lib/flags";
 import { PROFILE_FLAG } from "@/lib/profile";
 import { getProfile } from "@/lib/profile-server";
-import { currentUser, oddsCookie } from "@/lib/session";
+import { QuietBanner, QuietProvider } from "@/components/app/quiet";
+import { QUIET_FLAG } from "@/lib/quiet";
+import { getQuietState } from "@/lib/quiet-server";
+import { currentUserForRender, oddsCookie } from "@/lib/session";
 import type { Meta } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -23,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // Chrome must render even when the API is down, so the error boundary has somewhere to live.
   // Feature flags that can't be read count as off, so a flagged entry point never shows by accident.
   const [user, cookie, meta, flags] = await Promise.all([
-    currentUser().catch((error) => {
+    currentUserForRender().catch((error) => {
       unstable_rethrow(error); // a suspended account or a dead session token is redirected to have its cookie cleared
       return null;
     }),
@@ -33,13 +36,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   // Profile settings (P0.4): read only while the flag is on and someone is signed in; otherwise no call is made.
   const profileFlag = flagOn(flags, PROFILE_FLAG);
-  const [unread, profile] = await Promise.all([
+  // Quiet Mode (F11): the same rule; `quiet_mode` reads as off while `suppression_hook` is off.
+  const quietFlag = flagOn(flags, QUIET_FLAG);
+  const [unread, profile, quiet] = await Promise.all([
     user
       ? api<{ unread_count: number }>("/v1/notifications/unread-count", { auth: true })
           .then((out) => out.unread_count)
           .catch(() => 0)
       : 0,
     getProfile(profileFlag, user?.id ?? null),
+    getQuietState(quietFlag, user?.id ?? null),
   ]);
 
   return (
@@ -129,9 +135,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           ) : null}
 
-          <main id="main" className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:pb-12">
-            {children}
-          </main>
+          <QuietProvider key={user?.id ?? "signed-out"} flagOn={quietFlag && user !== null} load={quiet}>
+            <main id="main" className="mx-auto max-w-6xl px-4 pt-6 sm:px-6 lg:pb-12">
+              <QuietBanner />
+              {children}
+            </main>
+          </QuietProvider>
           {/*
             The 21+ / no wagers / helpline line for widths where the sidebar is hidden. It is part of
             the shell, so every screen has it, signed in or not, including the error and loading
