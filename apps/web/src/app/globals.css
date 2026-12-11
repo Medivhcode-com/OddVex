@@ -263,6 +263,14 @@ div[data-display="clear"] {
 [data-display="clear"] a {
   text-decoration-line: underline;
 }
+/* Tap to Explain figures sit close together in table cells and in the list under a line chart. Each is at least
+   24 px tall, so it is a big enough target (WCAG 2.2, 2.5.8). Inline-block keeps the cell's text alignment. */
+[data-display="clear"] td :is(a, button)[data-explain-id],
+[data-display="clear"] li > :is(a, button)[data-explain-id] {
+  display: inline-block;
+  min-height: 24px;
+  line-height: 24px;
+}
 [data-display="clear"] *,
 [data-display="clear"] *::before,
 [data-display="clear"] *::after {

@@ -1,7 +1,8 @@
 import { createElement, type ComponentProps, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ExplainBanner, ExplainRoot, ExplainScope, ExplanationBody } from "@/components/app/explain";
+import { Explainable, ExplainBanner, ExplainRoot, ExplainScope, ExplanationBody } from "@/components/app/explain";
+import { OddsFormatProvider } from "@/components/app/odds-format";
 import { OddsTable } from "@/components/app/odds-table";
 import {
   bannerText,
@@ -15,6 +16,7 @@ import {
   type Explanation,
   type Provenance,
 } from "@/lib/explain";
+import type { Profile } from "@/lib/profile";
 import type { OddsComparison } from "@/lib/types";
 
 describe("the explain parameter", () => {
@@ -138,18 +140,20 @@ function odds(): OddsComparison {
 
 const PROVENANCE = { as_of: "2026-03-14T19:30:00Z", inputs: {}, calls: [], fields: {} } as unknown as Provenance;
 
-function inScope(child: ReactNode, provenance: Provenance | null): string {
-  return renderToStaticMarkup(
+function scoped(child: ReactNode, provenance: Provenance | null) {
+  return createElement(
+    ExplainRoot,
+    { enabled: true, open: provenance ? "1" : null, base: "/app/games/e1?market=spread" } as ComponentProps<typeof ExplainRoot>,
     createElement(
-      ExplainRoot,
-      { enabled: true, open: provenance ? "1" : null, base: "/app/games/e1?market=spread" } as ComponentProps<typeof ExplainRoot>,
-      createElement(
-        ExplainScope,
-        { carrier: "odds:e1:spread", source: provenance ? { kind: "record", provenance } : null } as ComponentProps<typeof ExplainScope>,
-        child,
-      ),
+      ExplainScope,
+      { carrier: "odds:e1:spread", source: provenance ? { kind: "record", provenance } : null } as ComponentProps<typeof ExplainScope>,
+      child,
     ),
   );
+}
+
+function inScope(child: ReactNode, provenance: Provenance | null): string {
+  return renderToStaticMarkup(scoped(child, provenance));
 }
 
 describe("the odds table with explanations on", () => {
@@ -179,6 +183,80 @@ describe("the odds table with explanations on", () => {
     expect(html).not.toContain("data-explain-id");
     expect(html).toContain("<span>3.5%</span>");
   });
+});
+
+/** A synthetic profile document in the display mode given. */
+function profile(displayMode: "standard" | "clear"): Profile {
+  return {
+    version: 1,
+    updated_at: null,
+    state: "unknown",
+    books_held: [],
+    odds_format: null,
+    unit_size: null,
+    display_mode: displayMode,
+    quiet: { on: false, source: null, since: null, until: null },
+    plan_mode: "off",
+  } as Profile;
+}
+
+/** Renders the figures as the app shell does: inside the provider that holds the profile document. */
+function inMode(mode: "standard" | "clear", child: ReactNode, provenance: Provenance | null): string {
+  return renderToStaticMarkup(
+    createElement(
+      OddsFormatProvider,
+      // The child goes in createElement's third argument, which the props type does not see.
+      { cookie: undefined, flagOn: true, load: { state: "ready", profile: profile(mode) } } as Parameters<typeof OddsFormatProvider>[0],
+      scoped(child, provenance),
+    ),
+  );
+}
+
+/** Each figure's accessible name, and the words it shows on screen (its text without the hidden `sr-only` part). */
+function figureNames(html: string): { name: string; shows: string }[] {
+  const words = (part: string) => part.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  return [...html.matchAll(/<(a|button)\b([^>]*\bdata-explain-id="[^"]*"[^>]*)>([\s\S]*?)<\/\1>/g)].map(([, , attributes, inner]) => {
+    const label = attributes.match(/\baria-label="([^"]*)"/);
+    return { name: label ? label[1] : words(inner), shows: words(inner.replace(/<span class="sr-only">[^<]*<\/span>/g, "")) };
+  });
+}
+
+describe("the name of a figure in Clear Mode (F08)", () => {
+  // The tracker's "Explain this line": a figure that shows no value of its own (its `text` is empty).
+  const line = createElement(
+    Explainable,
+    // The child goes in createElement's third argument, which the props type does not see.
+    { path: "timeline[*].cumulative_profit", shown: [1, 2], label: "Cumulative profit over time", text: "" } as ComponentProps<typeof Explainable>,
+    "Explain this line",
+  );
+
+  for (const [form, provenance] of [
+    ["a link", null],
+    ["a button", PROVENANCE],
+  ] as const) {
+    it(`holds the words on screen of a figure with no value of its own, as ${form} (WCAG 2.5.3)`, () => {
+      const html = inMode("clear", line, provenance);
+      expect(html.startsWith(provenance ? "<button " : "<a ")).toBe(true);
+      expect(html).not.toContain("aria-label=");
+      expect(figureNames(html)).toEqual([{ name: "Cumulative profit over time: Explain this line", shows: "Explain this line" }]);
+    });
+
+    it(`is left as it was in standard mode, as ${form}`, () => {
+      for (const html of [inMode("standard", line, provenance), inScope(line, provenance)]) {
+        expect(html).toContain('aria-label="Cumulative profit over time: "');
+        expect(html).not.toContain("sr-only");
+      }
+    });
+
+    it(`holds the words on screen of every figure of the odds table, as ${form}`, () => {
+      const names = figureNames(inMode("clear", createElement(OddsTable, { odds: odds() }), provenance));
+      expect(names.length).toBeGreaterThan(10);
+      for (const { name, shows } of names) {
+        expect(shows).not.toBe("");
+        expect(name.toLowerCase(), name).toContain(shows.toLowerCase());
+      }
+    });
+  }
 });
 
 describe("the explanation dialog body", () => {

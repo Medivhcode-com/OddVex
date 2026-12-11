@@ -114,3 +114,50 @@ describe("Clear Mode tokens", () => {
     expect(failures(STANDARD_LIGHT).some((f) => f.startsWith("muted on surface"))).toBe(true);
   });
 });
+
+/** A selector list split at its top-level commas, not at those inside `:is(...)`. */
+function selectorList(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === "(") depth++;
+    else if (list[i] === ")") depth--;
+    else if (list[i] === "," && depth === 0) {
+      out.push(list.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  out.push(list.slice(start).trim());
+  return out;
+}
+
+/** Every rule of the file: its selectors, without comments, and its declarations. */
+const RULES = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
+  selectors: selectorList(match[1].replace(/\/\*[\s\S]*?\*\//g, "").trim()),
+  body: match[2],
+}));
+
+/**
+ * Tap to Explain (F07) figures sit close together in table cells and in the list under a line chart. With its flags
+ * on, the Clear Mode audit (WCAG 2.2, 2.5.8) found them under 24 px tall there.
+ */
+describe("Clear Mode targets", () => {
+  const explain = RULES.filter((rule) => rule.selectors.some((selector) => selector.includes("[data-explain-id]")));
+
+  it("styles Tap to Explain figures in Clear Mode only, so standard mode keeps its layout", () => {
+    expect(explain.length).toBeGreaterThan(0);
+    for (const rule of explain) {
+      for (const selector of rule.selectors) expect(selector.startsWith('[data-display="clear"] '), selector).toBe(true);
+    }
+  });
+
+  it("makes the figures in table cells and in that list at least 24 px tall", () => {
+    const tall = explain.filter(
+      (rule) => /\bdisplay:\s*inline-block;/.test(rule.body) && /\bmin-height:\s*24px;/.test(rule.body) && /\bline-height:\s*24px;/.test(rule.body),
+    );
+    const covered = tall.flatMap((rule) => rule.selectors);
+    expect(covered).toContain('[data-display="clear"] td :is(a, button)[data-explain-id]');
+    expect(covered).toContain('[data-display="clear"] li > :is(a, button)[data-explain-id]');
+  });
+});

@@ -3,9 +3,11 @@
 // is read with `unexplainedDigits`: a digit outside an explainable figure, an exemption, a
 // time or a chart axis fails the test. Ids must be unique, so one tap opens one figure.
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ReactElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { OddsFormatProvider } from "@/components/app/odds-format";
 import { unexplainedDigits } from "@/lib/explain";
+import type { Profile } from "@/lib/profile";
 
 vi.mock("server-only", () => ({}));
 
@@ -235,6 +237,29 @@ async function render(page: Promise<ReactElement | null | undefined>): Promise<s
   return renderToStaticMarkup(element as ReactElement);
 }
 
+/** F08: the page inside the provider that holds a synthetic profile document in Clear Mode, as the app shell renders it. */
+async function renderClear(page: Promise<ReactElement | null | undefined>): Promise<string> {
+  const profile = {
+    version: 1,
+    updated_at: null,
+    state: "unknown",
+    books_held: [],
+    odds_format: null,
+    unit_size: null,
+    display_mode: "clear",
+    quiet: { on: false, source: null, since: null, until: null },
+    plan_mode: "off",
+  } as Profile;
+  return renderToStaticMarkup(
+    createElement(
+      OddsFormatProvider,
+      // The child goes in createElement's third argument, which the props type does not see.
+      { cookie: undefined, flagOn: true, load: { state: "ready", profile } } as Parameters<typeof OddsFormatProvider>[0],
+      (await page) as ReactElement,
+    ),
+  );
+}
+
 function ids(html: string): string[] {
   return [...html.matchAll(/data-explain-id="([^"]+)"/g)].map((m) => m[1].replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
 }
@@ -312,5 +337,23 @@ describe("tracker analytics with the flag on", () => {
     const { default: TrackerAnalyticsPage } = await import("@/app/app/tracker/analytics/page");
     const html = await render(TrackerAnalyticsPage());
     expectCovered(html, 20);
+  });
+});
+
+describe("figures with no value of their own in Clear Mode (F08)", () => {
+  it("are named by their label and the words on screen, on the tracker and the prop analyzer (WCAG 2.5.3)", async () => {
+    userState.user = USER;
+    answers.byPath.set("/v1/bets/summary", summary());
+    answers.byPath.set("/v1/bets", (query: { status?: string }) => (query.status === "settled" ? [bet(0, "settled")] : [bet(0, "pending")]));
+    answers.byPath.set("/v1/sportsbooks", [book("b1", "Book One")]);
+    answers.byPath.set("/v1/players/p1/props", analysis());
+    const { default: TrackerPage } = await import("@/app/app/tracker/page");
+    const { default: PropAnalyzerPage } = await import("@/app/app/props/[playerId]/page");
+    const tracker = await renderClear(TrackerPage({ searchParams: Promise.resolve({}) }));
+    const analyzer = await renderClear(PropAnalyzerPage({ params: Promise.resolve({ playerId: "p1" }), searchParams: Promise.resolve({}) }));
+    expect(tracker).toContain('<span class="sr-only">Cumulative profit over time: </span>Explain this line');
+    expect(analyzer).toMatch(/<span class="sr-only">[^<]+ game log: <\/span>Explain these bars/);
+    // No figure keeps a name that ends where its value would be.
+    for (const html of [tracker, analyzer]) expect(html).not.toMatch(/aria-label="[^"]*: "/);
   });
 });
