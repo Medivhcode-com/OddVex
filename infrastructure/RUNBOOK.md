@@ -370,6 +370,8 @@ every user who has active ones and prints `N user(s), N rule(s) evaluated, N fir
 1 if any user failed, each named on standard error with the exception type. `grade_picks.py` grades pending community
 picks. Both are idempotent and safe while the API is serving, use the same environment as the API, and take
 `--dry-run` to report without saving. They deliver in-app notifications only.
+`grade_picks.py --as-of=<ISO 8601 timestamp with offset>` grades as of that moment instead of the real clock (for
+tests); it is refused in production (exit code 2).
 
 ### `seed_demo.py`
 
@@ -380,6 +382,8 @@ Creates `demo@oddvex.test` with sample bets, alert rules and notifications. Safe
 - Refuses to run when `ODDVEX_ENV=production` unless `--allow-production` is passed (exit code 2). Do not pass that
   flag without Founder approval (G-09): it creates a known account in production. No action runs it on the preview.
 - `ODDVEX_AUTO_SEED_DEMO=true` does the same at API startup and is ignored in production.
+- `--as-of=<ISO 8601 timestamp with offset>` seeds as of that moment instead of the real clock, so test runs are
+  reproducible; it is refused in production (exit code 2), even with `--allow-production`.
 
 ### Migrations
 

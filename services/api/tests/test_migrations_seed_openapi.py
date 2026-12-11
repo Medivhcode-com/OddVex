@@ -2013,6 +2013,9 @@ def test_production_never_auto_seeds(tmp_path: Path, make_app: AppFactory) -> No
 
 
 def test_seed_script_refuses_production(tmp_path: Path) -> None:
+    # One moment for every run below, so each sees the same synthetic world: on the wall
+    # clock a game could turn final between two runs and change what the seed picks.
+    as_of = f"--as-of={datetime.now(UTC).replace(microsecond=0).isoformat()}"
     env = {
         "DATABASE_URL": f"sqlite:///{tmp_path / 'script.db'}",
         "ODDVEX_ENV": "production",
@@ -2027,12 +2030,22 @@ def test_seed_script_refuses_production(tmp_path: Path) -> None:
     assert "Refusing" in refused.stderr
     env["ODDVEX_ENV"] = "development"
     first = subprocess.run(
-        [sys.executable, script], cwd=tmp_path, env=env, capture_output=True, text=True, check=False
+        [sys.executable, script, as_of],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert first.returncode == 0, first.stderr
     assert "44 bet(s) created" in first.stdout  # 40 history bets + 4 gradeable
     second = subprocess.run(
-        [sys.executable, script], cwd=tmp_path, env=env, capture_output=True, text=True, check=False
+        [sys.executable, script, as_of],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert "0 bet(s) created" in second.stdout
     # No administrator unless the operator asks for one.
@@ -2045,7 +2058,7 @@ def test_seed_script_refuses_production(tmp_path: Path) -> None:
     env["ODDVEX_ADMIN_EMAILS"] = "someone@example.test, admin@oddvex.test"
     for _ in range(2):  # idempotent
         third = subprocess.run(
-            [sys.executable, script],
+            [sys.executable, script, as_of],
             cwd=tmp_path,
             env=env,
             capture_output=True,
@@ -2066,7 +2079,7 @@ def test_seed_script_refuses_production(tmp_path: Path) -> None:
     # --with-community turns the flags on in that database and adds the fictional profiles.
     for _ in range(2):  # idempotent
         fourth = subprocess.run(
-            [sys.executable, script, "--with-community"],
+            [sys.executable, script, "--with-community", as_of],
             cwd=tmp_path,
             env=env,
             capture_output=True,
@@ -2082,14 +2095,19 @@ def test_seed_script_refuses_production(tmp_path: Path) -> None:
         assert enabled == {"community", "community_leaderboard"}
     # From then on the plain script keeps the community data up to date as well.
     fifth = subprocess.run(
-        [sys.executable, script], cwd=tmp_path, env=env, capture_output=True, text=True, check=False
+        [sys.executable, script, as_of],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert fifth.returncode == 0 and "Community: 7 profile(s)" in fifth.stdout
     with make_session_factory(engine)() as db:
         assert db.scalar(select(func.count()).select_from(CommunityPick)) == picks
     # The grading script runs against the same database and finds nothing left to grade.
     graded = subprocess.run(
-        [sys.executable, str(API_ROOT / "scripts" / "grade_picks.py")],
+        [sys.executable, str(API_ROOT / "scripts" / "grade_picks.py"), as_of],
         cwd=tmp_path,
         env=env,
         capture_output=True,
