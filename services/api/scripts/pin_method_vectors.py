@@ -40,6 +40,7 @@ from tests.provenance_support import (  # noqa: E402
     ITEM_CASES,
     STATEMENTS_PATH,
     baseline_path,
+    build_item_accounts,
     build_tracker_accounts,
     canonical,
     carriers_of,
@@ -133,9 +134,12 @@ def harvest() -> dict[str, list[dict[str, Any]]]:
     found: dict[str, dict[str, dict[str, Any]]] = {}
     with tempfile.TemporaryDirectory() as tmp, flagged_clients(_app_factory(tmp)) as clients:
         # The feature items' own cases too (F01 on): their methods are called by no
-        # baseline case, so they would have no harvested call otherwise.
+        # baseline case, so they would have no harvested call otherwise. F03's cases sign
+        # in as an account of their own (build_item_accounts).
         cases = [*BASELINE_CASES, *ITEM_CASES]
-        results = run_cases(clients, cases, {"provenance": "true"})
+        accounts = build_tracker_accounts(clients("frozen"), {"provenance": "true"})
+        build_item_accounts(clients("frozen"), accounts)
+        results = run_cases(clients, cases, {"provenance": "true"}, accounts)
         doc = clients("frozen").app.openapi()  # type: ignore[attr-defined]
     for case in cases:
         status, content = results[case.name]

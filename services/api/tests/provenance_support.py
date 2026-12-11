@@ -290,8 +290,13 @@ IN_SCOPE_OPERATIONS = (
 #: with the cases that exercise them. They are not in the baseline (it records the answers
 #: from before P0.2); the done-when module compares their bodies without the
 #: ``provenance`` members with the same build's default answer instead.
-ITEM_FLAGS = ("check_my_bet",)
-ITEM_OPERATIONS = ("check_bet_slip",)
+ITEM_FLAGS = ("check_my_bet", "leak_report", "snapshot_archive")
+ITEM_OPERATIONS = (
+    "check_bet_slip",
+    "get_leak_report",
+    "get_leak_report_breakdown",
+    "get_bet_placement_prices",
+)
 ITEM_CASES: list[Case] = [
     # F01: three priced legs of three games (a total, a moneyline and a spread), with the
     # caller's sportsbooks, so the combined price is priced; and a parlay with one leg
@@ -323,6 +328,22 @@ ITEM_CASES: list[Case] = [
             "Port Sable Lanterns 5.5 -110 vs Emberton Cinders"
         },
         account="main",
+    ),
+    # F03: the Leak Report of account "leak" (build_leak_account), whose archive holds
+    # captures from 17:30 to 19:02 and twelve priced single bets, so every interval has
+    # bounds; and the placement prices of one of its bets.
+    Case("leak_headline", "get_leak_report", path="/v1/leak-report", account="leak"),
+    Case(
+        "leak_breakdown",
+        "get_leak_report_breakdown",
+        path="/v1/leak-report/breakdown",
+        account="leak",
+    ),
+    Case(
+        "leak_placement_prices",
+        "get_bet_placement_prices",
+        path="/v1/bets/{leak_bet}/placement-prices",
+        account="leak",
     ),
 ]
 
@@ -849,3 +870,152 @@ def failing_paths(doc: dict[str, Any], carrier: Carrier) -> set[str]:
         if not same(value, extract(body, path)):
             found.add(path)
     return found
+
+
+# ------------------------------------------------------------- F03 account
+#: Capture times of the ``leak`` account's archive (2026-03-14, UTC). The synthetic NBA game
+#: ``evt_nba_20260314_3`` starts at 18:00 and the NFL game ``evt_nfl_20260314_3`` at 19:00,
+#: so each has a last pregame capture within 840 s of its start and a capture after it.
+LEAK_CAPTURES = ("17:30", "17:36", "17:42", "17:54", "18:02", "18:30", "18:54", "19:02")
+_LEAK_BETS = [
+    ("evt_nba_20260314_3", "17:31"),
+    ("evt_nba_20260314_3", "17:37"),
+    ("evt_nba_20260314_3", "17:43"),
+    ("evt_nfl_20260314_3", "17:37"),
+    ("evt_nfl_20260314_3", "17:43"),
+    ("evt_nfl_20260314_3", "18:31"),
+]
+
+
+def build_leak_account(client: TestClient, accounts: Accounts) -> None:
+    """Account ``leak`` for the F03 cases: the archive captured with the synthetic schedule
+    (no overrides) at :data:`LEAK_CAPTURES`, twelve straight moneyline bets of $10 at
+    Northline or Summit (home and away of each game and time, prices 1.50 and 9.00 in
+    turn, settled won or lost), one spread bet at a quoted line (``leak_bet``, the
+    placement-prices case) and one parlay. Built only for ``ITEM_CASES``."""
+    from decimal import Decimal
+
+    from oddvex_api.archive.capture import capture_pass
+    from oddvex_api.db import Bet, BetLeg, User, new_id
+    from oddvex_api.providers import SyntheticProvider
+
+    app = client.app
+    set_flag_on(client, "snapshot_archive")
+    for text in LEAK_CAPTURES:
+        hour, minute = (int(part) for part in text.split(":"))
+        moment = FROZEN_NOW.replace(hour=hour, minute=minute)
+        provider = SyntheticProvider(seed=SEED, clock=lambda moment=moment: moment)
+        report = capture_pass(app.state.engine, provider, app.state.settings, force=True)  # type: ignore[attr-defined]
+        assert report.odds is not None and report.odds.status == "ok", report
+    accounts.headers["leak"] = _sign_in(client, "fixture-leak@example.test")
+    serial = 0
+    with app.state.session_factory() as db:  # type: ignore[attr-defined]
+        user = db.query(User).filter(User.email == "fixture-leak@example.test").one()
+        for event_id, text in _LEAK_BETS:
+            hour, minute = (int(part) for part in text.split(":"))
+            for side in ("home", "away"):
+                price = Decimal("1.500000") if serial % 2 == 0 else Decimal("9.000000")
+                won = serial % 3 != 2
+                book = "northline" if serial % 4 < 2 else "summit"
+                bet = Bet(
+                    id=new_id(),
+                    user_id=user.id,
+                    bet_type="straight",
+                    status="settled",
+                    result="won" if won else "lost",
+                    sportsbook=book.title(),
+                    sportsbook_key=book,
+                    stake=Decimal("10.00"),
+                    odds_decimal=price,
+                    profit=(Decimal("10.00") * (price - 1)) if won else Decimal("-10.00"),
+                    placed_at=FROZEN_NOW.replace(hour=hour, minute=minute, second=serial),
+                    settled_at=FROZEN_NOW.replace(hour=19, minute=20, second=serial),
+                )
+                bet.legs.append(
+                    BetLeg(
+                        position=0,
+                        selection=f"Fixture {side}",
+                        event_label="Fixture event",
+                        market="moneyline",
+                        event_id=event_id,
+                        outcome_key=side,
+                        odds_decimal=price,
+                    )
+                )
+                db.add(bet)
+                serial += 1
+        # One spread bet at the home team's quoted line, so every line of the
+        # placement-prices answer (the leg's, best overall, best at your books) is shown.
+        event_id, text = _LEAK_BETS[0]
+        hour, minute = (int(part) for part in text.split(":"))
+        placed = FROZEN_NOW.replace(hour=hour, minute=minute, second=59)
+        captured = FROZEN_NOW.replace(hour=17, minute=30)  # the capture covering it
+        reader = SyntheticProvider(seed=SEED, clock=lambda: captured)
+        line = next(
+            outcome.line
+            for snapshot in reader.get_odds(event_id, "spread")
+            if snapshot.sportsbook_id == "northline"
+            for outcome in snapshot.outcomes
+            if outcome.key == "home" and outcome.line is not None
+        )
+        spread = Bet(
+            id=new_id(),
+            user_id=user.id,
+            bet_type="straight",
+            status="settled",
+            result="won",
+            sportsbook="Northline",
+            sportsbook_key="northline",
+            stake=Decimal("10.00"),
+            odds_decimal=Decimal("1.900000"),
+            profit=Decimal("9.00"),
+            placed_at=placed,
+            settled_at=FROZEN_NOW.replace(hour=19, minute=22),
+        )
+        spread.legs.append(
+            BetLeg(
+                position=0,
+                selection="Fixture home spread",
+                event_label="Fixture event",
+                market="spread",
+                event_id=event_id,
+                outcome_key="home",
+                line=Decimal(str(line)),
+                odds_decimal=Decimal("1.900000"),
+            )
+        )
+        db.add(spread)
+        accounts.bets["leak_bet"] = spread.id
+        parlay = Bet(
+            id=new_id(),
+            user_id=user.id,
+            bet_type="parlay",
+            status="settled",
+            result="lost",
+            sportsbook="Northline",
+            sportsbook_key="northline",
+            stake=Decimal("10.00"),
+            odds_decimal=Decimal("3.000000"),
+            profit=Decimal("-10.00"),
+            placed_at=FROZEN_NOW.replace(hour=17, minute=40),
+            settled_at=FROZEN_NOW.replace(hour=19, minute=21),
+        )
+        for position, (event_id, _) in enumerate(_LEAK_BETS[::3]):
+            parlay.legs.append(
+                BetLeg(
+                    position=position,
+                    selection="Fixture home",
+                    event_label="Fixture event",
+                    market="moneyline",
+                    event_id=event_id,
+                    outcome_key="home",
+                    odds_decimal=Decimal("1.732051"),
+                )
+            )
+        db.add(parlay)
+        db.commit()
+
+
+def build_item_accounts(client: TestClient, accounts: Accounts) -> None:
+    """The accounts the ``ITEM_CASES`` sign in as, added to ``accounts``."""
+    build_leak_account(client, accounts)

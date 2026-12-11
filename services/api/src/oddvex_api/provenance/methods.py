@@ -11,7 +11,7 @@ import random
 from typing import Any
 
 from ..quant import calculators as calc
-from ..quant import checkbet, market, props
+from ..quant import checkbet, leak, market, placement, props
 from ..quant import tracker_bets as t
 from . import samplers as s
 from .registry import Method, register
@@ -563,4 +563,36 @@ _F01 = (
 )
 
 for _method in (*_M, *_P, *_T, *_C, *_F01):
+    register(_method)
+
+#: F03: the best price at placement of a stored bet's legs, and the Leak Report's week.
+_F03 = (
+    Method(
+        "archive.placement_prices",
+        1,
+        placement.placement_prices,
+        ("legs", "book_ids", "sportsbooks"),
+        placement.PLACEMENT_PRICES_OUTPUTS,
+        "Per leg, from the archived quotes as of placement: the highest open, non-stale price "
+        "for the leg's outcome (on its line for spread and total) overall and at the user's "
+        "books, the first book in provider order winning a tie; otherwise why it cannot be "
+        "priced.",
+        lambda rng: s.placement_legs(rng),
+    ),
+    Method(
+        "leak.week",
+        1,
+        leak.week,
+        ("bets", "book_ids", "sportsbooks"),
+        leak.WEEK_OUTPUTS,
+        "For one week of the user's bets: dollars paid above the best price at the user's "
+        "books at placement (single bets, stake times one less the price over the best, never "
+        "below 0, to the cent), CLV against the best price at those books at the last pregame "
+        "capture, and results by bet type, each rate with its sample and a 95% interval from "
+        "10 bets.",
+        lambda rng: s.leak_bets(rng),
+    ),
+)
+
+for _method in _F03:
     register(_method)

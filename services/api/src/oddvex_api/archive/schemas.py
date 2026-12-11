@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from ..api.schemas import EventOddsOut
+from ..provenance.schemas import CarrierModel, ProvenanceOut, number, subjects
 from ..schemas import DataMode, PriceOut, SportsbookRef
 
 CoverageStatusOut = Literal["captured", "not_captured", "archive_gap", "archive_pruned"]
@@ -38,7 +39,10 @@ class CoverageOut(BaseModel):
         default=None,
         description="When the latest event row at or before the requested time was captured.",
     )
-    run_id: int | None = None
+    run_id: int | None = Field(
+        default=None,
+        json_schema_extra=number("identifier", reason="The capture run's id: a label."),
+    )
 
 
 class ArchivedOutcomeOut(BaseModel):
@@ -175,22 +179,39 @@ class ArchivedStatusOut(BaseModel):
     )
 
 
+#: The method behind every number of the placement-prices answer (F03).
+_PLACEMENT = "archive.placement_prices"
+
+
 class ArchivedBestOut(BaseModel):
-    price: PriceOut
+    model_config = {"json_schema_extra": subjects("sportsbook.key")}
+
+    price: PriceOut = Field(json_schema_extra=number("derived", _PLACEMENT))
     sportsbook: SportsbookRef
-    line: float | None = None
+    line: float | None = Field(default=None, json_schema_extra=number("derived", _PLACEMENT))
     captured_at: datetime
     last_updated: datetime | None = None
 
 
 class LegPlacementPriceOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("status", "reason", "your_books_reason")}
+
     leg_id: str
-    position: int
+    position: int = Field(
+        json_schema_extra=number("identifier", reason="The leg's place in the bet: a label.")
+    )
     event_id: str | None = None
     market: str
     outcome_key: str | None = None
-    line: float | None = None
-    your_price: PriceOut = Field(description="The price recorded on the leg.")
+    line: float | None = Field(
+        default=None,
+        description="The line recorded on the leg.",
+        json_schema_extra=number("entered", _PLACEMENT),
+    )
+    your_price: PriceOut = Field(
+        description="The price recorded on the leg.",
+        json_schema_extra=number("derived", _PLACEMENT),
+    )
     status: Literal["priced", "cannot_price"]
     reason: LegReason | None = Field(
         default=None,
@@ -209,7 +230,9 @@ class LegPlacementPriceOut(BaseModel):
     your_books_reason: Literal["books_unknown", "none_at_your_books"] | None = None
 
 
-class BetPlacementPricesOut(BaseModel):
+class BetPlacementPricesOut(CarrierModel):
+    model_config = {"json_schema_extra": subjects(reason="One bet per answer.")}
+
     bet_id: str
     placed_at: datetime
     books: list[str] = Field(description="The sportsbook keys counted as your books.")
@@ -222,6 +245,7 @@ class BetPlacementPricesOut(BaseModel):
     )
     data_mode: DataMode
     legs: list[LegPlacementPriceOut]
+    provenance: ProvenanceOut | None = None
 
 
 class ArchiveRowCountsOut(BaseModel):

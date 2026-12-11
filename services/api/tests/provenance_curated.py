@@ -225,6 +225,68 @@ def _leg(
     }
 
 
+# ------------------------------------------------------------- F03 helpers
+_KEYS = [[b, b] for b in ("northline", "cardinal", "summit", "blueharbor", "kestrel", "oldmill")]
+
+
+def _placed_leg(
+    market: str, outcome_key: str, line: float | None, price: str, quotes: list[Any]
+) -> dict[str, Any]:
+    return {
+        "market": market,
+        "outcome_key": outcome_key,
+        "line": line,
+        "price": price,
+        "coverage_reason": None,
+        "quotes": quotes,
+        "clock": UP,
+    }
+
+
+def _week_bet(
+    bet_id: str,
+    stake: str,
+    profit: str | None,
+    price: str,
+    placement: list[Any] | None,
+    close: list[Any] | None,
+) -> dict[str, Any]:
+    """A straight moneyline bet on home; no close quotes means the game has not closed."""
+    return {
+        "id": bet_id,
+        "bet_type": "straight",
+        "status": "pending" if profit is None else "settled",
+        "result": None if profit is None else ("won" if not profit.startswith("-") else "lost"),
+        "stake": stake,
+        "profit": profit,
+        "price": price,
+        "placement_reason": None if placement is not None else "leg_not_structured",
+        "close_reason": None if close is not None else "not_closed",
+        "leg": {"market": "moneyline", "outcome_key": "home", "line": None},
+        "placement": None if placement is None else {"quotes": placement, "clock": UP},
+        "close": None if close is None else {"quotes": close, "clock": UP},
+    }
+
+
+def _week_result(bet_id: str, stake: str, profit: str) -> dict[str, Any]:
+    """A settled bet the archive was not asked about (results only)."""
+    return {
+        **_week_bet(bet_id, stake, profit, "2.000000", None, None),
+        "placement_reason": "leg_not_structured",
+        "close_reason": "leg_not_structured",
+    }
+
+
+def _week(bets: list[dict[str, Any]]) -> dict[str, Any]:
+    return {
+        "bets": bets,
+        "book_ids": ["northline", "summit"],
+        "sportsbooks": _KEYS,
+        "max_bets": 200,
+        "max_gap_seconds": 840,
+    }
+
+
 CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
     "event.score": [
         ({"event": {"status": "upcoming", "score": None}}, {"home": None, "away": None}),
@@ -1170,6 +1232,367 @@ CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
                 }
             },
             {"beat_close": True},
+        ),
+    ],
+    # ------------------------------------------------------------------ F03
+    "archive.placement_prices": [
+        # Priced: the best at your books is summit +105 on away; cardinal is better overall.
+        (
+            {
+                "legs": [
+                    _placed_leg(
+                        "moneyline",
+                        "away",
+                        None,
+                        "2.000000",
+                        [
+                            ml("northline", -120, 100),
+                            ml("cardinal", -110, 110),
+                            ml("summit", -125, 105),
+                        ],
+                    )
+                ],
+                "book_ids": ["northline", "summit"],
+                "sportsbooks": _KEYS,
+            },
+            {
+                "statuses": ["priced"],
+                "best_book_keys": ["summit"],
+                "best_overall_book_keys": ["cardinal"],
+                "reasons": [None],
+            },
+        ),
+        # A price only at a book you do not hold: none_at_your_books, best overall shown.
+        (
+            {
+                "legs": [
+                    _placed_leg("moneyline", "home", None, "1.800000", [ml("cardinal", -110, 100)])
+                ],
+                "book_ids": ["northline"],
+                "sportsbooks": _KEYS,
+            },
+            {
+                "statuses": ["cannot_price"],
+                "reasons": ["none_at_your_books"],
+                "your_books_reasons": ["none_at_your_books"],
+                "best_overall_book_keys": ["cardinal"],
+                "best_prices": [None],
+            },
+        ),
+        # No books known: books_unknown.
+        (
+            {
+                "legs": [
+                    _placed_leg("moneyline", "home", None, "1.800000", [ml("cardinal", -110, 100)])
+                ],
+                "book_ids": [],
+                "sportsbooks": _KEYS,
+            },
+            {"reasons": ["books_unknown"], "your_books_reasons": ["books_unknown"]},
+        ),
+        # Every open quote 901 s old: stale_at_placement.
+        (
+            {
+                "legs": [
+                    _placed_leg(
+                        "moneyline", "home", None, "1.800000", [ml("northline", -110, 100, at=OLD)]
+                    )
+                ],
+                "book_ids": ["northline"],
+                "sportsbooks": _KEYS,
+            },
+            {"reasons": ["stale_at_placement"], "best_overall_prices": [None]},
+        ),
+        # Only a suspended quote: no_usable_quote.
+        (
+            {
+                "legs": [
+                    _placed_leg(
+                        "moneyline",
+                        "home",
+                        None,
+                        "1.800000",
+                        [ml("northline", -110, 100, status="suspended")],
+                    )
+                ],
+                "book_ids": ["northline"],
+                "sportsbooks": _KEYS,
+            },
+            {"reasons": ["no_usable_quote"]},
+        ),
+        # A coverage reason passes through, with no quotes.
+        (
+            {
+                "legs": [
+                    {
+                        "market": "moneyline",
+                        "outcome_key": "home",
+                        "line": None,
+                        "price": "1.800000",
+                        "coverage_reason": "archive_gap",
+                        "quotes": None,
+                        "clock": None,
+                    }
+                ],
+                "book_ids": ["northline"],
+                "sportsbooks": _KEYS,
+            },
+            {"statuses": ["cannot_price"], "reasons": ["archive_gap"]},
+        ),
+        # A spread line only one book quotes: the other book's line is not compared.
+        (
+            {
+                "legs": [
+                    _placed_leg(
+                        "spread",
+                        "home",
+                        -1.5,
+                        "2.400000",
+                        [spread("northline", -1.5, 140, -170), spread("summit", -2.5, 210, -260)],
+                    )
+                ],
+                "book_ids": ["northline", "summit"],
+                "sportsbooks": _KEYS,
+            },
+            {"best_book_keys": ["northline"], "best_lines": [-1.5], "lines": [-1.5]},
+        ),
+        # Provider ids that are not the keys: filtered by id, labelled by key.
+        (
+            {
+                "legs": [
+                    _placed_leg(
+                        "moneyline",
+                        "home",
+                        None,
+                        "1.800000",
+                        [ml("sb_northline", -120, 100), ml("sb_summit", -125, 105)],
+                    )
+                ],
+                "book_ids": ["sb_summit"],
+                "sportsbooks": [["sb_northline", "northline"], ["sb_summit", "summit"]],
+            },
+            {"best_book_keys": ["summit"], "best_overall_book_keys": ["northline"]},
+        ),
+    ],
+    "leak.week": [
+        # The design note's worked example (B1): $50 at -125 (1.8); best at your books
+        # northline -120 (1.833333): 50 x (1 - 1.8 / 1.833333) = 0.909... = $0.91. Close
+        # best at your books summit -130 (1.769231): 1.8 / 1.769231 - 1 = 0.017391.
+        (
+            _week(
+                [
+                    _week_bet(
+                        "b1",
+                        "50.00",
+                        "40.00",
+                        "1.800000",
+                        [
+                            ml("northline", -120, 100),
+                            ml("cardinal", -110, -105),
+                            ml("summit", -125, 105),
+                        ],
+                        [ml("northline", -135, 115), ml("summit", -130, 110)],
+                    )
+                ]
+            ),
+            {
+                "bet_overpaid": [0.91],
+                "bet_clvs": [0.017391],
+                "bet_best_book_keys": ["northline"],
+                "bet_best_overall_book_keys": ["cardinal"],
+                "bet_close_book_keys": ["summit"],
+                "cost_overpaid": 0.91,
+                "cost_share": 0.0182,
+                "cost_interval_reason": "too_few_bets",
+            },
+        ),
+        # A price at or above the best gives 0; a void bet gives no figure.
+        (
+            _week(
+                [
+                    _week_bet(
+                        "b2", "10.00", "10.00", "2.100000", [ml("northline", 100, -120)], None
+                    ),
+                    {
+                        **_week_bet("b3", "10.00", "0.00", "2.000000", None, None),
+                        "result": "void",
+                        "placement_reason": "void",
+                        "close_reason": "void",
+                    },
+                ]
+            ),
+            {
+                "bet_overpaid": [0.0, None],
+                "cost_at_or_better": 1,
+                "cost_reasons": ["void"],
+                "clv_reasons": ["void"],
+                "clv_pending_close": 1,
+                "results_sample": 1,
+            },
+        ),
+        # $1 at 1.83 against northline -120 (1.833333): 1 x (1 - 1.83 / 1.833333) = 0.0018,
+        # $0.00 above the best price, but below it: not counted at or above the best.
+        (
+            _week([_week_bet("t1", "1.00", None, "1.830000", [ml("northline", -120, 100)], None)]),
+            {"bet_overpaid": [0.0], "cost_priced": 1, "cost_at_or_better": 0},
+        ),
+        # $30,000 at exactly the best price, entered as American: -120 is recorded as
+        # 1.833333 and -115 as 1.869565 (6 places, half up), each a little below the quote
+        # (1.8333..., 1.869565217...). The best price is compared at the recorded
+        # precision: $0.00 above it, both at or above it; each also at the best close: CLV
+        # 0. A bet at 1.833332 is below -120: 30000 x (1 - 1.833332 / 1.833333) = 0.0164
+        # -> $0.02, CLV 1.833332 / 1.833333 - 1 = -0.000001.
+        (
+            _week(
+                [
+                    _week_bet(
+                        "x120",
+                        "30000.00",
+                        None,
+                        "1.833333",
+                        [ml("northline", -120, 100), ml("summit", -125, 105)],
+                        [ml("northline", -120, 100)],
+                    ),
+                    _week_bet(
+                        "x115",
+                        "30000.00",
+                        None,
+                        "1.869565",
+                        [ml("northline", -115, -105), ml("summit", -120, 100)],
+                        [ml("summit", -115, -105)],
+                    ),
+                    _week_bet(
+                        "xbelow",
+                        "30000.00",
+                        None,
+                        "1.833332",
+                        [ml("northline", -120, 100)],
+                        [ml("northline", -120, 100)],
+                    ),
+                ]
+            ),
+            {
+                "bet_overpaid": [0.0, 0.0, 0.02],
+                "bet_best_book_keys": ["northline", "northline", "northline"],
+                "cost_priced": 3,
+                "cost_at_or_better": 2,
+                "cost_overpaid": 0.02,
+                "bet_clvs": [0.0, 0.0, -0.000001],
+                "clv_beat_close": 0,
+            },
+        ),
+        # Ten settled bets: ROI 15 / 100 = 0.15; residuals y - 1.5; s2 = 902.5 / 9;
+        # se = sqrt(s2 / 10) / 10 = 0.316667; 0.15 -/+ 1.96 se = -0.470667, 0.770667.
+        (
+            _week(
+                [
+                    _week_result(f"r{i}", "10.00", profit)
+                    for i, profit in enumerate(["10", "-10"] * 4 + ["10", "5"])
+                ]
+            ),
+            {
+                "results_roi": 0.15,
+                "results_roi_low": -0.470667,
+                "results_roi_high": 0.770667,
+                "results_interval_reason": None,
+            },
+        ),
+        # Nine settled bets: the rate, no bounds.
+        (
+            _week([_week_result(f"r{i}", "10.00", "10") for i in range(9)]),
+            {
+                "results_roi": 1.0,
+                "results_roi_low": None,
+                "results_interval_reason": "too_few_bets",
+            },
+        ),
+        # Ten bets at the same rate: no interval, not a zero-width one.
+        (
+            _week([_week_result(f"r{i}", "10.00", "-10") for i in range(10)]),
+            {
+                "results_roi": -1.0,
+                "results_roi_low": None,
+                "results_interval_reason": "no_variation",
+            },
+        ),
+        # An ROI interval that would go below -1 is clamped: R = 0, se = 1, low -1.96 -> -1.
+        (
+            _week(
+                [_week_result(f"r{i}", "10.00", "-10") for i in range(9)]
+                + [_week_result("r9", "10.00", "90")]
+            ),
+            {"results_roi": 0.0, "results_roi_low": -1.0, "results_roi_high": 1.96},
+        ),
+        # A share interval that would go below 0 is clamped: nine bets at the best price and
+        # one at 1.5 against 1.909091 (2.14); share 2.14 / 100 = 0.0214, low 0.0.
+        (
+            _week(
+                [
+                    _week_bet(
+                        f"s{i}", "10.00", None, "1.909091", [ml("northline", -110, -110)], None
+                    )
+                    for i in range(9)
+                ]
+                + [_week_bet("s9", "10.00", None, "1.500000", [ml("northline", -110, -110)], None)]
+            ),
+            {
+                "cost_overpaid": 2.14,
+                "cost_share": 0.0214,
+                "cost_share_low": 0.0,
+                "cost_share_high": 0.063344,
+                "cost_interval_reason": None,
+            },
+        ),
+        # 201 bets with max_bets 200: no cost or CLV, results as usual.
+        (
+            _week([_week_result(f"m{i}", "1.00", "1") for i in range(201)]),
+            {
+                "status": "too_many_bets",
+                "cost_priced": None,
+                "clv_sample": None,
+                "bet_ids": [],
+                "results_sample": 201,
+                "results_profit": 201.0,
+            },
+        ),
+        # A parlay counts in the results only.
+        (
+            _week(
+                [
+                    {
+                        **_week_result("p1", "10.00", "-10"),
+                        "bet_type": "parlay",
+                        "placement_reason": "not_a_single",
+                        "close_reason": "not_a_single",
+                    }
+                ]
+            ),
+            {
+                "type_keys": ["parlay"],
+                "cost_reasons": ["not_a_single"],
+                "cost_priced": 0,
+                "results_sample": 1,
+            },
+        ),
+        # Provider ids that differ from the keys: filtered by id, labelled by key.
+        (
+            {
+                **_week(
+                    [
+                        _week_bet(
+                            "k1",
+                            "10.00",
+                            None,
+                            "1.800000",
+                            [ml("sb_northline", -120, 100), ml("sb_summit", -125, 105)],
+                            None,
+                        )
+                    ]
+                ),
+                "book_ids": ["sb_summit"],
+                "sportsbooks": [["sb_northline", "northline"], ["sb_summit", "summit"]],
+            },
+            {"bet_best_book_keys": ["summit"], "bet_best_overall_book_keys": ["northline"]},
         ),
     ],
 }

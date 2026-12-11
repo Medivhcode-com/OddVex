@@ -23,6 +23,10 @@ describe("flagsForPath", () => {
     expect(flagsForPath("/app/community/leaderboard")).toEqual(["community", "community_leaderboard"]);
     expect(flagsForPath("/app/community/leaderboard/")).toEqual(["community", "community_leaderboard"]);
   });
+  it("needs both flags for the Leak Report (F03)", () => {
+    expect(flagsForPath("/app/tracker/leak")).toEqual(["leak_report", "snapshot_archive"]);
+    expect(flagsForPath("/app/tracker/leak/")).toEqual(["leak_report", "snapshot_archive"]);
+  });
   it("lists the community entry behind its flag", () => {
     expect(APP_NAV.find((item) => item.href === "/app/community")?.flag).toBe("community");
   });

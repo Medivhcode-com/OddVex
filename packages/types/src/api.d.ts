@@ -881,7 +881,7 @@ export interface paths {
         };
         /**
          * The best price at your books when you placed a bet
-         * @description For each leg: the best open, non-stale price overall and at your books from the archive as of the bet's `placed_at`, or `cannot_price` with the reason. Your books come from `books`, else from the books of your own recorded bets. Behind the `snapshot_archive` flag.
+         * @description For each leg: the best open, non-stale price overall and at your books from the archive as of the bet's `placed_at`, or `cannot_price` with the reason. Your books come from `books`, else from the books of your own recorded bets. Behind the `snapshot_archive` flag. With `provenance=true` every price, line and reason is an output of `archive.placement_prices` on the archive rows read.
          */
         get: operations["get_bet_placement_prices"];
         put?: never;
@@ -1414,6 +1414,50 @@ export interface paths {
         };
         /** Supported leagues */
         get: operations["list_leagues"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leak-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What your bets cost beyond the vig in one week
+         * @description Dollars paid above the best price at your books when each bet was placed, your results, and your prices against the best close at your books, each with its sample and interval. Computed on request from your bets of the week as they stand and from the snapshot archive; nothing is stored. Cost and CLV are given for straight bets with one leg the archive can price (moneyline, spread, total); any other bet says why in its reason. Rates are fractions with a 95% interval from `min_interval_sample` bets. Weeks further back than your plan allows answer 403 `allowance_reached`. Behind the `leak_report` and `snapshot_archive` flags. With `provenance=true` the provenance holds every bet's archive inputs (its placement and close quotes).
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, a fixed paused body: the week fields, `suppressed: true`, a note, and every figure section null. No bet or archive row is read (F03). The answer carries `X-OddVex-Suppressed`.
+         */
+        get: operations["get_leak_report"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leak-report/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One week's Leak Report by bet type and bet
+         * @description The results by bet type and, for each bet, the best price at your books and at any book when it was placed, the dollars paid above it, the best close at your books and the CLV, or the reason a figure cannot be given. Computed on request from your bets of the week as they stand and from the snapshot archive; nothing is stored. Cost and CLV are given for straight bets with one leg the archive can price (moneyline, spread, total); any other bet says why in its reason. Rates are fractions with a 95% interval from `min_interval_sample` bets. Weeks further back than your plan allows answer 403 `allowance_reached`. Behind the `leak_report` and `snapshot_archive` flags.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, a fixed paused body: the week fields, `suppressed: true`, a note, and the tables null. No bet or archive row is read (F03). The answer carries `X-OddVex-Suppressed`.
+         */
+        get: operations["get_leak_report_breakdown"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3477,6 +3521,7 @@ export interface components {
              * Format: date-time
              */
             placed_at: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
         };
         /** BetSettleRequest */
         BetSettleRequest: {
@@ -5354,6 +5399,412 @@ export interface components {
             /** Sport */
             sport: string;
         };
+        /** LeakBetOut */
+        LeakBetOut: {
+            /** @description The best price at your books when the bet was placed. */
+            best?: components["schemas"]["LeakQuoteOut"] | null;
+            /** @description The best price at any book then. */
+            best_overall?: components["schemas"]["LeakQuoteOut"] | null;
+            /** Bet Id */
+            bet_id: string;
+            /** Bet Type */
+            bet_type: string;
+            /** @description The best price at your books at the last pregame capture. */
+            close?: components["schemas"]["LeakQuoteOut"] | null;
+            /** Clv */
+            clv?: number | null;
+            /** Clv Reason */
+            clv_reason?: ("not_a_single" | "void" | "leg_not_structured" | "not_captured" | "archive_gap" | "archive_pruned" | "not_closed" | "close_not_captured" | "placed_after_close" | "stale_at_close" | "no_usable_quote" | "none_at_your_books" | "books_unknown" | "price_out_of_range" | "placed_in_future" | "start_not_seen" | "start_time_passed_upcoming") | null;
+            /** Cost Reason */
+            cost_reason?: ("not_a_single" | "void" | "leg_not_structured" | "not_captured" | "archive_gap" | "archive_pruned" | "stale_at_placement" | "no_usable_quote" | "none_at_your_books" | "books_unknown" | "placed_in_future" | "awaiting_capture") | null;
+            /**
+             * Event Label
+             * @description The first leg's event text.
+             */
+            event_label?: string | null;
+            /** Market */
+            market?: string | null;
+            /** Overpaid */
+            overpaid?: number | null;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Result */
+            result?: string | null;
+            /**
+             * Selection
+             * @description The first leg's text, as you recorded it.
+             */
+            selection?: string | null;
+            /** Stake */
+            stake: number;
+            /** Status */
+            status: string;
+            /** @description The price recorded on the bet. */
+            your_price: components["schemas"]["PriceOut"];
+        };
+        /** LeakBreakdownOut */
+        LeakBreakdownOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The clock of this answer.
+             */
+            as_of: string;
+            /** Bets */
+            bets?: components["schemas"]["LeakBetOut"][] | null;
+            /**
+             * Bets Count
+             * @description Your bets placed in the week.
+             */
+            bets_count?: number | null;
+            /**
+             * Bets Status
+             * @description `too_many_bets`: `bets` is empty for this week.
+             */
+            bets_status?: ("ok" | "too_many_bets") | null;
+            /**
+             * Books
+             * @description The sportsbook keys counted as your books.
+             */
+            books?: string[] | null;
+            /** Books Source */
+            books_source?: ("profile" | "bets" | "none") | null;
+            /** By Bet Type */
+            by_bet_type?: components["schemas"]["LeakTypeOut"][] | null;
+            /**
+             * Complete
+             * @description Whether the week has ended.
+             */
+            complete: boolean;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Max Bets
+             * @description Most bets in a week that get cost and CLV figures.
+             */
+            max_bets?: number | null;
+            /**
+             * Max Gap Seconds
+             * @description Longest gap between a capture and a price the archive accepts.
+             */
+            max_gap_seconds?: number | null;
+            /**
+             * Min Interval Sample
+             * @description Fewest bets an interval is given for.
+             */
+            min_interval_sample?: number | null;
+            /**
+             * Next Week
+             * @description The week after; null for the current week.
+             */
+            next_week?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Previous Week
+             * @description The week before, when your plan allows it; else null.
+             */
+            previous_week?: string | null;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Suppressed
+             * @description True while Quiet Mode is on: every figure is then null.
+             */
+            suppressed: boolean;
+            /**
+             * Week
+             * @description The ISO week, such as `2026-W11`: Monday 00:00 UTC to the next Monday.
+             */
+            week: string;
+        };
+        /** LeakClvOut */
+        LeakClvOut: {
+            /**
+             * Average
+             * @description Mean of your price / best price at your books at the last pregame capture - 1, the best price taken to the 6 decimal places a bet's price is recorded at. It can differ from the tracker's CLV, which uses the closing price recorded on the bet.
+             */
+            average?: number | null;
+            /**
+             * Beat Close
+             * @description Bets whose price was better than the best close at your books.
+             */
+            beat_close?: number | null;
+            /** High */
+            high?: number | null;
+            /**
+             * Interval Reason
+             * @description `too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.
+             */
+            interval_reason?: ("too_few_bets" | "no_variation") | null;
+            /** Low */
+            low?: number | null;
+            /** Not Priced */
+            not_priced?: number | null;
+            /**
+             * Pending Close
+             * @description Bets whose game has not closed in the archive yet.
+             */
+            pending_close?: number | null;
+            /** Reasons */
+            reasons?: components["schemas"]["LeakReasonOut"][] | null;
+            /**
+             * Sample
+             * @description Single bets with a CLV.
+             */
+            sample?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "too_many_bets";
+        };
+        /** LeakCostOut */
+        LeakCostOut: {
+            /**
+             * At Or Better
+             * @description Priced bets placed at or above the best price at your books, the best price taken to the 6 decimal places a bet's price is recorded at (so a bet entered at exactly the best price counts).
+             */
+            at_or_better?: number | null;
+            /**
+             * Interval Reason
+             * @description `too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.
+             */
+            interval_reason?: ("too_few_bets" | "no_variation") | null;
+            /**
+             * Not Priced
+             * @description Bets it could not price (see `reasons`).
+             */
+            not_priced?: number | null;
+            /**
+             * Overpaid
+             * @description Dollars paid above the best price at your books when placed: per bet, stake x (1 - your price / best price), never below 0, to the cent; summed. The best price is taken to the 6 decimal places a bet's price is recorded at. 0 when no bet was priced (`priced` is 0).
+             */
+            overpaid?: number | null;
+            /**
+             * Priced
+             * @description Single bets OddVex could price at placement.
+             */
+            priced?: number | null;
+            /** Reasons */
+            reasons?: components["schemas"]["LeakReasonOut"][] | null;
+            /**
+             * Share
+             * @description `overpaid` / `staked`, a fraction.
+             */
+            share?: number | null;
+            /**
+             * Share High
+             * @description 95% interval, upper bound.
+             */
+            share_high?: number | null;
+            /**
+             * Share Low
+             * @description 95% interval, lower bound.
+             */
+            share_low?: number | null;
+            /**
+             * Staked
+             * @description The stakes of the priced bets.
+             */
+            staked?: number | null;
+            /**
+             * Status
+             * @description `too_many_bets`: the week has more than `max_bets` bets; no figure.
+             * @enum {string}
+             */
+            status: "ok" | "too_many_bets";
+        };
+        /** LeakQuoteOut */
+        LeakQuoteOut: {
+            /**
+             * Captured At
+             * Format: date-time
+             * @description When the archive captured this quote.
+             */
+            captured_at: string;
+            price: components["schemas"]["PriceOut"];
+            sportsbook: components["schemas"]["SportsbookRef"];
+        };
+        /** LeakReasonOut */
+        LeakReasonOut: {
+            /**
+             * Count
+             * @description Bets with this reason.
+             */
+            count: number;
+            /**
+             * Reason
+             * @description Why bets could not be priced.
+             */
+            reason: string;
+        };
+        /** LeakResultsOut */
+        LeakResultsOut: {
+            /**
+             * Interval Reason
+             * @description `too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.
+             */
+            interval_reason?: ("too_few_bets" | "no_variation") | null;
+            /** Pending */
+            pending: number;
+            /** Profit */
+            profit: number;
+            /**
+             * Roi
+             * @description `profit` / `staked`, a fraction.
+             */
+            roi?: number | null;
+            /** Roi High */
+            roi_high?: number | null;
+            /** Roi Low */
+            roi_low?: number | null;
+            /**
+             * Sample
+             * @description Settled bets, not void, with a recorded profit.
+             */
+            sample: number;
+            /** Settled */
+            settled: number;
+            /** Staked */
+            staked: number;
+            /**
+             * Without Amount
+             * @description Settled bets with no recorded profit (an import without an amount).
+             */
+            without_amount: number;
+        };
+        /** LeakTypeOut */
+        LeakTypeOut: {
+            /** Bets */
+            bets: number;
+            /**
+             * Interval Reason
+             * @description `too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.
+             */
+            interval_reason?: ("too_few_bets" | "no_variation") | null;
+            /**
+             * Key
+             * @description The bet type: straight, parlay, sgp or future.
+             */
+            key: string;
+            /** Profit */
+            profit: number;
+            /** Roi */
+            roi?: number | null;
+            /** Roi High */
+            roi_high?: number | null;
+            /** Roi Low */
+            roi_low?: number | null;
+            /** Sample */
+            sample: number;
+            /** Settled */
+            settled: number;
+            /** Staked */
+            staked: number;
+        };
+        /** LeakWeekOut */
+        LeakWeekOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The clock of this answer.
+             */
+            as_of: string;
+            /**
+             * Bets Count
+             * @description Your bets placed in the week.
+             */
+            bets_count?: number | null;
+            /**
+             * Books
+             * @description The sportsbook keys counted as your books.
+             */
+            books?: string[] | null;
+            /** Books Source */
+            books_source?: ("profile" | "bets" | "none") | null;
+            clv?: components["schemas"]["LeakClvOut"] | null;
+            /**
+             * Complete
+             * @description Whether the week has ended.
+             */
+            complete: boolean;
+            cost?: components["schemas"]["LeakCostOut"] | null;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Max Bets
+             * @description Most bets in a week that get cost and CLV figures.
+             */
+            max_bets?: number | null;
+            /**
+             * Max Gap Seconds
+             * @description Longest gap between a capture and a price the archive accepts.
+             */
+            max_gap_seconds?: number | null;
+            /**
+             * Min Interval Sample
+             * @description Fewest bets an interval is given for.
+             */
+            min_interval_sample?: number | null;
+            /**
+             * Next Week
+             * @description The week after; null for the current week.
+             */
+            next_week?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Placement Pruning Possible
+             * @description True once the retention prune may have reduced captures that this week's bets are priced from: from `snapshot_retention_days` (7) after the week started, less `max_gap_seconds`. Older placement captures of popular games are not all kept, so some cost figures may no longer be given (their reason says `archive_pruned`).
+             */
+            placement_pruning_possible?: boolean | null;
+            /**
+             * Previous Week
+             * @description The week before, when your plan allows it; else null.
+             */
+            previous_week?: string | null;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            results?: components["schemas"]["LeakResultsOut"] | null;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * Suppressed
+             * @description True while Quiet Mode is on: every figure is then null.
+             */
+            suppressed: boolean;
+            /**
+             * Week
+             * @description The ISO week, such as `2026-W11`: Monday 00:00 UTC to the next Monday.
+             */
+            week: string;
+        };
         /** LegClosingOddsIn */
         LegClosingOddsIn: {
             /** Closing Odds */
@@ -5418,7 +5869,10 @@ export interface components {
             event_id?: string | null;
             /** Leg Id */
             leg_id: string;
-            /** Line */
+            /**
+             * Line
+             * @description The line recorded on the leg.
+             */
             line?: number | null;
             /** Market */
             market: string;
@@ -10196,6 +10650,8 @@ export interface operations {
             query?: {
                 /** @description Comma-separated sportsbook keys, at most 20, such as `northline,summit`. */
                 books?: string | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
             };
             header?: never;
             path: {
@@ -11939,6 +12395,168 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeagueOut"][];
+                };
+            };
+        };
+    };
+    get_leak_report: {
+        parameters: {
+            query?: {
+                /** @description The ISO week, such as `2026-W11` (Monday 00:00 UTC to the next Monday). Default: the current week. */
+                week?: string | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeakWeekOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include this week or view */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The retention prune kept changing the rows this read needs; try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_leak_report_breakdown: {
+        parameters: {
+            query?: {
+                /** @description The ISO week, such as `2026-W11` (Monday 00:00 UTC to the next Monday). Default: the current week. */
+                week?: string | null;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeakBreakdownOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include this week or view */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The retention prune kept changing the rows this read needs; try again */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

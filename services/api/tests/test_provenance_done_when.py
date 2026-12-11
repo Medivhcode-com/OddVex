@@ -39,6 +39,7 @@ from .provenance_support import (
     Accounts,
     Carrier,
     Case,
+    build_item_accounts,
     build_tracker_accounts,
     carriers_of,
     flagged_clients,
@@ -88,6 +89,7 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
     with flagged_clients(make_app) as clients:
         frozen = clients("frozen")
         accounts = build_tracker_accounts(frozen, PROVENANCE)
+        build_item_accounts(frozen, accounts)
         doc = frozen.app.openapi()  # type: ignore[attr-defined]
         bodies: dict[str, Any] = {}
         carriers: dict[str, list[Carrier]] = {}
@@ -448,7 +450,8 @@ def test_provenance_times_of_the_tracker_come_from_the_frozen_clock(recorded: Re
     seen = 0
     for name, case in recorded.cases.items():
         # A slip check is signed in but reads the board, not the tracker: its inputs hold
-        # game start times after the clock.
+        # game start times after the clock. The Leak Report's inputs hold archive capture
+        # times and game starts, not tracker times.
         if not case.tracker or name in _ITEM_NAMES:
             continue
         for carrier in recorded.carriers[name]:

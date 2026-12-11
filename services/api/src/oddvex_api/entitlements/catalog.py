@@ -1,10 +1,13 @@
 """The one place that says what each tier includes.
 
 **No price has been set.** Every feature below is included in every user tier with the
-same limits except one: ``check_my_bet.checks_per_day`` (F01), where the free tier has a
+same limits except three. ``check_my_bet.checks_per_day`` (F01): the free tier has a
 daily cap of 5 checks (a placeholder, owner question OQ-50) and premium and pro have none.
 The cap is enforced only while the ``premium_gating`` flag is on, and only by F01's route
-(``entitlements/uses.py`` counts the uses). Turning the flag on is a pricing decision.
+(``entitlements/uses.py`` counts the uses). ``leak_report.breakdown`` and
+``leak_report.history`` (F03): the breakdown is Premium and Pro, and the history is 2 weeks
+on Free and 52 on Premium and Pro, placeholders under D-019 with O-17 open (OQ-60).
+Turning the flag on is a pricing decision.
 Deciding that a feature is premium-only, setting a price or activating billing are
 Founder approval gates (PROJECT_CONSTITUTION.md, section 3). There is no purchase route:
 a plan can only be set by an administrator (``PUT /v1/admin/users/{id}/plan``), and
@@ -87,4 +90,13 @@ CATALOG: dict[str, Feature] = {
         free=Entitlement(True, 5), premium=Entitlement(True), pro=Entitlement(True)
     ),
     "sync_inbox": _same_for_everyone(Entitlement(True)),
+    # F03 Leak Report. Premium-only entries rest on D-019 with O-17 open; tier and
+    # numbers are placeholders (OQ-60). The history is a number of weeks, at most 52.
+    "leak_report": _same_for_everyone(Entitlement(True)),
+    "leak_report.breakdown": Feature(
+        free=NOT_INCLUDED, premium=Entitlement(True), pro=Entitlement(True)
+    ),
+    "leak_report.history": Feature(
+        free=Entitlement(True, 2), premium=Entitlement(True, 52), pro=Entitlement(True, 52)
+    ),
 }

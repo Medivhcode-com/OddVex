@@ -37,6 +37,8 @@ EXEMPT = {
     ("SlipCheckOut", "stake"): "echo",
     ("BetDraftOut", "stake"): "echo",
     ("BetDraftLegOut", "line"): "echo",
+    ("LegPlacementPriceOut", "position"): "identifier",
+    ("CoverageOut", "run_id"): "identifier",
 }
 _SUBJECT_TYPES = {"string", "boolean", "integer"}
 
@@ -290,9 +292,11 @@ def test_scope_is_a_partition(doc: dict[str, Any]) -> None:
         )
     }
     assert len(SCOPE_OPERATIONS) == len(declaring) and declaring == SCOPE_OPERATIONS
-    # And a floor: P0.2's 21 and F01's check-my-bet. An operation that dropped the parameter
-    # and left the scope together would pass the equality above but not this.
-    assert len(SCOPE_OPERATIONS) >= 22
+    # And the exact count for this chain, so an operation that dropped the parameter and
+    # left the scope together fails here, and the next item that changes the scope must
+    # update it: 21 from P0.2; F01, check_bet_slip; F03, get_leak_report,
+    # get_leak_report_breakdown and P0.1's get_bet_placement_prices (made a carrier by F03).
+    assert len(SCOPE_OPERATIONS) == 25
     assert bearing >= SCOPE_OPERATIONS
 
 
@@ -338,11 +342,14 @@ def _carrier_models() -> dict[str, Any]:
     from pydantic import BaseModel
 
     from oddvex_api.api import quant_routes, schemas
+    from oddvex_api.archive import schemas as archive_schemas
     from oddvex_api.bets import schemas as bet_schemas
     from oddvex_api.checkbet import schemas as checkbet_schemas
+    from oddvex_api.leak import schemas as leak_schemas
 
     found: dict[str, Any] = {}
-    for module in (schemas, bet_schemas, quant_routes, checkbet_schemas):
+    modules = (schemas, bet_schemas, quant_routes, checkbet_schemas, archive_schemas, leak_schemas)
+    for module in modules:
         for value in vars(module).values():
             if (
                 isinstance(value, type)

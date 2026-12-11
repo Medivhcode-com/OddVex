@@ -151,9 +151,13 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   const analytics = flagOn(flags, "tracker_analytics");
   // Sync inbox (F02): the entry point shows only when its flag is on and the server says
   // this account may use it. While the flag is off nothing is read for it.
-  const inbox =
-    flagOn(flags, "sync_inbox") &&
-    mayUse(await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null), "sync_inbox");
+  const leakOn = flagOn(flags, "leak_report") && flagOn(flags, "snapshot_archive");
+  const entitlements =
+    flagOn(flags, "sync_inbox") || leakOn ? await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null) : null;
+  const inbox = flagOn(flags, "sync_inbox") && mayUse(entitlements, "sync_inbox");
+  // Leak Report (F03): the link shows only when both flags are on and the server says this
+  // account may use it. While either flag is off nothing is read for it.
+  const leak = leakOn && mayUse(entitlements, "leak_report");
   // Open bets have their own request, read to the end, so none is pushed out of the list by
   // newer settled bets. Settled bets are read one page at a time; the page is in the address.
   const [summary, open, leagues, books, syncProviders, syncConnections] = await Promise.all([
@@ -179,14 +183,21 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         title="Bet tracker"
         description="Results you enter yourself are self-reported. Past results don't predict future ones."
         actions={
-          inbox ? (
+          inbox || leak ? (
             <div className="flex flex-wrap gap-2">
-              <ButtonLink href="/app/tracker/inbox" variant="secondary">
-                Sync inbox
-              </ButtonLink>
+              {inbox ? (
+                <ButtonLink href="/app/tracker/inbox" variant="secondary">
+                  Sync inbox
+                </ButtonLink>
+              ) : null}
               {analytics ? (
                 <ButtonLink href="/app/tracker/analytics" variant="secondary">
                   Analytics
+                </ButtonLink>
+              ) : null}
+              {leak ? (
+                <ButtonLink href="/app/tracker/leak" variant="secondary">
+                  Leak Report
                 </ButtonLink>
               ) : null}
             </div>

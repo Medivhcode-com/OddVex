@@ -1495,10 +1495,22 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "archive.placement_prices"
+              ]
+            }
           },
           "price": {
-            "$ref": "#/components/schemas/PriceOut"
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "archive.placement_prices"
+              ]
+            }
           },
           "sportsbook": {
             "$ref": "#/components/schemas/SportsbookRef"
@@ -1510,7 +1522,10 @@
           "captured_at"
         ],
         "title": "ArchivedBestOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key"
+        ]
       },
       "ArchivedOddsOut": {
         "properties": {
@@ -3566,6 +3581,16 @@
             "format": "date-time",
             "title": "Placed At",
             "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3577,7 +3602,9 @@
           "legs"
         ],
         "title": "BetPlacementPricesOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One bet per answer."
       },
       "BetSettleRequest": {
         "properties": {
@@ -5467,7 +5494,11 @@
                 "type": "null"
               }
             ],
-            "title": "Run Id"
+            "title": "Run Id",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The capture run's id: a label."
+            }
           },
           "status": {
             "description": "`captured`: the archive holds this event's state from the latest capture at or before the requested time, at most `snapshot_max_gap_seconds` before it. `not_captured`: before the first capture, or the event was not in scope then. `archive_gap`: capture was not running then. `archive_pruned`: the event's rows from that capture are past retention, or the time is at or before the keep horizon, where the archive no longer answers.",
@@ -8805,6 +8836,1443 @@
         "title": "LeagueOut",
         "type": "object"
       },
+      "LeakBetOut": {
+        "properties": {
+          "best": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeakQuoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best price at your books when the bet was placed."
+          },
+          "best_overall": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeakQuoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best price at any book then."
+          },
+          "bet_id": {
+            "title": "Bet Id",
+            "type": "string"
+          },
+          "bet_type": {
+            "title": "Bet Type",
+            "type": "string"
+          },
+          "close": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeakQuoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The best price at your books at the last pregame capture."
+          },
+          "clv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "clv_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_a_single",
+                  "void",
+                  "leg_not_structured",
+                  "not_captured",
+                  "archive_gap",
+                  "archive_pruned",
+                  "not_closed",
+                  "close_not_captured",
+                  "placed_after_close",
+                  "stale_at_close",
+                  "no_usable_quote",
+                  "none_at_your_books",
+                  "books_unknown",
+                  "price_out_of_range",
+                  "placed_in_future",
+                  "start_not_seen",
+                  "start_time_passed_upcoming"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Clv Reason"
+          },
+          "cost_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_a_single",
+                  "void",
+                  "leg_not_structured",
+                  "not_captured",
+                  "archive_gap",
+                  "archive_pruned",
+                  "stale_at_placement",
+                  "no_usable_quote",
+                  "none_at_your_books",
+                  "books_unknown",
+                  "placed_in_future",
+                  "awaiting_capture"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Reason"
+          },
+          "event_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first leg's event text.",
+            "title": "Event Label"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
+          },
+          "overpaid": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overpaid",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "placed_at": {
+            "format": "date-time",
+            "title": "Placed At",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "selection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first leg's text, as you recorded it.",
+            "title": "Selection"
+          },
+          "stake": {
+            "title": "Stake",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "your_price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "description": "The price recorded on the bet.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          }
+        },
+        "required": [
+          "bet_id",
+          "placed_at",
+          "bet_type",
+          "status",
+          "stake",
+          "your_price"
+        ],
+        "title": "LeakBetOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "bet_id",
+          "cost_reason",
+          "clv_reason"
+        ]
+      },
+      "LeakBreakdownOut": {
+        "properties": {
+          "as_of": {
+            "description": "The clock of this answer.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "bets": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LeakBetOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bets"
+          },
+          "bets_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your bets placed in the week.",
+            "title": "Bets Count",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "bets_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ok",
+                  "too_many_bets"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`too_many_bets`: `bets` is empty for this week.",
+            "title": "Bets Status"
+          },
+          "books": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sportsbook keys counted as your books.",
+            "title": "Books"
+          },
+          "books_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "profile",
+                  "bets",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Books Source"
+          },
+          "by_bet_type": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LeakTypeOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Bet Type"
+          },
+          "complete": {
+            "description": "Whether the week has ended.",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "max_bets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most bets in a week that get cost and CLV figures.",
+            "title": "Max Bets",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "max_gap_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest gap between a capture and a price the archive accepts.",
+            "title": "Max Gap Seconds",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "min_interval_sample": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fewest bets an interval is given for.",
+            "title": "Min Interval Sample",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "next_week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The week after; null for the current week.",
+            "title": "Next Week"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "previous_week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The week before, when your plan allows it; else null.",
+            "title": "Previous Week"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "suppressed": {
+            "description": "True while Quiet Mode is on: every figure is then null.",
+            "title": "Suppressed",
+            "type": "boolean"
+          },
+          "week": {
+            "description": "The ISO week, such as `2026-W11`: Monday 00:00 UTC to the next Monday.",
+            "title": "Week",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week",
+          "starts_at",
+          "ends_at",
+          "complete",
+          "as_of",
+          "suppressed",
+          "data_mode"
+        ],
+        "title": "LeakBreakdownOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "bets_status"
+        ]
+      },
+      "LeakClvOut": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean of your price / best price at your books at the last pregame capture - 1, the best price taken to the 6 decimal places a bet's price is recorded at. It can differ from the tracker's CLV, which uses the closing price recorded on the bet.",
+            "title": "Average",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "beat_close": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bets whose price was better than the best close at your books.",
+            "title": "Beat Close",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "interval_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "too_few_bets",
+                  "no_variation"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.",
+            "title": "Interval Reason"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "not_priced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Priced",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "pending_close": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bets whose game has not closed in the archive yet.",
+            "title": "Pending Close",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "reasons": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LeakReasonOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasons"
+          },
+          "sample": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Single bets with a CLV.",
+            "title": "Sample",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "too_many_bets"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "LeakClvOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "status",
+          "interval_reason"
+        ]
+      },
+      "LeakCostOut": {
+        "properties": {
+          "at_or_better": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Priced bets placed at or above the best price at your books, the best price taken to the 6 decimal places a bet's price is recorded at (so a bet entered at exactly the best price counts).",
+            "title": "At Or Better",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "interval_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "too_few_bets",
+                  "no_variation"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.",
+            "title": "Interval Reason"
+          },
+          "not_priced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bets it could not price (see `reasons`).",
+            "title": "Not Priced",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "overpaid": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dollars paid above the best price at your books when placed: per bet, stake x (1 - your price / best price), never below 0, to the cent; summed. The best price is taken to the 6 decimal places a bet's price is recorded at. 0 when no bet was priced (`priced` is 0).",
+            "title": "Overpaid",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "priced": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Single bets OddVex could price at placement.",
+            "title": "Priced",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "reasons": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LeakReasonOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasons"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`overpaid` / `staked`, a fraction.",
+            "title": "Share",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "share_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval, upper bound.",
+            "title": "Share High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "share_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "95% interval, lower bound.",
+            "title": "Share Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "staked": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The stakes of the priced bets.",
+            "title": "Staked",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "status": {
+            "description": "`too_many_bets`: the week has more than `max_bets` bets; no figure.",
+            "enum": [
+              "ok",
+              "too_many_bets"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "LeakCostOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "status",
+          "interval_reason"
+        ]
+      },
+      "LeakQuoteOut": {
+        "properties": {
+          "captured_at": {
+            "description": "When the archive captured this quote.",
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "sportsbook": {
+            "$ref": "#/components/schemas/SportsbookRef"
+          }
+        },
+        "required": [
+          "price",
+          "sportsbook",
+          "captured_at"
+        ],
+        "title": "LeakQuoteOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "sportsbook.key"
+        ]
+      },
+      "LeakReasonOut": {
+        "properties": {
+          "count": {
+            "description": "Bets with this reason.",
+            "title": "Count",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "reason": {
+            "description": "Why bets could not be priced.",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "LeakReasonOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "reason"
+        ]
+      },
+      "LeakResultsOut": {
+        "properties": {
+          "interval_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "too_few_bets",
+                  "no_variation"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.",
+            "title": "Interval Reason"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "profit": {
+            "title": "Profit",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "roi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`profit` / `staked`, a fraction.",
+            "title": "Roi",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "roi_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "roi_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "sample": {
+            "description": "Settled bets, not void, with a recorded profit.",
+            "title": "Sample",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "settled": {
+            "title": "Settled",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "staked": {
+            "title": "Staked",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "without_amount": {
+            "description": "Settled bets with no recorded profit (an import without an amount).",
+            "title": "Without Amount",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          }
+        },
+        "required": [
+          "settled",
+          "pending",
+          "without_amount",
+          "sample",
+          "staked",
+          "profit"
+        ],
+        "title": "LeakResultsOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "interval_reason"
+        ]
+      },
+      "LeakTypeOut": {
+        "properties": {
+          "bets": {
+            "title": "Bets",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "interval_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "too_few_bets",
+                  "no_variation"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`too_few_bets`: fewer than `min_interval_sample` bets, so no interval. `no_variation`: every bet had the same rate, so no interval. Null when the bounds are given, or when there is no rate.",
+            "title": "Interval Reason"
+          },
+          "key": {
+            "description": "The bet type: straight, parlay, sgp or future.",
+            "title": "Key",
+            "type": "string"
+          },
+          "profit": {
+            "title": "Profit",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "roi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "roi_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "roi_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roi Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "sample": {
+            "title": "Sample",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "settled": {
+            "title": "Settled",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "staked": {
+            "title": "Staked",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          }
+        },
+        "required": [
+          "key",
+          "bets",
+          "settled",
+          "sample",
+          "staked",
+          "profit"
+        ],
+        "title": "LeakTypeOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "key",
+          "interval_reason"
+        ]
+      },
+      "LeakWeekOut": {
+        "properties": {
+          "as_of": {
+            "description": "The clock of this answer.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "bets_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Your bets placed in the week.",
+            "title": "Bets Count",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "books": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The sportsbook keys counted as your books.",
+            "title": "Books"
+          },
+          "books_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "profile",
+                  "bets",
+                  "none"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Books Source"
+          },
+          "clv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeakClvOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "complete": {
+            "description": "Whether the week has ended.",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeakCostOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "max_bets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most bets in a week that get cost and CLV figures.",
+            "title": "Max Bets",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "max_gap_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest gap between a capture and a price the archive accepts.",
+            "title": "Max Gap Seconds",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "min_interval_sample": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fewest bets an interval is given for.",
+            "title": "Min Interval Sample",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "leak.week"
+              ]
+            }
+          },
+          "next_week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The week after; null for the current week.",
+            "title": "Next Week"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "placement_pruning_possible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True once the retention prune may have reduced captures that this week's bets are priced from: from `snapshot_retention_days` (7) after the week started, less `max_gap_seconds`. Older placement captures of popular games are not all kept, so some cost figures may no longer be given (their reason says `archive_pruned`).",
+            "title": "Placement Pruning Possible"
+          },
+          "previous_week": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The week before, when your plan allows it; else null.",
+            "title": "Previous Week"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "results": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LeakResultsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "suppressed": {
+            "description": "True while Quiet Mode is on: every figure is then null.",
+            "title": "Suppressed",
+            "type": "boolean"
+          },
+          "week": {
+            "description": "The ISO week, such as `2026-W11`: Monday 00:00 UTC to the next Monday.",
+            "title": "Week",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week",
+          "starts_at",
+          "ends_at",
+          "complete",
+          "as_of",
+          "suppressed",
+          "data_mode"
+        ],
+        "title": "LeakWeekOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One week per answer."
+      },
       "LegClosingOddsIn": {
         "properties": {
           "closing_odds": {
@@ -8996,7 +10464,14 @@
                 "type": "null"
               }
             ],
-            "title": "Line"
+            "description": "The line recorded on the leg.",
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "entered",
+              "methods": [
+                "archive.placement_prices"
+              ]
+            }
           },
           "market": {
             "title": "Market",
@@ -9015,7 +10490,11 @@
           },
           "position": {
             "title": "Position",
-            "type": "integer"
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The leg's place in the bet: a label."
+            }
           },
           "reason": {
             "anyOf": [
@@ -9064,7 +10543,13 @@
           },
           "your_price": {
             "$ref": "#/components/schemas/PriceOut",
-            "description": "The price recorded on the leg."
+            "description": "The price recorded on the leg.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "archive.placement_prices"
+              ]
+            }
           }
         },
         "required": [
@@ -9075,7 +10560,12 @@
           "status"
         ],
         "title": "LegPlacementPriceOut",
-        "type": "object"
+        "type": "object",
+        "x-oddvex-subject": [
+          "status",
+          "reason",
+          "your_books_reason"
+        ]
       },
       "LegResultIn": {
         "properties": {
@@ -18171,7 +19661,7 @@
     },
     "/v1/bets/{bet_id}/placement-prices": {
       "get": {
-        "description": "For each leg: the best open, non-stale price overall and at your books from the archive as of the bet's `placed_at`, or `cannot_price` with the reason. Your books come from `books`, else from the books of your own recorded bets. Behind the `snapshot_archive` flag.",
+        "description": "For each leg: the best open, non-stale price overall and at your books from the archive as of the bet's `placed_at`, or `cannot_price` with the reason. Your books come from `books`, else from the books of your own recorded bets. Behind the `snapshot_archive` flag. With `provenance=true` every price, line and reason is an output of `archive.placement_prices` on the archive rows read.",
         "operationId": "get_bet_placement_prices",
         "parameters": [
           {
@@ -18200,6 +19690,18 @@
               ],
               "description": "Comma-separated sportsbook keys, at most 20, such as `northline,summit`.",
               "title": "Books"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
             }
           }
         ],
@@ -20903,6 +22405,272 @@
         "tags": [
           "meta"
         ]
+      }
+    },
+    "/v1/leak-report": {
+      "get": {
+        "description": "Dollars paid above the best price at your books when each bet was placed, your results, and your prices against the best close at your books, each with its sample and interval. Computed on request from your bets of the week as they stand and from the snapshot archive; nothing is stored. Cost and CLV are given for straight bets with one leg the archive can price (moneyline, spread, total); any other bet says why in its reason. Rates are fractions with a 95% interval from `min_interval_sample` bets. Weeks further back than your plan allows answer 403 `allowance_reached`. Behind the `leak_report` and `snapshot_archive` flags. With `provenance=true` the provenance holds every bet's archive inputs (its placement and close quotes).\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, a fixed paused body: the week fields, `suppressed: true`, a note, and every figure section null. No bet or archive row is read (F03). The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "get_leak_report",
+        "parameters": [
+          {
+            "description": "The ISO week, such as `2026-W11` (Monday 00:00 UTC to the next Monday). Default: the current week.",
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ISO week, such as `2026-W11` (Monday 00:00 UTC to the next Monday). Default: the current week.",
+              "title": "Week"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeakWeekOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include this week or view"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The retention prune kept changing the rows this read needs; try again"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "What your bets cost beyond the vig in one week",
+        "tags": [
+          "leak-report"
+        ],
+        "x-oddvex-surface": "leak_report"
+      }
+    },
+    "/v1/leak-report/breakdown": {
+      "get": {
+        "description": "The results by bet type and, for each bet, the best price at your books and at any book when it was placed, the dollars paid above it, the best close at your books and the CLV, or the reason a figure cannot be given. Computed on request from your bets of the week as they stand and from the snapshot archive; nothing is stored. Cost and CLV are given for straight bets with one leg the archive can price (moneyline, spread, total); any other bet says why in its reason. Rates are fractions with a 95% interval from `min_interval_sample` bets. Weeks further back than your plan allows answer 403 `allowance_reached`. Behind the `leak_report` and `snapshot_archive` flags.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, a fixed paused body: the week fields, `suppressed: true`, a note, and the tables null. No bet or archive row is read (F03). The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "get_leak_report_breakdown",
+        "parameters": [
+          {
+            "description": "The ISO week, such as `2026-W11` (Monday 00:00 UTC to the next Monday). Default: the current week.",
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The ISO week, such as `2026-W11` (Monday 00:00 UTC to the next Monday). Default: the current week.",
+              "title": "Week"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeakBreakdownOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Your plan does not include this week or view"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The retention prune kept changing the rows this read needs; try again"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One week's Leak Report by bet type and bet",
+        "tags": [
+          "leak-report"
+        ],
+        "x-oddvex-surface": "leak_report"
       }
     },
     "/v1/me": {

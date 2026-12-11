@@ -13,6 +13,7 @@ export default function TrackerLayout() {
       <Stack.Screen name="analytics" options={{ title: 'Analytics' }} />
       <Stack.Screen name="check" options={{ title: 'Check my bet' }} />
       <Stack.Screen name="inbox" options={{ title: 'Sync inbox' }} />
+      <Stack.Screen name="leak-report" options={{ title: 'Leak Report' }} />
     </Stack>
   );
 }
