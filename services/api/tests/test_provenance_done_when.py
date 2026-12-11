@@ -23,13 +23,15 @@ from sqlalchemy import select
 from oddvex_api.config import Settings
 from oddvex_api.main import create_app
 from oddvex_api.provenance import codecs, registry
-from oddvex_api.provenance.bindings import bound_paths
+from oddvex_api.provenance.bindings import REQUEST_OPTIONS, bound_paths
 from oddvex_api.provenance.replay import CannotReproduce, extract, plain, reproduce, same
 from oddvex_api.providers import SyntheticProvider
 
 from .conftest import EXTERNAL_DATABASE_URL, _reset_external_database
 from .provenance_support import (
     BASELINE_CASES,
+    DOLLAR_CASES,
+    DOLLARS,
     FROZEN_NOW,
     IN_SCOPE_OPERATIONS,
     ITEM_CASES,
@@ -45,6 +47,7 @@ from .provenance_support import (
     flagged_clients,
     leaves,
     run_case,
+    set_flag_on,
 )
 from .records_support import RECORDS_CASES, prepare_records
 
@@ -54,6 +57,9 @@ from .records_support import RECORDS_CASES, prepare_records
 BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES, *RECORDS_CASES]
 _ITEM_NAMES = {case.name for case in ITEM_CASES}
 PROVENANCE = {"provenance": "true"}
+#: F06: the Dollar View cases join the recording, with both options, as ``dollars_<case>``,
+#: on accounts of their own written with both options.
+DOLLAR_PREFIX = "dollars_"
 _CLOCKS = {"frozen": FROZEN_NOW, "later": LATER_NOW}
 
 
@@ -69,6 +75,8 @@ class Recorded:
     frozen: TestClient
     #: The default body (no parameter) of each case without a baseline file.
     defaults: dict[str, Any]
+    #: Each non-captured Dollar View case without ``provenance`` (F06).
+    dollar_plain: dict[str, Any]
 
 
 @pytest.fixture(scope="module")
@@ -112,15 +120,34 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             case.name: json.loads(run_case(case, clients(case.clock), accounts)[1])
             for case in RECORDS_CASES
         }
+        cases = {c.name: c for c in BOUND_CASES}
+        # F06: the Dollar View cases with both options, on their own accounts.
+        for clock in ("frozen", "later"):
+            set_flag_on(clients(clock), "dollar_view")
+        both = {**PROVENANCE, **DOLLARS}
+        dollar_accounts = build_tracker_accounts(frozen, both, prefix=DOLLAR_PREFIX)
+        dollar_plain: dict[str, Any] = {}
+        for case in DOLLAR_CASES:
+            name = DOLLAR_PREFIX + case.name
+            status, content = run_case(case, clients(case.clock), dollar_accounts, both)
+            assert status in (200, 201), (name, status, content[:400])
+            bodies[name] = json.loads(content)
+            carriers[name] = carriers_of(doc, name, case.operation, bodies[name])
+            cases[name] = case
+            if case.captured is None:
+                status, content = run_case(case, clients(case.clock), dollar_accounts, DOLLARS)
+                assert status in (200, 201), (name, status)
+                dollar_plain[name] = json.loads(content)
         yield Recorded(
             doc,
-            {c.name: c for c in BOUND_CASES},
+            cases,
             bodies,
             carriers,
             item_defaults,
             accounts,
             frozen,
             defaults,
+            dollar_plain,
         )
 
 
@@ -408,6 +435,14 @@ def test_fixtures_exercise_every_declared_field_and_method(recorded: Recorded) -
         for model, cls in models.items()
         for bound in bound_paths(cls)
         if bound.role == "number" and bound.path not in seen.get(model, set())
+    ] + [
+        # F06: every number declared for an option, seen in the Dollar View cases.
+        f"{model}.{bound.path} (with dollar_view)"
+        for model, cls in models.items()
+        for bound in bound_paths(cls, REQUEST_OPTIONS)
+        if bound.role == "number"
+        and bound.requested is not None
+        and bound.path not in seen.get(model, set())
     ]
     assert not missing, " ".join(missing)
     unbound = sorted(set(registry.CURRENT) - methods)
@@ -437,6 +472,11 @@ def test_body_without_provenance_members_equals_the_default_body(recorded: Recor
     different = []
     for name, case in recorded.cases.items():
         body = _without_provenance(recorded.bodies[name])
+        if name.startswith(DOLLAR_PREFIX):
+            # F06: a Dollar View answer with provenance is the same answer without it.
+            if case.captured is None and body != recorded.dollar_plain[name]:
+                different.append(name)
+            continue
         if name in _ITEM_NAMES:
             # Added after the baseline was recorded: the same build's default answer.
             if body != recorded.item_defaults[name]:
@@ -450,6 +490,7 @@ def test_body_without_provenance_members_equals_the_default_body(recorded: Recor
         elif body != json.loads(baseline_path(case).read_bytes()):
             different.append(name)
     assert different == []
+    assert len(recorded.dollar_plain) > 30
 
 
 def test_provenance_times_of_the_tracker_come_from_the_frozen_clock(recorded: Recorded) -> None:

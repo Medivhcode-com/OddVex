@@ -2,11 +2,13 @@ import { Pressable, StyleSheet, View, type PressableProps } from 'react-native';
 
 import type { BestSide, EventSummary } from '@/api/types';
 import { Badge } from '@/components/badge';
+import { DollarAmounts } from '@/components/dollar-amounts';
 import { Price } from '@/components/price';
 import { Num, Txt } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { useOddsFormat } from '@/providers/odds-format';
 import { fontSize, radius, space, touchTarget } from '@/theme';
+import { dollarSentence } from '@/utils/dollars';
 import { formatPrice, formatStart, type OddsFormat } from '@/utils/format';
 
 /** The status in words: "Live, Q3 4:12", "Final", or "Starts Sat, Nov 15, 7:30 PM". */
@@ -65,6 +67,7 @@ function Side({
               <Txt variant="caption" tone="muted" numberOfLines={1}>
                 {best.sportsbook.name}
               </Txt>
+              <DollarAmounts dollars={best.dollars} align="right" />
             </>
           ) : (
             <Txt variant="caption" tone="muted">
@@ -81,6 +84,8 @@ function sideLabel(name: string, score: number | undefined, best: BestSide | und
   const parts = [name];
   if (score !== undefined) parts.push(`${score}`);
   if (showPrice) parts.push(best ? `best moneyline ${formatPrice(best.price, format)} at ${best.sportsbook.name}` : 'no price');
+  const dollars = showPrice ? dollarSentence(best?.dollars) : null;
+  if (dollars) parts.push(dollars);
   return parts.join(', ');
 }
 

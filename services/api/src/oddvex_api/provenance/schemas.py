@@ -93,24 +93,39 @@ _BOUND = ("derived", "quoted", "entered", "setting")
 _EXEMPT = ("identifier", "tally", "echo")
 
 
+#: The members of an object-valued number (``PriceOut``, F06's ``DollarsOut``): the object
+#: is bound as a whole, its members carry this kind.
+_MEMBERS = ("price_member", "dollars_member")
+
+
 def number(
-    kind: str, *methods: str, stored: bool = False, reason: str | None = None
+    kind: str,
+    *methods: str,
+    stored: bool = False,
+    reason: str | None = None,
+    requested: str | None = None,
 ) -> dict[str, Any]:
     """``json_schema_extra`` of a numeric (or ``PriceOut``) field: how its value is sourced.
 
     Bound kinds (``derived``, ``quoted``, ``entered``, ``setting``) list the methods whose
-    output it is; exempt kinds (``identifier``, ``tally``, ``echo``) give a reason."""
+    output it is; exempt kinds (``identifier``, ``tally``, ``echo``) give a reason.
+    ``requested`` (F06) names a request option (``dollar_view``): the field is bound only
+    in an answer to a request that asked for it, and is absent from every other answer."""
+    if requested is not None and kind not in _BOUND:
+        raise ValueError("only a bound number can depend on a request option")
     if kind in _BOUND:
         if not methods or reason is not None:
             raise ValueError("a bound number lists its methods")
         spec: dict[str, Any] = {"kind": kind, "methods": list(methods)}
         if stored:
             spec["stored"] = True
+        if requested is not None:
+            spec["requested"] = requested
     elif kind in _EXEMPT:
         if methods or not reason or stored:
             raise ValueError("an exempt number gives a reason and no method")
         spec = {"kind": kind, "reason": reason}
-    elif kind == "price_member":
+    elif kind in _MEMBERS:
         spec = {"kind": kind}
     else:
         raise ValueError(f"unknown kind {kind!r}")

@@ -17,6 +17,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import Bet, BetLeg, utcnow
+from ..dollar_view.view import DOLLARS_OFF, DollarView
 from ..errors import ApiError
 from ..provenance import codecs, registry
 from ..provenance.collector import NO_PROVENANCE, Calc, Provenance
@@ -30,7 +31,7 @@ from ..quant import (
     valid_outcome_keys,
 )
 from ..quant.tracker_bets import SUMMARY_GROUPS, SUMMARY_OUTPUTS
-from ..schemas import PriceOut
+from ..schemas import PriceOut, dollars_out
 from .schemas import (
     BetCreate,
     BetLegIn,
@@ -695,10 +696,14 @@ def _marker(record: object) -> Any:
 
 
 def _price_numbers(
-    c: Calc, bet: Bet, state: dict[str, object], prov: Provenance
-) -> tuple[Any, Any]:
+    c: Calc, bet: Bet, state: dict[str, object], prov: Provenance, dollars: DollarView
+) -> tuple[Any, Any, Any]:
+    """The shown price, the potential payout and profit, and (Dollar View, F06) the price
+    restated per $100 or ``None``: the restatement takes the price exactly as the shown
+    price does, in each branch."""
     bind_shown = {"combined_price": "price", "combined_decimal_odds": "decimal4"}
     bind_potential = {"potential_payout": "payout", "potential_profit": "profit"}
+    bind_dollars = {"combined_price_dollars": "price"}
     if bet.odds_source == "legs" and prov.enabled:
         record = bet.price_record
         if price_record_holds(bet, record):
@@ -708,16 +713,23 @@ def _price_numbers(
             return (
                 c.calc("tracker.shown_price", links=link, bind=bind_shown),
                 c.calc("tracker.potential", bet=state, links=link, bind=bind_potential),
+                c.calc("dollars.bet_price", links=link, bind=bind_dollars) if dollars.on else None,
             )
         for path in _PRICE_FIELDS:
             c.mark(path, _marker(record))
+        if dollars.on:
+            c.mark("combined_price_dollars", _marker(record))
         return (
             registry.run("tracker.shown_price", price=state["price"]),
             registry.run("tracker.potential", bet=state, price=state["price"]),
+            registry.run("dollars.bet_price", price=state["price"]) if dollars.on else None,
         )
     return (
         c.calc("tracker.shown_price", price=state["price"], bind=bind_shown),
         c.calc("tracker.potential", bet=state, price=state["price"], bind=bind_potential),
+        c.calc("dollars.bet_price", price=state["price"], bind=bind_dollars)
+        if dollars.on
+        else None,
     )
 
 
@@ -747,7 +759,9 @@ def _money_numbers(c: Calc, bet: Bet, state: dict[str, object], prov: Provenance
     )
 
 
-def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
+def bet_out(
+    bet: Bet, prov: Provenance = NO_PROVENANCE, dollars: DollarView = DOLLARS_OFF
+) -> BetOut:
     """The bet as a response.
 
     Never raises for a stored row. A row from before the storage checks can hold a price
@@ -759,6 +773,9 @@ def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
     With provenance, a stored number is explained by its record only when the record still
     describes the row (``price_record_holds``, ``settle_record_holds``); otherwise every
     field that depends on it carries a marker and no method or time is claimed.
+
+    With Dollar View on (F06) every price carries its restatement per $100, passed in the
+    same constructor call as the price and computed from the same stored value.
     """
     c = prov.carrier()
     state = bet_input(bet)
@@ -773,7 +790,16 @@ def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
             "legs[*].closing_price": "leg_closing_prices",
         },
     )
-    shown, possible = _price_numbers(c, bet, state, prov)
+    shown, possible, restated = _price_numbers(c, bet, state, prov, dollars)
+    leg_dollars = (
+        c.calc(
+            "dollars.bet_legs",
+            bet=state,
+            bind={"legs[*].dollars": "legs", "legs[*].closing_price_dollars": "closing_legs"},
+        )
+        if dollars.on
+        else None
+    )
     amounts = _money_numbers(c, bet, state, prov)
     clv = c.calc("tracker.bet_clv", bet=state, bind={"clv": "clv"})
     leg_clvs = c.calc("tracker.leg_clv", bet=state, bind={"legs[*].clv": "clvs"})
@@ -786,6 +812,7 @@ def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
         sportsbook=bet.sportsbook,
         stake=entered["stake"],
         combined_price=PriceOut(**shown["price"]),
+        combined_price_dollars=dollars_out(restated["price"]) if restated else None,
         combined_decimal_odds=shown["decimal4"],
         odds_source=bet.odds_source,  # type: ignore[arg-type]
         potential_payout=possible["payout"],
@@ -820,6 +847,10 @@ def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
                 result=leg.result,  # type: ignore[arg-type]
                 outcome_key=leg.outcome_key,  # type: ignore[arg-type]
                 gradeable=leg_gradeable(leg),
+                dollars=dollars_out(leg_dollars["legs"][i]) if leg_dollars else None,
+                closing_price_dollars=(
+                    dollars_out(leg_dollars["closing_legs"][i]) if leg_dollars else None
+                ),
             )
             for i, leg in enumerate(bet.legs)
         ],
@@ -829,9 +860,16 @@ def bet_out(bet: Bet, prov: Provenance = NO_PROVENANCE) -> BetOut:
     return c.seal(out)
 
 
-def bet_json(bet: Bet, prov: Provenance = NO_PROVENANCE) -> bytes:
-    """:func:`bet_out` as the JSON text the response model serialises to."""
-    out = bet_out(bet, prov)
+def bet_json(
+    bet: Bet, prov: Provenance = NO_PROVENANCE, dollars: DollarView = DOLLARS_OFF
+) -> bytes:
+    """:func:`bet_out` as the JSON text the response model serialises to. With Dollar View
+    on, the bet passes the boundary check first (``dollar_view.verify``)."""
+    out = bet_out(bet, prov, dollars)
+    if dollars.on:
+        from ..dollar_view.verify import verify
+
+        verify(out)
     return out.__pydantic_serializer__.to_json(out)
 
 

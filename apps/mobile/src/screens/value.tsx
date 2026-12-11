@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getLeagues, getValueScreen } from '@/api/client';
 import { MARKETS, type League, type Market, type ValueRow } from '@/api/types';
+import { carriesDollars, DollarAmounts, DollarCaption } from '@/components/dollar-amounts';
 import { FilterChips } from '@/components/choice';
 import { Freshness } from '@/components/freshness';
 import { statusText } from '@/components/game-card';
@@ -16,6 +17,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useOddsFormat } from '@/providers/odds-format';
 import { leagueLabel } from '@/screens/games';
 import { fontSize, radius, space, touchTarget } from '@/theme';
+import { dollarSentence } from '@/utils/dollars';
 import { formatAge, formatLine, formatPercent, formatPrice, formatSignedPercent } from '@/utils/format';
 
 /** The name of the number on this screen. It is a comparison with other books' prices, never a forecast. */
@@ -55,11 +57,12 @@ function ValueRowCard({ row, leagues, now }: { row: ValueRow; leagues: readonly 
   const breakEven = `Break-even at this price: ${formatPercent(row.breakeven_probability)}`;
   const edge = formatSignedPercent(row.edge);
   const updated = row.last_updated ? `, updated ${formatAge(row.last_updated, now)}` : '';
+  const dollars = dollarSentence(row.best_price_dollars);
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${game}. ${market}: ${outcome}. Best price ${formatPrice(row.best_price, format)} at ${row.sportsbook.name}${updated}. ${consensusText(row)}. ${breakEven}. ${EDGE_LABEL}: ${edge}.`}
+      accessibilityLabel={`${game}. ${market}: ${outcome}. Best price ${formatPrice(row.best_price, format)} at ${row.sportsbook.name}${updated}.${dollars ? ` ${dollars}.` : ''} ${consensusText(row)}. ${breakEven}. ${EDGE_LABEL}: ${edge}.`}
       accessibilityHint={`Opens this game on the ${market.toLowerCase()} market`}
       onPress={() => router.push({ pathname: '/event/[id]', params: { id: row.event.id, market: row.market } })}
       style={({ pressed }) => [
@@ -95,6 +98,7 @@ function ValueRowCard({ row, leagues, now }: { row: ValueRow; leagues: readonly 
           {row.last_updated ? <Freshness at={row.last_updated} stale={false} now={now} /> : null}
         </View>
       </View>
+      <DollarAmounts dollars={row.best_price_dollars} />
 
       <Txt variant="secondary" tone="muted">
         {consensusText(row)}
@@ -147,6 +151,7 @@ export function ValueScreen() {
         <>
           <Notice tone="warn" title="What this does not tell you" text={value.data.caveat} />
           <Notice tone="neutral" title="How it is calculated" text={value.data.method} />
+          <DollarCaption shown={carriesDollars(value.data.rows)} />
         </>
       ) : null}
 

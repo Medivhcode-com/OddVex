@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
 import { Price } from "@/components/app/odds-format";
 import { PageHeader } from "@/components/app/page-header";
 import { Meter } from "@/components/ui/charts";
@@ -38,6 +39,7 @@ export default async function PropsPage({ searchParams }: { searchParams: Promis
       <div className="mb-5">
         <Notice>Hit rate is how often the player went over this line in recent games. It is a record of the past, not a prediction.</Notice>
       </div>
+      <DollarCaption answer={rows} className="mb-3" />
       <Panel>
         {rows.length === 0 ? (
           <EmptyState title="No props posted for this league">Props appear when sportsbooks open player markets for upcoming games.</EmptyState>
@@ -74,6 +76,7 @@ export default async function PropsPage({ searchParams }: { searchParams: Promis
                           <>
                             <Price price={best.price} className="font-medium" />
                             <span className="block text-xs text-muted">{best.sportsbook.name}</span>
+                            <DollarAmounts dollars={best.dollars} />
                           </>
                         ) : (
                           <span className="text-xs text-muted">None open</span>

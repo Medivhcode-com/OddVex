@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { EventCard } from "@/components/app/event-bits";
 import { AutoRefresh } from "@/components/app/auto-refresh";
+import { DollarCaption } from "@/components/app/dollar-amounts";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Panel, Segmented } from "@/components/ui/primitives";
 import { api, withQuery } from "@/lib/api";
@@ -41,6 +42,7 @@ export default async function GamesPage({ searchParams }: { searchParams: Promis
         />
         <Segmented label="Status" current={status} options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s], href: href({ status: s }) }))} />
       </div>
+      <DollarCaption answer={events} className="mb-3" />
       {groups.length === 0 ? (
         <Panel>
           <EmptyState title="No games match these filters">Try another league, or switch status to All.</EmptyState>

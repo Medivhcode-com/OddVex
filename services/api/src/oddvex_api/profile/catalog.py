@@ -11,6 +11,8 @@ from typing import Final, Literal, get_args
 
 #: The feature flag every route and both state and books readers are behind.
 FLAG = "profile_settings"
+#: The flag of the Dollar View setting (F06): while off, the profile has no such key.
+DOLLAR_VIEW_FLAG = "dollar_view"
 
 UNKNOWN_STATE: Final = "unknown"
 

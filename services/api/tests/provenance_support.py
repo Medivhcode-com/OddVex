@@ -262,6 +262,104 @@ _TRACKER_CASES = [
 
 BASELINE_CASES: list[Case] = [*_BOARD_CASES, *_CALCULATOR_CASES, *_TRACKER_CASES]
 
+# ---------------------------------------------------------- Dollar View (F06)
+#: The 18 operations that take ``dollar_view`` (``dollar_view.scope.DOLLAR_OPERATIONS``).
+DOLLAR_OPERATIONS = (
+    "list_events",
+    "get_event",
+    "get_event_odds",
+    "get_player",
+    "get_player_props",
+    "list_props",
+    "list_value",
+    "list_bets",
+    "get_bet",
+    "create_bet",
+    "update_bet",
+    "settle_bet",
+    "auto_settle_bets",
+    "quant_convert",
+    "quant_no_vig",
+    "quant_ev",
+    "quant_parlay",
+    "quant_clv",
+)
+DOLLARS = {"dollar_view": "true"}
+
+_DOLLAR_EXTRA = [
+    # Ten legs at 0.2 each: the combined probability, 1.024e-7, prints as 0.0; the amounts
+    # use its exact value, so the cost is priced (0.00: 0.2**10 x 5**10 = 1).
+    Case(
+        "dollars_parlay_tiny",
+        "quant_parlay",
+        "POST",
+        "/v1/quant/parlay",
+        body={
+            "legs": [{"odds": 400, "event_id": f"e{i}", "win_probability": 0.2} for i in range(10)]
+        },
+    ),
+    # No probabilities: no fair price for the legs or the combined price.
+    Case(
+        "dollars_parlay_plain",
+        "quant_parlay",
+        "POST",
+        "/v1/quant/parlay",
+        body={"legs": [{"odds": "5/2", "odds_format": "fractional"}, {"odds": -150}]},
+    ),
+    Case(
+        "dollars_ev_tie",
+        "quant_ev",
+        "POST",
+        "/v1/quant/ev",
+        body={"odds": -150, "win_probability": 0.30003},
+    ),
+    # Long shots, where a probability rounded to 6 places would move the dollars by tens
+    # of dollars: the fair price's dollars must restate the fair price shown beside them.
+    Case(
+        "dollars_no_vig_long_shot",
+        "quant_no_vig",
+        "POST",
+        "/v1/quant/no-vig",
+        body={"odds": ["+88736", "-100000"]},
+    ),
+    Case(
+        "dollars_no_vig_long_shot_decimal",
+        "quant_no_vig",
+        "POST",
+        "/v1/quant/no-vig",
+        body={"odds": ["900", "1.001"], "odds_format": "decimal"},
+    ),
+    # Four legs at +400 and 0.15: the combined probability 0.00050625 prints as 0.000506.
+    Case(
+        "dollars_parlay_rounded_probability",
+        "quant_parlay",
+        "POST",
+        "/v1/quant/parlay",
+        body={
+            "legs": [{"odds": 400, "event_id": f"e{i}", "win_probability": 0.15} for i in range(4)]
+        },
+    ),
+    Case(
+        "dollars_clv_long_shot",
+        "quant_clv",
+        "POST",
+        "/v1/quant/clv",
+        body={
+            "odds": 1000,
+            "closing_odds": 900,
+            "closing_opposite_odds": 1.001,
+            "odds_format": "decimal",
+        },
+    ),
+]
+
+#: Every ``BASELINE_CASES`` request of the 18 operations (the tracker writes are those of
+#: an account built with ``DOLLARS`` on every write), plus seven calculator requests.
+DOLLAR_CASES: list[Case] = [
+    *[case for case in BASELINE_CASES if case.operation in DOLLAR_OPERATIONS],
+    *_DOLLAR_EXTRA,
+]
+
 IN_SCOPE_OPERATIONS = (
     "list_events",
     "get_event",
@@ -399,12 +497,17 @@ class Accounts:
 
 
 def build_tracker_accounts(
-    client: TestClient, params: Mapping[str, str] | None = None, *, sync: bool = True
+    client: TestClient,
+    params: Mapping[str, str] | None = None,
+    *,
+    sync: bool = True,
+    prefix: str = "",
 ) -> Accounts:
     """The fixture accounts (main, partial and, with ``sync``, sync). ``params`` is added to
-    every write (``provenance=true``)."""
+    every write (``provenance=true``). ``prefix`` starts every address, so a second set of
+    the same accounts can live in the same database (F06's Dollar View set)."""
     query = dict(params or {})
-    main = _sign_in(client, "fixture-main@example.test")
+    main = _sign_in(client, f"{prefix}fixture-main@example.test")
     #: The account the writes below are made as.
     signed_in = {"as": main}
     bets: dict[str, str] = {}
@@ -521,7 +624,7 @@ def build_tracker_accounts(
 
     # A parlay priced from its legs, settled lost from one lost leg while its other leg has
     # no result yet. Its own account, so the main account's bodies stay as recorded.
-    signed_in["as"] = partial_headers = _sign_in(client, "fixture-partial@example.test")
+    signed_in["as"] = partial_headers = _sign_in(client, f"{prefix}fixture-partial@example.test")
     partial = create(
         "parlay_partial", 8 * DAY, [_leg(-110), _leg("+150", selection="Second leg")], stake=10
     )
@@ -533,7 +636,7 @@ def build_tracker_accounts(
 
     headers = {"main": main, "partial": partial_headers}
     if sync:
-        sync_headers = _sign_in(client, "fixture-sync@example.test")
+        sync_headers = _sign_in(client, f"{prefix}fixture-sync@example.test")
         with frozen_service_clock():
             connection = client.post(
                 "/v1/sync/connections",

@@ -7,6 +7,7 @@ import type { PriceT, PropAnalysis, PropOffer, PropSplit, PropWindow } from '@/a
 import { Choice } from '@/components/form';
 import { Freshness } from '@/components/freshness';
 import { GameLogChart, GameLogList } from '@/components/game-log-chart';
+import { DollarAmounts } from '@/components/dollar-amounts';
 import { Price } from '@/components/price';
 import { Screen } from '@/components/screen';
 import { ErrorState, Notice, Panel, PanelHeading, SkeletonCards, Stat, StatGrid } from '@/components/states';
@@ -19,6 +20,7 @@ import { useRememberResearch } from '@/hooks/use-today';
 import { useWatchlist, watchId } from '@/hooks/use-watchlist';
 import { useOddsFormat } from '@/providers/odds-format';
 import { fontSize, radius, space } from '@/theme';
+import { dollarSentence, type Dollars } from '@/utils/dollars';
 import { formatDay, formatLine, formatPercent, formatPrice, titleCase } from '@/utils/format';
 
 const WINDOWS: readonly { value: PropWindow; label: string }[] = [
@@ -49,7 +51,7 @@ export function rangeText(hit: PropAnalysis['hit_rate']): string {
   return `${formatPercent(hit.ci_low, 0)} to ${formatPercent(hit.ci_high, 0)}`;
 }
 
-function OfferPrice({ side, price, best, stale }: { side: 'Over' | 'Under'; price?: PriceT | null; best: boolean; stale: boolean }) {
+function OfferPrice({ side, price, best, stale, dollars }: { side: 'Over' | 'Under'; price?: PriceT | null; best: boolean; stale: boolean; dollars?: Dollars | null }) {
   const theme = useTheme();
   const { format } = useOddsFormat();
   if (!price) {
@@ -68,7 +70,7 @@ function OfferPrice({ side, price, best, stale }: { side: 'Over' | 'Under'; pric
   return (
     <View
       accessible
-      accessibilityLabel={[side, formatPrice(price, format), best ? 'best price' : null, `implied probability ${implied}`].filter(Boolean).join(', ')}
+      accessibilityLabel={[side, formatPrice(price, format), best ? 'best price' : null, `implied probability ${implied}`, dollarSentence(dollars)].filter(Boolean).join(', ')}
       style={[styles.cell, { borderLeftColor: best ? theme.accent : 'transparent' }, best && { backgroundColor: theme.accentSoft }]}>
       <Txt variant="caption" tone="muted">
         {side}
@@ -83,6 +85,7 @@ function OfferPrice({ side, price, best, stale }: { side: 'Over' | 'Under'; pric
           {implied}
         </Num>
       )}
+      <DollarAmounts dollars={dollars} />
     </View>
   );
 }
@@ -119,8 +122,8 @@ export function OfferRow({ offer, now }: { offer: PropOffer; now: Date }) {
       </View>
       {open ? (
         <View style={styles.cells}>
-          <OfferPrice side="Over" price={offer.over} best={offer.is_best_over} stale={offer.is_stale} />
-          <OfferPrice side="Under" price={offer.under} best={offer.is_best_under} stale={offer.is_stale} />
+          <OfferPrice side="Over" price={offer.over} best={offer.is_best_over} stale={offer.is_stale} dollars={offer.over_dollars} />
+          <OfferPrice side="Under" price={offer.under} best={offer.is_best_under} stale={offer.is_stale} dollars={offer.under_dollars} />
         </View>
       ) : (
         <Txt variant="secondary" tone="muted">

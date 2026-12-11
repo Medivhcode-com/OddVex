@@ -116,7 +116,7 @@ export type StakeReminder = Schemas['StakeReminderOut'];
 // Profile settings (flag `profile_settings`, P0.4). One document per account, held by the server.
 export type Profile = Schemas['ProfileSettingsOut'];
 /** Only the fields the user changed: a field sent with a stale value would overwrite a newer one. */
-export type ProfileUpdate = Partial<Pick<Schemas['ProfileSettingsUpdate'], 'state' | 'books_held' | 'odds_format' | 'unit_size'>>;
+export type ProfileUpdate = Partial<Pick<Schemas['ProfileSettingsUpdate'], 'state' | 'books_held' | 'odds_format' | 'unit_size' | 'dollar_view'>>;
 export type ProfileOptions = Schemas['ProfileSettingsOptionsOut'];
 export type ProfileState = Profile['state'];
 

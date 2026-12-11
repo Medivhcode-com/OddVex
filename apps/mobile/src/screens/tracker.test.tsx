@@ -296,6 +296,10 @@ describe('TrackerScreen', () => {
 });
 
 describe('TrackerScreen with more settled bets than one page', () => {
+  // The tests that render 100 to 120 bet cards take 1.7 to 4.7 s each alone on the shared 4-CPU build machine
+  // (measured at the base commit and with F06), so under a full parallel run they could pass Jest's default 5 s and
+  // fail on time alone. They get MANY_CARDS; no assertion changes.
+  const MANY_CARDS = 15_000;
   const all = settledBets(120);
   const pages = {
     [settledPage(0)]: () => jsonResponse(all.slice(0, 50)),
@@ -347,7 +351,7 @@ describe('TrackerScreen with more settled bets than one page', () => {
     expect(screen.getByRole('button', { name: 'Edit Settled pick 120' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Delete Settled pick 120' })).toBeOnTheScreen();
     expect(screen.getByText('Settled pick 1')).toBeOnTheScreen();
-  });
+  }, MANY_CARDS);
 
   it('offers no "Show more" when the first page holds everything', async () => {
     const { fetchMock } = installFetch();
@@ -377,7 +381,7 @@ describe('TrackerScreen with more settled bets than one page', () => {
     expect(await screen.findByText('Settled pick 100')).toBeOnTheScreen();
     expect(screen.getByText('Showing 100 of 120, most recently placed first')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show more settled bets' })).toBeOnTheScreen();
-  });
+  }, MANY_CARDS);
 
   it('offers no "Show more" when a full page is everything there is', async () => {
     const { fetchMock } = installFetch();

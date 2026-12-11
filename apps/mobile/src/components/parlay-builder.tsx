@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { describeError, quantParlay } from '@/api/client';
 import type { EventSummary, ParlayRequest, ParlayResult, PriceT } from '@/api/types';
 import { Field } from '@/components/form';
+import { DollarAmounts } from '@/components/dollar-amounts';
 import { Price } from '@/components/price';
 import { Button, Notice, Panel, PanelHeading, Stat, StatGrid, Working } from '@/components/states';
 import { Num, Txt } from '@/components/text';
@@ -92,6 +93,22 @@ export function ParlayResultView({ result }: { result: ParlayResult }) {
         <Notice title="These legs are correlated" text={PARLAY_PROBABILITY_SENTENCES.same_event_legs} />
       ) : status === 'unverified_legs' || status === 'no_active_legs' ? (
         <Notice tone="neutral" text={PARLAY_PROBABILITY_SENTENCES[status]} />
+      ) : null}
+      {result.combined_price_dollars ? (
+        <View>
+          <Txt variant="caption" tone="muted">
+            Combined odds per $100
+          </Txt>
+          <DollarAmounts dollars={result.combined_price_dollars} />
+          {result.legs.map((leg, index) => (
+            <View key={index}>
+              <Txt variant="caption" tone="muted">
+                {leg.label}
+              </Txt>
+              <DollarAmounts dollars={leg.dollars} />
+            </View>
+          ))}
+        </View>
       ) : null}
       <Working steps={result.steps} />
     </View>

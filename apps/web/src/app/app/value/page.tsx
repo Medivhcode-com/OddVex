@@ -4,6 +4,7 @@ import type { Schemas } from "@oddvex/types";
 import { AutoRefresh } from "@/components/app/auto-refresh";
 import { StatusBadge } from "@/components/app/event-bits";
 import { Freshness } from "@/components/app/freshness";
+import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
 import { Price } from "@/components/app/odds-format";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Notice, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
@@ -110,6 +111,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
         <Segmented label="Minimum edge" current={minEdge} options={MIN_EDGES.map((m) => ({ value: m.value, label: m.value === "0" ? "Any edge" : m.label, href: href({ min_edge: m.value }) }))} />
       </div>
 
+      <DollarCaption answer={rows} className="mb-3" />
       <Panel aria-labelledby="value-heading">
         <PanelHeader
           id="value-heading"
@@ -143,6 +145,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                       <dt className="text-xs text-muted">Best price</dt>
                       <dd>
                         <Price price={row.best_price} className="font-medium" /> <span className="text-muted">at {row.sportsbook.name}</span>
+                        <DollarAmounts dollars={row.best_price_dollars} />
                       </dd>
                       {row.last_updated ? (
                         <dd>
@@ -200,6 +203,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                       </td>
                       <td className="px-2 py-3">
                         <Price price={row.best_price} className="font-medium" /> <span className="text-muted">at {row.sportsbook.name}</span>
+                        <DollarAmounts dollars={row.best_price_dollars} />
                         {row.last_updated ? <Freshness at={row.last_updated} className="mt-1 flex" /> : null}
                       </td>
                       <td className="px-2 py-3 text-right">

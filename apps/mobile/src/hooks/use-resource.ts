@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 
+import { useDollarView } from '@/providers/dollar-view';
+
 export type Resource<T> = {
   /** `loading`: nothing to show yet. `ready`: `data` is set. `error`: the load failed and there is no data. */
   status: 'loading' | 'ready' | 'error';
@@ -15,7 +17,7 @@ export type Resource<T> = {
 type Settled<T> = { key: string; token: string; data: T | undefined; error: unknown };
 
 /**
- * Loads a resource and reloads it when `key` changes or `reload()` is called.
+ * Loads a resource and reloads it when `key` changes, `reload()` is called or Dollar View is switched (F06).
  * Deliberately small: no cache, no retries, no polling. Stale responses are dropped.
  * A change of `revision` reloads like `reload()` does, keeping the current data on screen meanwhile; screens
  * pass the session's bet or watchlist counter so a change made on one tab shows up on the others.
@@ -23,7 +25,9 @@ type Settled<T> = { key: string; token: string; data: T | undefined; error: unkn
 export function useResource<T>(key: string, fetcher: (signal: AbortSignal) => Promise<T>, revision = 0): Resource<T> {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled<T>>({ key: '', token: '', data: undefined, error: undefined });
-  const token = `${key}#${attempt}#${revision}`;
+  // Dollar View (F06) changes what the API sends for a price, so a change of the setting reloads, with no screen code.
+  const dollarView = useDollarView();
+  const token = `${key}#${attempt}#${revision}#${dollarView ? 'dollars' : ''}`;
   const load = useEffectEvent(fetcher);
 
   useEffect(() => {

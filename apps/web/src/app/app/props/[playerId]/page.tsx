@@ -7,6 +7,7 @@ import { RememberResearch } from "@/components/app/remember-research";
 import { WatchButton } from "@/components/app/watch-button";
 import { currentUser } from "@/lib/session";
 import { getWatchlist, watchId } from "@/lib/watchlist";
+import { DollarAmounts, DollarBasis, DollarCaption } from "@/components/app/dollar-amounts";
 import { Price, PriceNote } from "@/components/app/odds-format";
 import { GameLogBars } from "@/components/ui/charts";
 import { Notice, Panel, PanelHeader, Segmented, Stat } from "@/components/ui/primitives";
@@ -14,6 +15,7 @@ import { apiOrNull, withQuery } from "@/lib/api";
 import { flagOn, getFlags } from "@/lib/flags";
 import { formatDay, formatLine, formatPercent, titleCase } from "@/lib/format";
 import { pick } from "@/lib/leagues";
+import type { Dollars } from "@/lib/dollar-view";
 import type { PriceT, PropAnalysis } from "@/lib/types";
 
 type Props = { params: Promise<{ playerId: string }>; searchParams: Promise<{ market?: string; window?: string; split?: string }> };
@@ -31,12 +33,13 @@ function avg(value: number | null | undefined) {
   return value === null || value === undefined ? "n/a" : value.toFixed(1);
 }
 
-function PriceCell({ price, best }: { price?: PriceT | null; best: boolean }) {
+function PriceCell({ price, best, dollars }: { price?: PriceT | null; best: boolean; dollars?: Dollars | null }) {
   if (!price) return <span className="text-xs text-muted">Not offered</span>;
   return (
     <span className={clsx("inline-flex min-w-16 flex-col items-end rounded-cell px-2 py-1", best && "bg-accent-soft text-accent shadow-[inset_2px_0_0_var(--ov-accent)]")}>
       <Price price={price} className="font-medium" />
       <span className="text-[0.6875rem] leading-4"><PriceNote price={price} best={best} /></span>
+      <DollarAmounts dollars={dollars} showBasis={false} className="text-right" />
     </span>
   );
 }
@@ -132,6 +135,8 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
 
         <Panel aria-labelledby="offers-heading">
           <PanelHeader id="offers-heading" title="Lines and prices by book" description="Books can post different lines. Best is marked among books at the consensus line." />
+          <DollarCaption answer={data.offers} className="px-4 pt-3 sm:px-5" />
+          <DollarBasis dollars={data.offers.map((o) => o.over_dollars ?? o.under_dollars).find((d) => d?.fair_basis)} className="px-4 sm:px-5" />
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
             <table className="w-full min-w-[30rem] border-collapse text-sm">
               <caption className="sr-only">Prop offers by sportsbook</caption>
@@ -164,10 +169,10 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
                       <>
                         <td className="num px-2 py-3 text-right font-medium">{formatLine(offer.line)}</td>
                         <td className={clsx("px-2 py-2 text-right", offer.is_stale && "text-muted")}>
-                          <PriceCell price={offer.over} best={offer.is_best_over} />
+                          <PriceCell price={offer.over} best={offer.is_best_over} dollars={offer.over_dollars} />
                         </td>
                         <td className={clsx("px-4 py-2 text-right sm:px-5", offer.is_stale && "text-muted")}>
-                          <PriceCell price={offer.under} best={offer.is_best_under} />
+                          <PriceCell price={offer.under} best={offer.is_best_under} dollars={offer.under_dollars} />
                         </td>
                       </>
                     )}

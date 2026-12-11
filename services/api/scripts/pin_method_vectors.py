@@ -9,6 +9,10 @@ changed calculation is a new version. ``--digests`` then records each new file's
 its seeded digest in ``tests/provenance_data/method_digests.json`` and marks every older
 version of a method with a new version as retired; it never changes an existing digest.
 
+Since F06 the harvest also reads the Dollar View cases (``DOLLAR_CASES``, with
+``dollar_view=true``), so the ``dollars.*`` methods get harvested calls too; files that
+exist are never rewritten, so this changes no earlier vector.
+
 ``--baseline`` writes ``tests/provenance_data/baseline/<case>.json``: the body of every
 ``BASELINE_CASES`` request without the ``provenance`` parameter, on SQLite, as the code
 answers today. The baseline test compares every later answer with these files, so they are
@@ -37,6 +41,8 @@ sys.path.insert(0, str(ROOT))
 from tests.provenance_support import (  # noqa: E402
     BASELINE_CASES,
     BASELINE_DIR,
+    DOLLAR_CASES,
+    DOLLARS,
     ITEM_CASES,
     STATEMENTS_PATH,
     baseline_path,
@@ -48,6 +54,7 @@ from tests.provenance_support import (  # noqa: E402
     default_statements,
     flagged_clients,
     run_cases,
+    set_flag_on,
 )
 
 from oddvex_api.config import Settings  # noqa: E402
@@ -141,8 +148,14 @@ def harvest() -> dict[str, list[dict[str, Any]]]:
         build_item_accounts(clients("frozen"), accounts)
         results = run_cases(clients, cases, {"provenance": "true"}, accounts)
         doc = clients("frozen").app.openapi()  # type: ignore[attr-defined]
-    for case in cases:
-        status, content = results[case.name]
+    answered = [(case, results[case.name]) for case in cases]
+    # F06: the Dollar View cases, with provenance, on apps of their own.
+    with tempfile.TemporaryDirectory() as tmp, flagged_clients(_app_factory(tmp)) as clients:
+        for clock in ("frozen", "later"):
+            set_flag_on(clients(clock), "dollar_view")
+        results = run_cases(clients, DOLLAR_CASES, {"provenance": "true", **DOLLARS})
+    answered += [(case, results[case.name]) for case in DOLLAR_CASES]
+    for case, (status, content) in answered:
         assert status in (200, 201), (case.name, status)
         for carrier in carriers_of(doc, case.name, case.operation, json.loads(content)):
             for method_id, version, kwargs, outputs in calls_with_arguments(carrier.provenance):

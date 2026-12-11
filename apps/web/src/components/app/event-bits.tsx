@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DollarAmounts } from "@/components/app/dollar-amounts";
 import { Price } from "@/components/app/odds-format";
 import { Badge } from "@/components/ui/primitives";
 import { formatDay, formatStart } from "@/lib/format";
@@ -30,9 +31,10 @@ function Side({ name, abbr, score, best, winner }: { name: string; abbr: string;
       <span className={`min-w-0 flex-1 leading-snug ${winner ? "font-semibold" : "font-medium"}`}>{name}</span>
       {score !== undefined ? <span className={`num text-lg ${winner ? "font-semibold" : "text-muted"}`}>{score}</span> : null}
       {best ? (
-        <span className="flex w-20 shrink-0 flex-col items-end leading-tight">
+        <span className={`flex shrink-0 flex-col items-end leading-tight ${best.dollars ? "w-36 text-right" : "w-20"}`}>
           <Price price={best.price} className="font-medium" />
           <span className="max-w-20 truncate text-[0.6875rem] text-muted">{best.sportsbook.name}</span>
+          <DollarAmounts dollars={best.dollars} />
         </span>
       ) : score === undefined ? (
         <span className="w-24 text-right text-xs text-muted">No price</span>

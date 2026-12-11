@@ -7,6 +7,7 @@ import { BetForm } from "@/components/app/bet-form";
 import { StakeReminderNotice } from "@/components/app/notification-settings";
 import { SyncPanel } from "@/components/app/sync-panel";
 import type { Schemas } from "@oddvex/types";
+import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
 import { Price } from "@/components/app/odds-format";
 import { PageHeader } from "@/components/app/page-header";
 import { ProfitChart } from "@/components/ui/charts";
@@ -73,6 +74,7 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
               {bet.legs.map((leg) => (
                 <li key={leg.id}>
                   {leg.selection} <Price price={leg.price} />
+                  <DollarAmounts dollars={leg.dollars} />
                 </li>
               ))}
             </ul>
@@ -86,7 +88,10 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
         <dl className="flex shrink-0 items-start gap-5 text-right text-sm">
           <div>
             <dt className="text-xs text-muted">Odds</dt>
-            <dd><Price price={bet.combined_price} className="font-medium" /></dd>
+            <dd>
+              <Price price={bet.combined_price} className="font-medium" />
+              <DollarAmounts dollars={bet.combined_price_dollars} className="max-w-48" />
+            </dd>
           </div>
           <div>
             <dt className="text-xs text-muted">Stake</dt>
@@ -220,6 +225,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
       />
       <div className="space-y-5">
         {reminder ? <StakeReminderNotice reminder={reminder} /> : null}
+        <DollarCaption answer={[open, settled]} />
         <Panel aria-labelledby="perf-heading">
           <PanelHeader id="perf-heading" title="Performance" description={`${totals.settled_count} settled ${totals.settled_count === 1 ? "bet" : "bets"}`} />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:p-5 md:grid-cols-5">

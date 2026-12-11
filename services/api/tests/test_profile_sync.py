@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from oddvex_api.profile import service
 from oddvex_api.profile.catalog import DISPLAY_MODES
 from oddvex_api.profile.reader import suppression_state
-from oddvex_api.profile.schemas import ProfileSettingsUpdate
+from oddvex_api.profile.update import ProfileSettingsUpdate  # the published body (F06)
 
 from .conftest import FROZEN_NOW, AppFactory
 from .profile_support import EMAIL, Sync, enable_profile, login
@@ -33,6 +33,9 @@ CHANGES: list[tuple[str, Any, Any]] = [
     ("unit_size", None, 25.5),
     ("unit_size", 25.5, None),
     ("state", "NJ", "unknown"),
+    # F06 Dollar View (its flag is on in the test below).
+    ("dollar_view", False, True),
+    ("dollar_view", True, False),
 ]
 
 
@@ -41,6 +44,9 @@ AFTER_FIRST_PASS = {"odds_format": "american"}
 
 
 def test_a_change_made_in_one_session_is_what_the_other_session_reads(sync: Sync) -> None:
+    from .test_dollar_view_done_when import enable_dollar_view
+
+    enable_dollar_view(sync.a.app)
     for writer, reader in (("a", "b"), ("b", "a")):
         for field, before, after in CHANGES:
             seen_before = sync.get(reader)

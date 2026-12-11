@@ -6,6 +6,7 @@ import type { Bet, BetResult, BetSettle, BetUpdate, LegResult } from '@/api/type
 import { Badge } from '@/components/badge';
 import { stakeError } from '@/components/bet-form';
 import { Choice, Field } from '@/components/form';
+import { DollarAmounts } from '@/components/dollar-amounts';
 import { Price } from '@/components/price';
 import { Button, Notice } from '@/components/states';
 import { Num, Txt } from '@/components/text';
@@ -163,11 +164,14 @@ export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?:
         <Txt weight="semibold">{title}</Txt>
         {multi
           ? bet.legs.map((leg) => (
-              <View key={leg.id} style={styles.legLine}>
-                <Txt variant="secondary" tone="muted" style={styles.grow}>
-                  {leg.selection}
-                </Txt>
-                <Price price={leg.price} size={fontSize.secondary} tone="muted" />
+              <View key={leg.id}>
+                <View style={styles.legLine}>
+                  <Txt variant="secondary" tone="muted" style={styles.grow}>
+                    {leg.selection}
+                  </Txt>
+                  <Price price={leg.price} size={fontSize.secondary} tone="muted" />
+                </View>
+                <DollarAmounts dollars={leg.dollars} />
               </View>
             ))
           : null}
@@ -181,6 +185,7 @@ export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?:
         ) : null}
       </View>
 
+      <DollarAmounts dollars={bet.combined_price_dollars} />
       <View style={styles.figures}>
         <Figure label="Odds">
           <Price price={bet.combined_price} />

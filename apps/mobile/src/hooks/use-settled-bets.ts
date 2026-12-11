@@ -2,6 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { getBets } from '@/api/client';
 import type { Bet } from '@/api/types';
+import { useDollarView } from '@/providers/dollar-view';
 
 /** Settled bets asked for at a time. */
 export const SETTLED_PAGE = 50;
@@ -41,7 +42,9 @@ export function useSettledBets(userId: string, revision = 0): SettledBets {
   const [moreFailure, setMoreFailure] = useState<{ key: string; error: unknown } | null>(null);
   // Goes up with every reload, so a "Show more" answer that arrives after one is dropped.
   const generation = useRef(0);
-  const token = `${key}#${attempt}#${revision}`;
+  // Dollar View (F06) changes what the API sends for a price, so switching it reloads, as `useResource` does.
+  const dollarView = useDollarView();
+  const token = `${key}#${attempt}#${revision}#${dollarView ? 'dollars' : ''}`;
   const current = settled.key === key ? settled.bets : undefined;
 
   const load = useEffectEvent((signal: AbortSignal) => {

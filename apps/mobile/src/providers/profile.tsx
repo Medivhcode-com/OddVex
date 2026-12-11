@@ -1,8 +1,9 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { describeError, getProfile, updateProfile } from '@/api/client';
+import { describeError, getProfile, setDollarView, updateProfile } from '@/api/client';
 import type { Profile, ProfileUpdate } from '@/api/types';
+import { DollarViewContext } from '@/providers/dollar-view';
 import { useFlag } from '@/providers/flags';
 import { OddsFormatContext, useOddsFormat, type OddsFormatValue } from '@/providers/odds-format';
 import { useSession } from '@/providers/session';
@@ -23,9 +24,14 @@ export type ProfileValue = {
   /** Reads the document again (Settings calls it each time it comes into focus). */
   reload: () => void;
   saveError: string | null;
+  /**
+   * Dollar View (F06): the server's document holds `dollar_view: true`. Requests of the 18 Dollar View operations then
+   * carry the parameter, and `useResource` reloads every screen's data when this changes.
+   */
+  dollarView: boolean;
 };
 
-const OFF: ProfileValue = { active: false, status: 'off', profile: null, update: () => {}, reload: () => {}, saveError: null };
+const OFF: ProfileValue = { active: false, status: 'off', profile: null, update: () => {}, reload: () => {}, saveError: null, dollarView: false };
 
 const ProfileContext = createContext<ProfileValue>(OFF);
 
@@ -126,6 +132,10 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
 
   const held = loaded.scope === scope ? loaded.held : null;
   const failed = loaded.scope === scope && loaded.failed;
+  // Dollar View follows the document the server answered (never a change still on its way). Set while rendering, so
+  // the screens' effects that run after this render already send it.
+  const dollarView = held?.dollar_view === true;
+  setDollarView(Boolean(scope) && dollarView);
   const overrides = useMemo(() => {
     const out: ProfileUpdate = {};
     if (pending.scope === scope) for (const [key, entry] of Object.entries(pending.fields)) (out as Record<string, unknown>)[key] = entry?.value;
@@ -163,12 +173,15 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
       update,
       reload,
       saveError: saveError?.scope === scope ? saveError.message : null,
+      dollarView,
     };
-  }, [scope, shown, failed, update, reload, saveError]);
+  }, [scope, shown, failed, update, reload, saveError, dollarView]);
 
   return (
     <ProfileContext value={value}>
-      <OddsFormatContext value={oddsFormat}>{children}</OddsFormatContext>
+      <OddsFormatContext value={oddsFormat}>
+        <DollarViewContext value={Boolean(scope) && dollarView}>{children}</DollarViewContext>
+      </OddsFormatContext>
     </ProfileContext>
   );
 }

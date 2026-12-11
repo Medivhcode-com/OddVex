@@ -9,6 +9,8 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
+from ..dollar_view.deps import DollarViewDep
+from ..dollar_view.verify import verified
 from ..errors import ERROR_RESPONSES
 from ..provenance.deps import ProvBuildDep, checked
 from ..provenance.schemas import CarrierModel, ProvenanceOut, number, subjects
@@ -19,7 +21,7 @@ from ..quant.calculators import (
     NO_VIG_OUTPUTS,
     PARLAY_OUTPUTS,
 )
-from ..schemas import OddsFormatIn, OddsValue, PriceOut
+from ..schemas import DollarsOut, OddsFormatIn, OddsValue, PriceOut, dollars_field, dollars_out
 
 router = APIRouter(prefix="/quant", tags=["quant"], responses=ERROR_RESPONSES)
 
@@ -53,6 +55,7 @@ class ConvertResponse(CarrierModel):
     model_config = {"json_schema_extra": subjects(reason="One price per answer.")}
 
     price: PriceOut = Field(json_schema_extra=number("derived", "calc.convert"))
+    dollars: DollarsOut | None = dollars_field("price", "dollars.calc_convert")
     steps: list[str]
     provenance: ProvenanceOut | None = None
 
@@ -64,12 +67,23 @@ class ConvertResponse(CarrierModel):
     summary="Convert a price between American, decimal and fractional",
 )
 @_computable
-def quant_convert(body: ConvertRequest, prov: ProvBuildDep) -> ConvertResponse:
+def quant_convert(
+    body: ConvertRequest, prov: ProvBuildDep, dollars: DollarViewDep
+) -> ConvertResponse:
     c = prov.carrier()
-    out = c.calc("calc.convert", request=body.model_dump(mode="json"), bind={"price": "price"})
-    return checked(
-        prov, c.seal(ConvertResponse(price=PriceOut(**out["price"]), steps=out["steps"]))
+    request = body.model_dump(mode="json")
+    out = c.calc("calc.convert", request=request, bind={"price": "price"})
+    restated = (
+        c.calc("dollars.calc_convert", request=request, bind={"dollars": "price"})
+        if dollars.on
+        else None
     )
+    response = ConvertResponse(
+        price=PriceOut(**out["price"]),
+        dollars=dollars_out(restated["price"]) if restated else None,
+        steps=out["steps"],
+    )
+    return verified(dollars, checked(prov, c.seal(response)))
 
 
 # --------------------------------------------------------------------- no-vig
@@ -97,6 +111,8 @@ class NoVigOutcomeOut(BaseModel):
     fair_price: PriceOut = Field(
         description="The price with the margin removed.", json_schema_extra=_NO_VIG
     )
+    dollars: DollarsOut | None = dollars_field("price", "dollars.calc_no_vig")
+    fair_price_dollars: DollarsOut | None = dollars_field("fair_price", "dollars.calc_no_vig")
 
 
 class NoVigResponse(CarrierModel):
@@ -119,14 +135,27 @@ class NoVigResponse(CarrierModel):
     summary="Remove the bookmaker margin from an n-way market (proportional method)",
 )
 @_computable
-def quant_no_vig(body: NoVigRequest, prov: ProvBuildDep) -> NoVigResponse:
+def quant_no_vig(body: NoVigRequest, prov: ProvBuildDep, dollars: DollarViewDep) -> NoVigResponse:
     c = prov.carrier()
+    request = body.model_dump(mode="json")
     bound = [path for path in NO_VIG_OUTPUTS if path != "steps"]
-    out = c.calc("calc.no_vig", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    out = c.calc("calc.no_vig", request=request, bind={p: p for p in bound})
     columns = [
         out[f"outcomes[*].{name}"]
         for name in ("label", "price", "implied_probability", "no_vig_probability", "fair_price")
     ]
+    restated = (
+        c.calc(
+            "dollars.calc_no_vig",
+            request=request,
+            bind={
+                "outcomes[*].dollars": "prices",
+                "outcomes[*].fair_price_dollars": "fair_prices",
+            },
+        )
+        if dollars.on
+        else None
+    )
     response = NoVigResponse(
         outcomes=[
             NoVigOutcomeOut(
@@ -135,15 +164,19 @@ def quant_no_vig(body: NoVigRequest, prov: ProvBuildDep) -> NoVigResponse:
                 implied_probability=implied,
                 no_vig_probability=fair,
                 fair_price=PriceOut(**fair_price),
+                dollars=dollars_out(restated["prices"][i]) if restated else None,
+                fair_price_dollars=(dollars_out(restated["fair_prices"][i]) if restated else None),
             )
-            for label, price, implied, fair, fair_price in zip(*columns, strict=True)
+            for i, (label, price, implied, fair, fair_price) in enumerate(
+                zip(*columns, strict=True)
+            )
         ],
         overround=out["overround"],
         hold=out["hold"],
         method="multiplicative",
         steps=out["steps"],
     )
-    return checked(prov, c.seal(response))
+    return verified(dollars, checked(prov, c.seal(response)))
 
 
 # ------------------------------------------------------------------------- EV
@@ -164,6 +197,7 @@ class EVResponse(CarrierModel):
     model_config = {"json_schema_extra": subjects(reason="One price per answer.")}
 
     price: PriceOut = Field(json_schema_extra=_EV_ENTERED)
+    dollars: DollarsOut | None = dollars_field("price", "dollars.calc_ev")
     win_probability: float = Field(json_schema_extra=_EV_ENTERED)
     stake: float = Field(json_schema_extra=_EV_ENTERED)
     ev_per_unit: float = Field(
@@ -189,17 +223,24 @@ class EVResponse(CarrierModel):
     summary="Expected value of a price for a win probability you supply",
 )
 @_computable
-def quant_ev(body: EVRequest, prov: ProvBuildDep) -> EVResponse:
+def quant_ev(body: EVRequest, prov: ProvBuildDep, dollars: DollarViewDep) -> EVResponse:
     c = prov.carrier()
+    request = body.model_dump(mode="json")
     bound = [path for path in EV_OUTPUTS if path != "steps"]
-    out = c.calc("calc.ev", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    out = c.calc("calc.ev", request=request, bind={p: p for p in bound})
+    restated = (
+        c.calc("dollars.calc_ev", request=request, bind={"dollars": "price"})
+        if dollars.on
+        else None
+    )
     response = EVResponse(
         price=PriceOut(**out["price"]),
+        dollars=dollars_out(restated["price"]) if restated else None,
         **{path: out[path] for path in bound if path != "price"},
         steps=out["steps"],
         caveat=EV_CAVEAT,
     )
-    return checked(prov, c.seal(response))
+    return verified(dollars, checked(prov, c.seal(response)))
 
 
 # --------------------------------------------------------------------- parlay
@@ -235,6 +276,7 @@ class ParlayLegOut(BaseModel):
     result: str
     event_id: str | None = None
     counted: bool = Field(description="False when the leg pushed or was voided.")
+    dollars: DollarsOut | None = dollars_field("price", "dollars.calc_parlay")
 
 
 class ParlayResponse(CarrierModel):
@@ -244,6 +286,9 @@ class ParlayResponse(CarrierModel):
     combined_price: PriceOut | None = Field(
         description="Null when every leg pushed or was voided (the stake is returned).",
         json_schema_extra=_PARLAY,
+    )
+    combined_price_dollars: DollarsOut | None = dollars_field(
+        "combined_price", "dollars.calc_parlay"
     )
     combined_decimal: float = Field(json_schema_extra=_PARLAY)
     active_legs: int = Field(json_schema_extra=_PARLAY)
@@ -305,10 +350,20 @@ class ParlayResponse(CarrierModel):
     summary="Combined parlay price and payout",
 )
 @_computable
-def quant_parlay(body: ParlayRequest, prov: ProvBuildDep) -> ParlayResponse:
+def quant_parlay(body: ParlayRequest, prov: ProvBuildDep, dollars: DollarViewDep) -> ParlayResponse:
     c = prov.carrier()
+    request = body.model_dump(mode="json")
     bound = [path for path in PARLAY_OUTPUTS if path not in _PARLAY_TEXT]
-    out = c.calc("calc.parlay", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    out = c.calc("calc.parlay", request=request, bind={p: p for p in bound})
+    restated = (
+        c.calc(
+            "dollars.calc_parlay",
+            request=request,
+            bind={"legs[*].dollars": "legs", "combined_price_dollars": "combined"},
+        )
+        if dollars.on
+        else None
+    )
     combined = out["combined_price"]
     response = ParlayResponse(
         legs=[
@@ -318,19 +373,23 @@ def quant_parlay(body: ParlayRequest, prov: ProvBuildDep) -> ParlayResponse:
                 result=leg.result,
                 event_id=leg.event_id,
                 counted=counted,
+                dollars=dollars_out(restated["legs"][i]) if restated else None,
             )
-            for leg, label, price, counted in zip(
-                body.legs,
-                out["legs[*].label"],
-                out["legs[*].price"],
-                out["legs[*].counted"],
-                strict=True,
+            for i, (leg, label, price, counted) in enumerate(
+                zip(
+                    body.legs,
+                    out["legs[*].label"],
+                    out["legs[*].price"],
+                    out["legs[*].counted"],
+                    strict=True,
+                )
             )
         ],
         combined_price=PriceOut(**combined) if combined is not None else None,
+        combined_price_dollars=dollars_out(restated["combined"]) if restated else None,
         **{path: out[path] for path in PARLAY_OUTPUTS if path not in _PARLAY_BUILT},
     )
-    return checked(prov, c.seal(response))
+    return verified(dollars, checked(prov, c.seal(response)))
 
 
 #: Outputs of ``calc.parlay`` that are text, not bound paths of the response.
@@ -358,7 +417,9 @@ class CLVResponse(CarrierModel):
     model_config = {"json_schema_extra": subjects(reason="One price per answer.")}
 
     price: PriceOut = Field(json_schema_extra=_CLV_ENTERED)
+    dollars: DollarsOut | None = dollars_field("price", "dollars.calc_clv")
     closing_price: PriceOut = Field(json_schema_extra=_CLV_ENTERED)
+    closing_price_dollars: DollarsOut | None = dollars_field("closing_price", "dollars.calc_clv")
     clv: float = Field(
         description="decimal_taken / decimal_closing - 1, as a fraction.", json_schema_extra=_CLV
     )
@@ -386,15 +447,27 @@ class CLVResponse(CarrierModel):
     summary="Closing line value of a price against the close",
 )
 @_computable
-def quant_clv(body: CLVRequest, prov: ProvBuildDep) -> CLVResponse:
+def quant_clv(body: CLVRequest, prov: ProvBuildDep, dollars: DollarViewDep) -> CLVResponse:
     c = prov.carrier()
+    request = body.model_dump(mode="json")
     bound = [path for path in CLV_OUTPUTS if path not in ("steps", "beat_close")]
-    out = c.calc("calc.clv", request=body.model_dump(mode="json"), bind={p: p for p in bound})
+    out = c.calc("calc.clv", request=request, bind={p: p for p in bound})
+    restated = (
+        c.calc(
+            "dollars.calc_clv",
+            request=request,
+            bind={"dollars": "price", "closing_price_dollars": "closing_price"},
+        )
+        if dollars.on
+        else None
+    )
     response = CLVResponse(
         price=PriceOut(**out["price"]),
+        dollars=dollars_out(restated["price"]) if restated else None,
         closing_price=PriceOut(**out["closing_price"]),
+        closing_price_dollars=dollars_out(restated["closing_price"]) if restated else None,
         **{path: out[path] for path in bound if path not in ("price", "closing_price")},
         beat_close=out["beat_close"],
         steps=out["steps"],
     )
-    return checked(prov, c.seal(response))
+    return verified(dollars, checked(prov, c.seal(response)))

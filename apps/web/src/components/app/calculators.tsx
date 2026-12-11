@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { DollarAmounts, DollarBasis } from "@/components/app/dollar-amounts";
 import { Button, Field, Notice, Panel, PanelHeader, SelectField, Stat } from "@/components/ui/primitives";
+import type { Dollars } from "@/lib/dollar-view";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 import { formatAmerican, formatMoney, formatPercent } from "@/lib/format";
 import type { PriceT } from "@/lib/types";
@@ -82,7 +84,7 @@ function PriceStats({ price }: { price: PriceT }) {
 export function ConvertCalculator() {
   const [odds, setOdds] = useState("-110");
   const [format, setFormat] = useState<Format>("american");
-  const calc = useCalc<{ price: PriceT; steps: string[] }>("/v1/quant/convert");
+  const calc = useCalc<{ price: PriceT; dollars?: Dollars | null; steps: string[] }>("/v1/quant/convert");
   return (
     <Calc
       id="convert"
@@ -100,6 +102,7 @@ export function ConvertCalculator() {
       {calc.result ? (
         <>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4"><PriceStats price={calc.result.price} /></dl>
+          <DollarAmounts dollars={calc.result.dollars} className="text-sm" />
           <Working steps={calc.result.steps} />
         </>
       ) : null}
@@ -107,7 +110,12 @@ export function ConvertCalculator() {
   );
 }
 
-type NoVig = { outcomes: { label: string; price: PriceT; implied_probability: number; no_vig_probability: number; fair_price: PriceT }[]; overround: number; hold: number; steps: string[] };
+type NoVig = {
+  outcomes: { label: string; price: PriceT; implied_probability: number; no_vig_probability: number; fair_price: PriceT; dollars?: Dollars | null; fair_price_dollars?: Dollars | null }[];
+  overround: number;
+  hold: number;
+  steps: string[];
+};
 
 export function NoVigCalculator() {
   const [sides, setSides] = useState(["-110", "-110"]);
@@ -150,15 +158,22 @@ export function NoVigCalculator() {
                 {calc.result.outcomes.map((outcome, i) => (
                   <tr key={i} className="border-t border-line">
                     <th scope="row" className="py-2.5 text-left font-medium">{outcome.label}</th>
-                    <td className="num px-2 py-2.5 text-right">{formatAmerican(outcome.price.american)}</td>
+                    <td className="num px-2 py-2.5 text-right">
+                      {formatAmerican(outcome.price.american)}
+                      <DollarAmounts dollars={outcome.dollars} showBasis={false} />
+                    </td>
                     <td className="num px-2 py-2.5 text-right text-muted">{formatPercent(outcome.implied_probability, 2)}</td>
                     <td className="num px-2 py-2.5 text-right font-medium">{formatPercent(outcome.no_vig_probability, 2)}</td>
-                    <td className="num py-2.5 text-right">{formatAmerican(outcome.fair_price.american)}</td>
+                    <td className="num py-2.5 text-right">
+                      {formatAmerican(outcome.fair_price.american)}
+                      <DollarAmounts dollars={outcome.fair_price_dollars} fairPrice showBasis={false} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <DollarBasis dollars={calc.result.outcomes[0]?.dollars} />
           <dl className="grid grid-cols-2 gap-4">
             <Stat label="Overround" value={formatPercent(calc.result.overround, 2)} hint="Implied probabilities minus 100%" />
             <Stat label="Hold" value={formatPercent(calc.result.hold, 2)} hint="The book's theoretical margin" />
@@ -170,7 +185,7 @@ export function NoVigCalculator() {
   );
 }
 
-type EV = { price: PriceT; ev_percent: number; ev_per_unit: number; expected_profit: number; breakeven_probability: number; edge: number; stake: number; steps: string[]; caveat: string };
+type EV = { price: PriceT; dollars?: Dollars | null; ev_percent: number; ev_per_unit: number; expected_profit: number; breakeven_probability: number; edge: number; stake: number; steps: string[]; caveat: string };
 
 export function EvCalculator() {
   const [odds, setOdds] = useState("+150");
@@ -212,6 +227,7 @@ export function EvCalculator() {
             <Stat label="Break-even" value={formatPercent(calc.result.breakeven_probability, 2)} hint="Win rate needed at this price" />
             <Stat label="Edge" value={signedPct(calc.result.edge)} hint="Your probability minus break-even" />
           </dl>
+          <DollarAmounts dollars={calc.result.dollars} className="text-sm" />
           <Notice tone="warn" title="Only as good as the probability you entered">{calc.result.caveat}</Notice>
           <Working steps={calc.result.steps} />
         </>
@@ -220,7 +236,7 @@ export function EvCalculator() {
   );
 }
 
-type CLV = { price: PriceT; closing_price: PriceT; clv: number; beat_close: boolean; closing_no_vig_probability?: number | null; no_vig_probability_delta?: number | null; steps: string[] };
+type CLV = { price: PriceT; closing_price: PriceT; dollars?: Dollars | null; closing_price_dollars?: Dollars | null; clv: number; beat_close: boolean; closing_no_vig_probability?: number | null; no_vig_probability_delta?: number | null; steps: string[] };
 
 export function ClvCalculator() {
   const [odds, setOdds] = useState("+150");
@@ -257,6 +273,18 @@ export function ClvCalculator() {
             <Stat label="Closing no-vig probability" value={formatPercent(calc.result.closing_no_vig_probability, 2)} hint="Needs the other side's closing price" />
             <Stat label="Probability gained" value={calc.result.no_vig_probability_delta === null || calc.result.no_vig_probability_delta === undefined ? "n/a" : signedPct(calc.result.no_vig_probability_delta)} hint="Closing no-vig minus your break-even" />
           </dl>
+          {calc.result.dollars ? (
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-xs text-muted">Price you took</dt>
+                <dd><DollarAmounts dollars={calc.result.dollars} /></dd>
+              </div>
+              <div>
+                <dt className="text-xs text-muted">Closing price</dt>
+                <dd><DollarAmounts dollars={calc.result.closing_price_dollars} /></dd>
+              </div>
+            </dl>
+          ) : null}
           <Working steps={calc.result.steps} />
         </>
       ) : null}

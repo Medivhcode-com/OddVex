@@ -5,6 +5,7 @@ import { RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { getEvents, getLeagues, getWatchlistEvents } from '@/api/client';
 import type { EventStatus, EventSummary, League } from '@/api/types';
 import { FilterChips } from '@/components/choice';
+import { carriesDollars, DollarCaption } from '@/components/dollar-amounts';
 import { GameCard } from '@/components/game-card';
 import { Button, EmptyState, ErrorState, Notice, Panel, SkeletonCards } from '@/components/states';
 import { Txt } from '@/components/text';
@@ -202,6 +203,7 @@ export function GamesScreen() {
               onChange={setLeague}
             />
           </View>
+          <DollarCaption shown={carriesDollars(events.data)} />
           {events.data && events.error !== undefined ? (
             <Notice text="Couldn't refresh. Showing the last prices loaded." />
           ) : null}

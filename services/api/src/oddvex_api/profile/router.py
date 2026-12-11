@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 
 from ..deps import CurrentUserDep, DbDep, NowDep, ProviderDep, write_audit
 from ..errors import AUTH_ERROR_RESPONSES, RATE_LIMIT_RESPONSE, ApiError, ErrorResponse
-from ..flags.service import require_flag
+from ..flags.service import is_enabled, require_flag
 from ..ratelimit import user_rate_limit
 from . import service
-from .catalog import FLAG
+from .catalog import DOLLAR_VIEW_FLAG, FLAG
 from .reader import stored_row
-from .schemas import ProfileSettingsOptionsOut, ProfileSettingsOut, ProfileSettingsUpdate
+from .schemas import ProfileSettingsOptionsOut, ProfileSettingsOut
+from .update import ProfileSettingsUpdate, dollar_view_field
 
 _FLAG = [Depends(require_flag(FLAG))]
 _FLAG_OFF: dict[int | str, dict[str, Any]] = {
@@ -43,9 +44,12 @@ _SYNC_NOTE = (
     dependencies=_FLAG,
 )
 def get_profile_settings(
-    user: CurrentUserDep, db: DbDep, provider: ProviderDep, now: NowDep
+    user: CurrentUserDep, db: DbDep, provider: ProviderDep, now: NowDep, request: Request
 ) -> ProfileSettingsOut:
-    return service.profile_out(stored_row(db, user.id), provider, now)
+    dollar_view_flag = is_enabled(db, DOLLAR_VIEW_FLAG, request.app.state.settings)
+    return service.profile_out(
+        stored_row(db, user.id), provider, now, dollar_view_flag=dollar_view_flag
+    )
 
 
 @router.patch(
@@ -71,6 +75,7 @@ def update_profile_settings(
     provider: ProviderDep,
     now: NowDep,
     request: Request,
+    dollar_view_flag: Annotated[bool, Depends(dollar_view_field)],
 ) -> ProfileSettingsOut:
     user_id = user.id
     try:
@@ -97,7 +102,7 @@ def update_profile_settings(
         )
     # Also ends the transaction that holds the lock when nothing was written.
     db.commit()
-    return service.profile_out(row, provider, now)
+    return service.profile_out(row, provider, now, dollar_view_flag=dollar_view_flag)
 
 
 @router.get(

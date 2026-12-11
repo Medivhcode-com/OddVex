@@ -3,11 +3,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { describeError, quantClv, quantConvert, quantEv, quantNoVig } from '@/api/client';
 import type { ClvResult, ConvertResult, EntryOddsFormat, EvResult, NoVigResult } from '@/api/types';
+import { DollarAmounts } from '@/components/dollar-amounts';
 import { Choice, Field } from '@/components/form';
 import { Button, Notice, Panel, PanelHeading, Stat, StatGrid, Working } from '@/components/states';
 import { Num, Txt } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { fontSize, space } from '@/theme';
+import { dollarLines, dollarSentence } from '@/utils/dollars';
 import { cleanOdds, formatAmerican, formatMoney, formatPercent, formatSignedPercent } from '@/utils/format';
 
 const FORMATS: readonly { value: EntryOddsFormat; label: string }[] = [
@@ -81,6 +83,7 @@ export function ConvertCalculator() {
             <Stat label="Fractional" value={price.fractional} />
             <Stat label="Implied probability" value={formatPercent(price.implied_probability, 2)} />
           </StatGrid>
+          <DollarAmounts dollars={calc.result.dollars} />
           <Working steps={calc.result.steps} />
         </Results>
       ) : null}
@@ -120,7 +123,13 @@ export function NoVigCalculator() {
             <View
               key={index}
               accessible
-              accessibilityLabel={`${outcome.label}: price ${formatAmerican(outcome.price.american)}, implied ${formatPercent(outcome.implied_probability, 2)}, no-vig ${formatPercent(outcome.no_vig_probability, 2)}, fair price ${formatAmerican(outcome.fair_price.american)}`}
+              accessibilityLabel={[
+                `${outcome.label}: price ${formatAmerican(outcome.price.american)}, implied ${formatPercent(outcome.implied_probability, 2)}, no-vig ${formatPercent(outcome.no_vig_probability, 2)}, fair price ${formatAmerican(outcome.fair_price.american)}`,
+                dollarSentence(outcome.dollars, { basis: false }),
+                dollarSentence(outcome.fair_price_dollars, { fairPrice: true, basis: false }),
+              ]
+                .filter(Boolean)
+                .join('. ')}
               style={[styles.outcome, { borderTopColor: theme.border }]}>
               <View style={styles.outcomeHead}>
                 <Txt weight="semibold">{outcome.label}</Txt>
@@ -131,8 +140,15 @@ export function NoVigCalculator() {
                 <Mini label="No-vig" value={formatPercent(outcome.no_vig_probability, 2)} strong />
                 <Mini label="Fair price" value={formatAmerican(outcome.fair_price.american)} />
               </View>
+              <DollarAmounts dollars={outcome.dollars} showBasis={false} />
+              <DollarAmounts dollars={outcome.fair_price_dollars} fairPrice showBasis={false} />
             </View>
           ))}
+          {calc.result.outcomes[0]?.dollars ? (
+            <Txt variant="caption" tone="muted">
+              {dollarLines(calc.result.outcomes[0].dollars).basis}
+            </Txt>
+          ) : null}
           <StatGrid>
             <Stat label="Overround" value={formatPercent(calc.result.overround, 2)} hint="Implied probabilities minus 100%" />
             <Stat label="Hold" value={formatPercent(calc.result.hold, 2)} hint="The book's theoretical margin" />
@@ -191,6 +207,7 @@ export function EvCalculator() {
             <Stat label="Break-even" value={formatPercent(result.breakeven_probability, 2)} hint="Win rate needed at this price" />
             <Stat label="Edge" value={formatSignedPercent(result.edge, 2)} hint="Your probability minus break-even" />
           </StatGrid>
+          <DollarAmounts dollars={result.dollars} />
           <Notice title="Only as good as the probability you entered" text={result.caveat} />
           <Working steps={result.steps} />
         </Results>
@@ -251,6 +268,18 @@ export function ClvCalculator() {
               hint="Closing no-vig minus your break-even"
             />
           </StatGrid>
+          {result.dollars ? (
+            <View>
+              <Txt variant="caption" tone="muted">
+                Price you took
+              </Txt>
+              <DollarAmounts dollars={result.dollars} />
+              <Txt variant="caption" tone="muted">
+                Closing price
+              </Txt>
+              <DollarAmounts dollars={result.closing_price_dollars} />
+            </View>
+          ) : null}
           <Working steps={result.steps} />
         </Results>
       ) : null}

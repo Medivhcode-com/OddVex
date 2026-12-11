@@ -44,6 +44,61 @@
   "seeded_sha256": "6b1a7e3b3aabaf7b955a90a73cd1be1aabcad7813479842bc8758b03543293f3",
   "vectors_sha256": "db769dfff0772a648c8a4ea7d7de2a0b3e407ecfa3b0ef24f1b06ae102c58789"
  },
+ "dollars.best_moneyline@1": {
+  "retired": false,
+  "seeded_sha256": "a6b27edbe5a6665ee775dac08a7eaade07c6139b7830014c9ea3f6d13bcaa293",
+  "vectors_sha256": "4ce083524dafa1317589af1a623ed04d6f6ca98aa52fb0642274c3f3948a95e0"
+ },
+ "dollars.bet_legs@1": {
+  "retired": false,
+  "seeded_sha256": "fa951d42ff6555876a9cbe41ca0bcc602d799c12f3a009be6234349f5370ae26",
+  "vectors_sha256": "86498c0f7ca04d8591adb19686a38194f4e1c903f457cade20cc650e48b6024a"
+ },
+ "dollars.bet_price@1": {
+  "retired": false,
+  "seeded_sha256": "3754c26d77c78031d78a27d1cd63dd67c722b4c9076bbecdc4ea0fddf8c2818c",
+  "vectors_sha256": "c15ca09340003aa672662d8de0c97feea134a191566e12ba7a60d85518ec36fe"
+ },
+ "dollars.book_rows@1": {
+  "retired": false,
+  "seeded_sha256": "136124d8503e2b486f2590f6bd09dd2f9abc88af95a2a9b570e8410677ad1ca6",
+  "vectors_sha256": "2e7be9e6248ff6f1690ef258794e3d862884d1886bf148d67740f2949821fd83"
+ },
+ "dollars.calc_clv@1": {
+  "retired": false,
+  "seeded_sha256": "c6bee8d71368dda54158f311aa7d068ad7103c42ce0a90bc317e515eb2718c83",
+  "vectors_sha256": "9a74364971d832a279ff6255373a52f4607ac3b5c61fa59d2966633d38c5c3e8"
+ },
+ "dollars.calc_convert@1": {
+  "retired": false,
+  "seeded_sha256": "5c79b2d9ed7c5f600998a7267cfaf679870a10984cf85cfd85d57068133684bf",
+  "vectors_sha256": "63a2b6188117bc596e5bf54eb1b4f6c8f4e8be1f3109ffbd67dea7e43f9a334a"
+ },
+ "dollars.calc_ev@1": {
+  "retired": false,
+  "seeded_sha256": "1b4c2901df4e6cedc01c76b0375e06714a32a2bd55d395cb0b4a79b960c308e1",
+  "vectors_sha256": "49a78d9b55ee15bc385ceaeb700090715aff41a303c2c4a2120015e5bfc4cf67"
+ },
+ "dollars.calc_no_vig@1": {
+  "retired": false,
+  "seeded_sha256": "a07608dec19e3e092d23596b56f901710e26d7fd13209ef48db90ca00773aae2",
+  "vectors_sha256": "e20b80b156727f3a6d63c86ed9048ea914b182b41b2ab91be10e8a6c3040d885"
+ },
+ "dollars.calc_parlay@1": {
+  "retired": false,
+  "seeded_sha256": "627b4e95ec6246de6225cac4e472e607d6a9ed3378b21fe95f0b27201c53f48b",
+  "vectors_sha256": "324fa4d061921f77e361bb8ac421c008350f547b50b20fa6172d7a4f0a132768"
+ },
+ "dollars.prop_offers@1": {
+  "retired": false,
+  "seeded_sha256": "298a3d67895b65a43bd16f20beb4ed3cb5f98ed94e64885d8bc69067c87529ec",
+  "vectors_sha256": "190c9c26506e4861da2df04278f403469d69586ecf9ebf53c6da7fd8cf6b77f5"
+ },
+ "dollars.value_row@1": {
+  "retired": false,
+  "seeded_sha256": "76cf8690af7f4dd8599fa1e7550b2a2c617c9a5684d24dde29454f14ea2db3f4",
+  "vectors_sha256": "f154e801bd112186e7e777fecbdbc1accb9d3510e7a9933575c410ef4dfc26c8"
+ },
  "event.score@1": {
   "retired": false,
   "seeded_sha256": "6c375da4425b0c4d1d3ed82b3120eb70f9bcb79f8ffedaf2f685c805b5ba25e8",

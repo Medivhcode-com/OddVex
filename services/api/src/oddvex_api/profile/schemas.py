@@ -83,6 +83,17 @@ class ProfileSettingsOut(BaseModel):
     plan_mode: PlanMode = Field(
         description="Whether Plan Mode is switched on. Read-only on this route."
     )
+    dollar_view: bool | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Dollar View (F06): whether this account wants prices restated as dollars "
+            "risked, dollars won and the expected cost per $100 against a consensus "
+            "estimate. A client that reads `true` adds `dollar_view=true` to the requests "
+            "of the odds, value, prop, tracker and calculator screens. Present only while "
+            "the `dollar_view` flag is on; `false` until the user turns it on."
+        ),
+    )
 
 
 def _no_default(schema: dict[str, Any]) -> None:
@@ -179,6 +190,11 @@ class ProfileSettingsExportOut(BaseModel):
     quiet_plan_since: datetime | None
     quiet_plan_until: datetime | None
     plan_mode: str
+    dollar_view: bool | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Present only when the stored Dollar View setting is true (F06).",
+    )
     version: int
     created_at: datetime
     updated_at: datetime

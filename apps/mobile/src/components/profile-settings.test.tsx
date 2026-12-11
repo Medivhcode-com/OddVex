@@ -8,7 +8,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import type { EffectCallback } from 'react';
 
 import { setAuthToken } from '@/api/client';
-import { IMPLIED_NOTE, NO_STATE_NOTE, PROFILE_NOT_LOADED, PROFILE_SYNC_NOTE } from '@/components/profile-settings';
+import { DOLLAR_VIEW_NOTE, IMPLIED_NOTE, NO_STATE_NOTE, PROFILE_NOT_LOADED, PROFILE_SYNC_NOTE } from '@/components/profile-settings';
 import { OddsFormatProvider } from '@/providers/odds-format';
 import { ProfileProvider } from '@/providers/profile';
 import { SettingsScreen } from '@/screens/settings';
@@ -135,6 +135,42 @@ describe('Settings with profile settings on', () => {
     expect(screen.getByRole('radio', { name: 'Decimal' })).toBeDisabled();
     await fireEvent.press(screen.getByRole('radio', { name: 'Decimal' }));
     expect(profileCalls('PATCH')).toHaveLength(0);
+  });
+});
+
+describe('the Dollar View switch (F06)', () => {
+  it('sends only {dollar_view: true}, and shows what the server stored', async () => {
+    const { server, profileCalls } = fakeServer({ ...NOTHING_SET, version: 1, dollar_view: false });
+    await renderSettings();
+    const toggle = await screen.findByRole('switch', { name: 'Dollar View' });
+    expect(toggle).not.toBeChecked();
+    expect(screen.getByText(DOLLAR_VIEW_NOTE)).toBeOnTheScreen();
+    await fireEvent.press(toggle);
+    expect(profileCalls('PATCH').map((r) => r.body)).toEqual([{ dollar_view: true }]);
+    expect(server.doc.dollar_view).toBe(true);
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Dollar View' })).toBeChecked());
+    await fireEvent.press(screen.getByRole('switch', { name: 'Dollar View' }));
+    expect(profileCalls('PATCH').map((r) => r.body)[1]).toEqual({ dollar_view: false });
+  });
+
+  it('is not offered while the document has no dollar_view (the flag is off)', async () => {
+    const { profileCalls, sent } = fakeServer({ ...NOTHING_SET, version: 1 });
+    await renderSettings();
+    expect(await screen.findByText('State: Not set')).toBeOnTheScreen();
+    expect(screen.queryByRole('switch', { name: 'Dollar View' })).toBeNull();
+    expect(profileCalls('PATCH')).toHaveLength(0);
+    // Nothing new is asked either: the one entitlements read is the account panel's (EntitlementsLine), as before F06.
+    await focus();
+    await waitFor(() => expect(sent().filter((r) => r.path === '/v1/me/profile/options')).not.toHaveLength(0));
+    expect(sent().filter((r) => r.path === '/v1/me/entitlements')).toHaveLength(1);
+  });
+
+  it('is not offered when the server does not allow the feature', async () => {
+    const { server } = fakeServer({ ...NOTHING_SET, version: 1, dollar_view: false });
+    server.entitlements = { ...server.entitlements, features: { dollar_view: { enabled: false, limit: null } } } as typeof server.entitlements;
+    await renderSettings();
+    expect(await screen.findByText('State: Not set')).toBeOnTheScreen();
+    expect(screen.queryByRole('switch', { name: 'Dollar View' })).toBeNull();
   });
 });
 

@@ -123,4 +123,6 @@ CATALOG: dict[str, Feature] = {
         pro=Entitlement(True),
         unlocked_by="records_unlock",
     ),
+    # F06 Dollar View. Tier: free (an honesty feature): every plan and every visitor.
+    "dollar_view": _same_for_everyone(Entitlement(True)),
 }
