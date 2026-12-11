@@ -497,12 +497,16 @@ def test_a_suspended_account_can_export_and_delete_and_nothing_else(
     # Behind tap_to_explain, off here in the same way (test_explain_flag.py checks a
     # suspended account with the flag on).
     public += ("/v1/explain", "/v1/bets/explain")
+    # Reading Quiet Mode is behind quiet_mode, off here in the same way; ending a break is
+    # not behind a flag, so PUT is checked below (test_quiet_mode.py checks a suspended
+    # account on both routes with the flag on).
+    flagged_off_methods = {("get", "/v1/me/quiet")}
     refused = 0
     for path, item in schema["paths"].items():
         if path.startswith(public) or path.endswith("/placement-prices"):
             continue
         for method in item:
-            if (method, path) in allowed:
+            if (method, path) in allowed or (method, path) in flagged_off_methods:
                 continue
             url = path.replace("{", "").replace("}", "")
             response = client.request(method.upper(), url, json={}, headers=headers)

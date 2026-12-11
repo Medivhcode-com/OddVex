@@ -107,6 +107,10 @@ class Settings(BaseSettings):
     rate_limit_export_per_hour: int = Field(default=10, ge=1)
     #: Leak Report builds (F03, both report routes) one user can ask for in a minute.
     rate_limit_leak_report_per_minute: int = Field(default=12, ge=1)
+    #: Quiet Mode (F11): ``PUT /v1/me/quiet {"on": true}`` requests one user can make in a
+    #: minute, in its own bucket so that other writes never refuse a break. Generous: one
+    #: start is all a break needs. In process memory, off with ``rate_limit_enabled``.
+    rate_limit_quiet_starts_per_minute: int = Field(default=30, ge=1)
     #: Streamed responses (the bet list and the export) one user can have in progress at
     #: the same moment. Each holds one batch of bets while the client reads.
     rate_limit_user_streams_at_once: int = Field(default=8, ge=1)

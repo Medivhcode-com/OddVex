@@ -1679,6 +1679,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/quiet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your Quiet Mode
+         * @description Whether Quiet Mode is on for you now, and which break is running. While Quiet Mode is on, the opportunity surfaces withhold current prices, lines and opportunity lists from this user and no notification is sent to them (the suppression hook, flag `suppression_hook`). Behind the `quiet_mode` flag, which reads as off while `suppression_hook` is off.
+         */
+        get: operations["get_quiet_mode"];
+        /**
+         * Start or end your Quiet Mode
+         * @description `{"on": true}` starts your own break, which lasts until you end it; starting it again while it runs changes nothing. `{"on": false}` ends your own break; a break Plan Mode started keeps running. Ending is accepted while the flag is off, so a break can always be ended. Ending counts towards the per-user `writes` limit; starting has its own per-user limit (`ODDVEX_RATE_LIMIT_QUIET_STARTS_PER_MINUTE`, default 30 a minute), so other writes never refuse a break. While Quiet Mode is on, the opportunity surfaces withhold current prices, lines and opportunity lists from this user and no notification is sent to them (the suppression hook, flag `suppression_hook`). Behind the `quiet_mode` flag, which reads as off while `suppression_hook` is off.
+         */
+        put: operations["set_quiet_mode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/stake-reminder": {
         parameters: {
             query?: never;
@@ -7806,6 +7830,53 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "degraded" | "down";
+        };
+        /**
+         * QuietModeOut
+         * @description Quiet Mode for the signed-in user at the time of the request.
+         */
+        QuietModeOut: {
+            /**
+             * On
+             * @description Whether Quiet Mode is in effect now, from either source.
+             */
+            on: boolean;
+            /**
+             * Own Break
+             * @description The user's own break is in effect: the position of the switch. `PUT {"on": false}` ends only this.
+             */
+            own_break: boolean;
+            /**
+             * Plan Break
+             * @description A break Plan Mode started is in effect. It cannot be ended here.
+             */
+            plan_break: boolean;
+            /**
+             * Since
+             * @description When it started. Null when off.
+             */
+            since: string | null;
+            /**
+             * Source
+             * @description Who started it: `user` (the user's own break) or `plan` (Plan Mode). `user` when both are in effect. Null when off.
+             */
+            source: ("user" | "plan") | null;
+            /**
+             * Until
+             * @description When it ends by itself. Null when off, and null while a break in effect has no end; a break the user started never has one.
+             */
+            until: string | null;
+        };
+        /**
+         * QuietModeUpdate
+         * @description Start or end the user's own break. Nothing else can be set here.
+         */
+        QuietModeUpdate: {
+            /**
+             * On
+             * @description `true` starts the user's own break (it lasts until the user ends it); `false` ends it. A break Plan Mode started is never ended here.
+             */
+            on: boolean;
         };
         /**
          * QuietOut
@@ -14791,6 +14862,113 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_quiet_mode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuietModeOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_quiet_mode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuietModeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuietModeOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

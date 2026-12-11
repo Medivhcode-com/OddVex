@@ -173,6 +173,48 @@ describe('signed-in requests', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
+  it('holds a surface request until the saved session is read, then sends the token it found (F11)', async () => {
+    fetchMock.mockResolvedValue(jsonResponse([]));
+    const release = client.holdUntilSessionKnown();
+    // Taken twice while held: the same hold.
+    expect(client.holdUntilSessionKnown()).toBe(release);
+
+    const surface = getEvents();
+    const assistant = askAssistant('hello');
+    const publicRead = getMeta();
+    await Promise.resolve();
+    await Promise.resolve();
+    // Only the public read went out.
+    expect(fetchMock.mock.calls.map(([url]) => String(url).replace(API_URL, ''))).toEqual(['/v1/meta']);
+
+    setAuthToken('token-1');
+    release();
+    await Promise.all([surface, assistant, publicRead]);
+    const sentTo = fetchMock.mock.calls.map(([url, init]) => [String(url).replace(API_URL, ''), init.headers.authorization ?? null]);
+    expect(sentTo).toEqual([
+      ['/v1/meta', null],
+      ['/v1/events', 'Bearer token-1'],
+      ['/v1/assistant/query', 'Bearer token-1'],
+    ]);
+
+    // Released: nothing waits any more.
+    fetchMock.mockClear();
+    await getEvents();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets a held surface request be aborted, and never sends it', async () => {
+    fetchMock.mockResolvedValue(jsonResponse([]));
+    const release = client.holdUntilSessionKnown();
+    const controller = new AbortController();
+    const pending = getEvents({}, controller.signal).catch((caught: unknown) => caught);
+    controller.abort();
+    expect(await pending).toBe(controller.signal.reason);
+    release();
+    await Promise.resolve();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('pages the bet list with the status, limit and offset the API takes', async () => {
     setAuthToken('token-1');
     fetchMock.mockResolvedValue(jsonResponse([]));

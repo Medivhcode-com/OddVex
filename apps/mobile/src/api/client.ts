@@ -62,6 +62,7 @@ import type {
   PropBoardRow,
   PropSplit,
   PropWindow,
+  QuietMode,
   RecordsOverview,
   StakeReminder,
   SyncConnection,
@@ -145,6 +146,49 @@ export function setDollarView(on: boolean): void {
   dollarView = on;
 }
 
+// Until the session provider has read the saved session at launch, the app does not know whether it holds a token.
+// A request that sends the token when there is one (`optional`, which every opportunity surface is) waits for that
+// read, so it never goes out anonymous for a signed-in user: the API's suppression hook (P0.6) must know who is asking,
+// or a user in Quiet Mode (F11) would be sent current prices at app launch. Public and `required` requests do not wait.
+let sessionPending: { promise: Promise<void>; release: () => void } | null = null;
+
+/**
+ * Holds every `optional` request until the returned function is called (the session provider calls it once the saved
+ * session is read, or when it unmounts). Calling it again while a hold is in place returns the same release.
+ */
+export function holdUntilSessionKnown(): () => void {
+  if (sessionPending) return sessionPending.release;
+  let resolve: () => void = () => {};
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+  const entry = {
+    promise,
+    release: () => {
+      if (sessionPending === entry) sessionPending = null;
+      resolve();
+    },
+  };
+  sessionPending = entry;
+  return entry.release;
+}
+
+/** Waits for the launch-time session read, if one is under way. Aborting `signal` rejects with its reason. */
+function sessionKnown(signal?: AbortSignal): Promise<void> | null {
+  const pending = sessionPending;
+  if (!pending) return null;
+  if (!signal) return pending.promise;
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    if (signal.aborted) return onAbort();
+    signal.addEventListener('abort', onAbort, { once: true });
+    pending.promise.then(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    });
+  });
+}
+
 /**
  * Called when the API rejects the token the app holds (401 on a request that sent it). The error says why:
  * an expired or replaced token, or `account_suspended`.
@@ -192,6 +236,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   // An opportunity surface gets the token whenever the app holds one (P0.6): the API's suppression hook needs to know
   // who is looking, so a user in Quiet Mode is not shown prices. Public data routes still answer without one.
   const auth = (options.auth ?? 'none') === 'none' && isSurfacePath(path) ? 'optional' : (options.auth ?? 'none');
+  if (auth === 'optional') {
+    const waiting = sessionKnown(options.signal);
+    if (waiting) await waiting;
+  }
   const token = auth === 'none' ? null : authToken;
   if (auth === 'required' && !token) throw new ApiError(401, 'not_logged_in', 'Log in to continue.');
 
@@ -665,6 +713,17 @@ export function updateProfile(change: ProfileUpdate): Promise<Profile> {
 
 export function getProfileOptions(signal?: AbortSignal): Promise<ProfileOptions> {
   return apiRequest<ProfileOptions>('/v1/me/profile/options', { auth: 'required', signal });
+}
+
+// Quiet Mode (F11). Reading it and starting a break are behind the `quiet_mode` flag; ending a break never is.
+
+export function getQuietMode(signal?: AbortSignal): Promise<QuietMode> {
+  return apiRequest<QuietMode>('/v1/me/quiet', { auth: 'required', signal });
+}
+
+/** `true` starts the user's own break, `false` ends it. A break Plan Mode started is never ended here. */
+export function setQuietMode(on: boolean): Promise<QuietMode> {
+  return apiRequest<QuietMode>('/v1/me/quiet', { method: 'PUT', auth: 'required', body: { on } });
 }
 
 // Community. Behind the `community` flag; the leaderboard also needs `community_leaderboard`. Every route

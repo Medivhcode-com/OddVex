@@ -51,6 +51,12 @@ export const currentUser = cache(async (): Promise<User | null> => {
   }
 });
 
+/**
+ * `currentUser()` once per render: the app layout and a page's Quiet Mode guard (F11, `lib/quiet-server.ts`) share one
+ * `/v1/me` call. Same answers, redirects included.
+ */
+export const currentUserForRender = cache(currentUser);
+
 export async function requireUser(next: string): Promise<User> {
   const user = await currentUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);

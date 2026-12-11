@@ -11,10 +11,13 @@ import { explainMode } from "@/lib/explain-page";
 import { formatLine, formatPercent, titleCase } from "@/lib/format";
 import { getLeagues, pick } from "@/lib/leagues";
 import type { PropBoardRow } from "@/lib/types";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Player props" };
 
 export default async function PropsPage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; explain?: string }> }) {
+  if (await quietPaused()) return <QuietScreen />;
   const params = await searchParams;
   const mode = await explainMode("/app/props", params);
   const leagues = await getLeagues();

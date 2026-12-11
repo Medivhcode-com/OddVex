@@ -50,6 +50,7 @@ DEFAULTS = {
     "clear_mode": False,
     "consensus_stress": False,
     "trend_stress": False,
+    "quiet_mode": False,
 }
 
 

@@ -1,5 +1,10 @@
+import { QuietGate } from '@/components/quiet-gate';
 import { GamesScreen } from '@/screens/games';
 
 export default function GamesRoute() {
-  return <GamesScreen />;
+  return (
+    <QuietGate>
+      <GamesScreen />
+    </QuietGate>
+  );
 }

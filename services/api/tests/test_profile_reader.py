@@ -264,3 +264,41 @@ def test_reads_take_one_query_and_write_nothing(
     assert len(selects) == 1 and "profile_settings" in selects[0]
     assert not [s for s in statements if s.lstrip().upper().startswith(("INSERT", "UPDATE"))]
     assert db.get(User, user_id) is not None
+
+
+def test_quiet_slots_agree_with_state_of() -> None:
+    """F11: ``quiet_slots_in_effect`` and ``state_of`` apply the same rule. Over every
+    combination of the two slots (off, on with no end, on with an end that has passed, on
+    with an end still ahead), a slot list is non-empty exactly when ``state_of`` reads
+    quiet, and its first slot is ``quiet_source``."""
+    from itertools import product
+
+    from oddvex_api.profile.reader import quiet_slots_in_effect, state_of
+
+    cases = {
+        "off": (False, None, None),
+        "open": (True, T - HOUR, None),
+        "ended": (True, T - 2 * HOUR, T - HOUR),
+        "ahead": (True, T - HOUR, T + HOUR),
+        "ends_now": (True, T - HOUR, T),
+    }
+    in_effect = {"off": False, "open": True, "ended": False, "ahead": True, "ends_now": False}
+    seen = 0
+    for user_case, plan_case in product(cases, repeat=2):
+        row = ProfileSettings(user_id="u", plan_mode="off")
+        for source, case in (("user", user_case), ("plan", plan_case)):
+            on, since, until = cases[case]
+            setattr(row, f"quiet_{source}_on", on)
+            setattr(row, f"quiet_{source}_since", since)
+            setattr(row, f"quiet_{source}_until", until)
+        slots = quiet_slots_in_effect(row, T)
+        state = state_of(row, T)
+        expected = tuple(s for s, c in (("user", user_case), ("plan", plan_case)) if in_effect[c])
+        assert slots == expected, (user_case, plan_case)
+        assert bool(slots) == state.quiet, (user_case, plan_case)
+        assert (slots[0] if slots else None) == state.quiet_source, (user_case, plan_case)
+        seen += 1
+    assert seen == len(cases) ** 2
+    assert quiet_slots_in_effect(None, T) == ()
+    with pytest.raises(ValueError):
+        quiet_slots_in_effect(None, T.replace(tzinfo=None))

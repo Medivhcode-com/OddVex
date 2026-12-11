@@ -14,10 +14,13 @@ import { currentUser } from "@/lib/session";
 import { RESEARCH_COOKIE, todayPath, type Today } from "@/lib/today";
 import { getWatchlist } from "@/lib/watchlist";
 import type { BetSummary, EventSummary, PropBoardRow } from "@/lib/types";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function DashboardPage() {
+  if (await quietPaused()) return <QuietScreen />;
   const user = await currentUser();
   // Today (F04): null while its flag is off or nobody is signed in, and then this page is what it was before.
   const todayAt = todayPath(await getFlags(), user, (await cookies()).get(RESEARCH_COOKIE)?.value);

@@ -27,15 +27,19 @@ import { formatLine } from "@/lib/format";
 import { getLeagues, leagueLabel, MARKETS, pick } from "@/lib/leagues";
 import { lineMovementChart } from "@/lib/line-history";
 import type { EventDetail, LineHistory, OddsComparison } from "@/lib/types";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { QUIET_METADATA, quietPaused } from "@/lib/quiet-server";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ market?: string; explain?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  if (await quietPaused()) return QUIET_METADATA;
   const event = await apiOrNull<EventDetail>(`/v1/events/${encodeURIComponent((await params).id)}`).catch(() => null);
   return { title: event ? `${event.away_team.name} at ${event.home_team.name}` : "Game" };
 }
 
 export default async function GamePage({ params, searchParams }: Props) {
+  if (await quietPaused()) return <QuietScreen />;
   const id = encodeURIComponent((await params).id);
   const search = await searchParams;
   const mode = await explainMode(`/app/games/${id}`, search);

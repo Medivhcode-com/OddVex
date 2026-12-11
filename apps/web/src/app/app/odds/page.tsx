@@ -16,6 +16,8 @@ import { formatLine, formatPercent } from "@/lib/format";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
 import type { BoardCardParts } from "@/lib/clear-mode";
 import type { EventSummary, OddsComparison } from "@/lib/types";
+import { QuietScreen } from "@/components/app/quiet-screen";
+import { quietPaused } from "@/lib/quiet-server";
 
 export const metadata: Metadata = { title: "Odds" };
 
@@ -41,6 +43,7 @@ function cardParts(event: EventSummary, board: OddsComparison | null, market: st
 }
 
 export default async function OddsPage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; explain?: string }> }) {
+  if (await quietPaused()) return <QuietScreen />;
   const params = await searchParams;
   const mode = await explainMode("/app/odds", params);
   const leagues = await getLeagues();

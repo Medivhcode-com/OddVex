@@ -11,6 +11,10 @@ describe("bridgePath", () => {
     expect(bridgePath(["v1", "me", "export.csv"])).toBe("/v1/me/export.csv");
   });
 
+  it("forwards Quiet Mode (F11): the Settings switch and the tab-visible read use /v1/me/quiet", () => {
+    expect(bridgePath(["v1", "me", "quiet"])).toBe("/v1/me/quiet");
+  });
+
   it("covers every area the browser uses and nothing else", () => {
     for (const area of ["quant", "bets", "sync", "assistant", "events", "players", "props", "me", "watchlist", "alerts", "notifications", "value", "flags", "community", "check-my-bet", "records", "explain"]) {
       expect(bridgePath(["v1", area]), area).toBe(`/v1/${area}`);
