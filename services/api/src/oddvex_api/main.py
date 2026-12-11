@@ -48,6 +48,7 @@ from .providers.replay import load_replay_dataset
 from .quiet import router as quiet_router
 from .ratelimit import SlidingWindowRateLimiter
 from .records import router as records_router
+from .scorecards import router as scorecards_router
 from .suppression.registry import SURFACES
 from .suppression.verdict import HEADER
 from .sync import SyncRegistry, default_registry
@@ -141,6 +142,14 @@ TAGS = [
             "Today behind the `today` flag (off by default): up to ten cards built by fixed "
             "rules from your own bets, staking reminder, watchlist and alerts; read-only "
             "and owner-scoped."
+        ),
+    },
+    {
+        "name": "scorecards",
+        "description": (
+            "Open scorecards behind the `open_scorecards` flag (off by default): a public, "
+            "append-only record of every value flag in the snapshot archive, its comparison "
+            "with the closing line and its result, with sample sizes and intervals. Read-only."
         ),
     },
     {
@@ -380,6 +389,7 @@ def create_app(
     app.include_router(records_router.router, prefix="/v1")
     app.include_router(explain_router.router, prefix="/v1")
     app.include_router(quiet_router.router, prefix="/v1")
+    app.include_router(scorecards_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

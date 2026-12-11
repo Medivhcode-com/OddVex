@@ -1,0 +1,5197 @@
+{
+ "constants": {
+  "CANDIDATE_WINDOW_HOURS": 96,
+  "CLOSING_MAX_GAP_SECONDS": 840,
+  "FINAL_WAIT_HOURS": 72,
+  "MARKETS": [
+   "moneyline",
+   "spread",
+   "total"
+  ],
+  "MAX_CAPTURES_PER_GAME": 360,
+  "MAX_RECORDS_PER_GAME": 24,
+  "MAX_SERIES": 6,
+  "MAX_SERIES_GAMES": 100000,
+  "MAX_SERIES_RECORDS": 20000,
+  "MIN_RETENTION_DAYS": 4
+ },
+ "scorecard_games": [
+  {
+   "away_team_id": "team_nba_irv",
+   "capture_gaps": 0,
+   "captures_read": 360,
+   "captures_skipped": 5,
+   "closing_captured_at": "2026-03-22T10:24:00Z",
+   "error": null,
+   "event_id": "card_game_4",
+   "final_away": 120,
+   "final_home": 110,
+   "first_captured_at": "2026-03-20T22:00:00Z",
+   "flag_errors": 0,
+   "home_team_id": "team_nba_hct",
+   "id": 1,
+   "league": "nba",
+   "outcome_abstentions": 0,
+   "outcome_checks": 1570,
+   "over_cap": 6,
+   "record_count": 24,
+   "scored_at": "2026-03-22T10:38:00Z",
+   "series_id": 1,
+   "start_time": "2026-03-22T10:30:00Z",
+   "status": "scored"
+  },
+  {
+   "away_team_id": "team_nba_slt",
+   "capture_gaps": 1,
+   "captures_read": 4,
+   "captures_skipped": 0,
+   "closing_captured_at": null,
+   "error": null,
+   "event_id": "card_game_3",
+   "final_away": 2,
+   "final_home": 3,
+   "first_captured_at": "2026-03-20T17:18:00Z",
+   "flag_errors": 0,
+   "home_team_id": "team_nba_cpr",
+   "id": 2,
+   "league": "nba",
+   "outcome_abstentions": 0,
+   "outcome_checks": 16,
+   "over_cap": 0,
+   "record_count": 1,
+   "scored_at": "2026-03-22T10:38:00Z",
+   "series_id": 1,
+   "start_time": "2026-03-20T18:00:00Z",
+   "status": "scored"
+  },
+  {
+   "away_team_id": "team_nba_ngt",
+   "capture_gaps": 0,
+   "captures_read": 3,
+   "captures_skipped": 0,
+   "closing_captured_at": "2026-03-20T13:54:00Z",
+   "error": null,
+   "event_id": "card_game_2",
+   "final_away": 104,
+   "final_home": 97,
+   "first_captured_at": "2026-03-20T13:42:00Z",
+   "flag_errors": 0,
+   "home_team_id": "team_nba_lkb",
+   "id": 3,
+   "league": "nba",
+   "outcome_abstentions": 8,
+   "outcome_checks": 18,
+   "over_cap": 0,
+   "record_count": 1,
+   "scored_at": "2026-03-22T10:38:00Z",
+   "series_id": 1,
+   "start_time": "2026-03-20T14:00:00Z",
+   "status": "scored"
+  },
+  {
+   "away_team_id": "team_nba_emb",
+   "capture_gaps": 0,
+   "captures_read": 3,
+   "captures_skipped": 0,
+   "closing_captured_at": "2026-03-20T13:54:00Z",
+   "error": null,
+   "event_id": "card_game_1",
+   "final_away": 98,
+   "final_home": 100,
+   "first_captured_at": "2026-03-20T13:42:00Z",
+   "flag_errors": 0,
+   "home_team_id": "team_nba_psl",
+   "id": 4,
+   "league": "nba",
+   "outcome_abstentions": 6,
+   "outcome_checks": 18,
+   "over_cap": 0,
+   "record_count": 3,
+   "scored_at": "2026-03-22T10:38:00Z",
+   "series_id": 1,
+   "start_time": "2026-03-20T14:00:00Z",
+   "status": "scored"
+  }
+ ],
+ "scorecard_records": [
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:00:00Z",
+   "game_id": 1,
+   "id": 1,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:00:00Z",
+      "clock": {
+       "now": "2026-03-22T04:00:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T03:59:30Z",
+        [
+         [
+          "home",
+          -1.5,
+          -110
+         ],
+         [
+          "away",
+          1.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T03:59:30Z",
+        [
+         [
+          "home",
+          -1.5,
+          -110
+         ],
+         [
+          "away",
+          1.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T03:59:30Z",
+        [
+         [
+          "home",
+          -1.5,
+          -125
+         ],
+         [
+          "away",
+          1.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -1.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 1.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:06:00Z",
+   "game_id": 1,
+   "id": 2,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:06:00Z",
+      "clock": {
+       "now": "2026-03-22T04:06:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:05:30Z",
+        [
+         [
+          "home",
+          -2.5,
+          -110
+         ],
+         [
+          "away",
+          2.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:05:30Z",
+        [
+         [
+          "home",
+          -2.5,
+          -110
+         ],
+         [
+          "away",
+          2.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:05:30Z",
+        [
+         [
+          "home",
+          -2.5,
+          -125
+         ],
+         [
+          "away",
+          2.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -2.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 2.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:12:00Z",
+   "game_id": 1,
+   "id": 3,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:12:00Z",
+      "clock": {
+       "now": "2026-03-22T04:12:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:11:30Z",
+        [
+         [
+          "home",
+          -3.5,
+          -110
+         ],
+         [
+          "away",
+          3.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:11:30Z",
+        [
+         [
+          "home",
+          -3.5,
+          -110
+         ],
+         [
+          "away",
+          3.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:11:30Z",
+        [
+         [
+          "home",
+          -3.5,
+          -125
+         ],
+         [
+          "away",
+          3.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -3.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 3.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:18:00Z",
+   "game_id": 1,
+   "id": 4,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:18:00Z",
+      "clock": {
+       "now": "2026-03-22T04:18:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:17:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:17:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:17:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -125
+         ],
+         [
+          "away",
+          4.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -4.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 4.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:24:00Z",
+   "game_id": 1,
+   "id": 5,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:24:00Z",
+      "clock": {
+       "now": "2026-03-22T04:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:23:30Z",
+        [
+         [
+          "home",
+          -5.5,
+          -110
+         ],
+         [
+          "away",
+          5.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:23:30Z",
+        [
+         [
+          "home",
+          -5.5,
+          -110
+         ],
+         [
+          "away",
+          5.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:23:30Z",
+        [
+         [
+          "home",
+          -5.5,
+          -125
+         ],
+         [
+          "away",
+          5.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -5.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 5.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:30:00Z",
+   "game_id": 1,
+   "id": 6,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:30:00Z",
+      "clock": {
+       "now": "2026-03-22T04:30:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:29:30Z",
+        [
+         [
+          "home",
+          -6.5,
+          -110
+         ],
+         [
+          "away",
+          6.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:29:30Z",
+        [
+         [
+          "home",
+          -6.5,
+          -110
+         ],
+         [
+          "away",
+          6.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:29:30Z",
+        [
+         [
+          "home",
+          -6.5,
+          -125
+         ],
+         [
+          "away",
+          6.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -6.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 6.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:36:00Z",
+   "game_id": 1,
+   "id": 7,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:36:00Z",
+      "clock": {
+       "now": "2026-03-22T04:36:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:35:30Z",
+        [
+         [
+          "home",
+          -7.5,
+          -110
+         ],
+         [
+          "away",
+          7.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:35:30Z",
+        [
+         [
+          "home",
+          -7.5,
+          -110
+         ],
+         [
+          "away",
+          7.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:35:30Z",
+        [
+         [
+          "home",
+          -7.5,
+          -125
+         ],
+         [
+          "away",
+          7.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -7.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 7.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:42:00Z",
+   "game_id": 1,
+   "id": 8,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:42:00Z",
+      "clock": {
+       "now": "2026-03-22T04:42:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:41:30Z",
+        [
+         [
+          "home",
+          -8.5,
+          -110
+         ],
+         [
+          "away",
+          8.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:41:30Z",
+        [
+         [
+          "home",
+          -8.5,
+          -110
+         ],
+         [
+          "away",
+          8.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:41:30Z",
+        [
+         [
+          "home",
+          -8.5,
+          -125
+         ],
+         [
+          "away",
+          8.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -8.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 8.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:48:00Z",
+   "game_id": 1,
+   "id": 9,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:48:00Z",
+      "clock": {
+       "now": "2026-03-22T04:48:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:47:30Z",
+        [
+         [
+          "home",
+          -9.5,
+          -110
+         ],
+         [
+          "away",
+          9.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:47:30Z",
+        [
+         [
+          "home",
+          -9.5,
+          -110
+         ],
+         [
+          "away",
+          9.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:47:30Z",
+        [
+         [
+          "home",
+          -9.5,
+          -125
+         ],
+         [
+          "away",
+          9.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -9.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 9.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T04:54:00Z",
+   "game_id": 1,
+   "id": 10,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T04:54:00Z",
+      "clock": {
+       "now": "2026-03-22T04:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:53:30Z",
+        [
+         [
+          "home",
+          -10.5,
+          -110
+         ],
+         [
+          "away",
+          10.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:53:30Z",
+        [
+         [
+          "home",
+          -10.5,
+          -110
+         ],
+         [
+          "away",
+          10.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:53:30Z",
+        [
+         [
+          "home",
+          -10.5,
+          -125
+         ],
+         [
+          "away",
+          10.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -10.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 10.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:00:00Z",
+   "game_id": 1,
+   "id": 11,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:00:00Z",
+      "clock": {
+       "now": "2026-03-22T05:00:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T04:59:30Z",
+        [
+         [
+          "home",
+          -11.5,
+          -110
+         ],
+         [
+          "away",
+          11.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T04:59:30Z",
+        [
+         [
+          "home",
+          -11.5,
+          -110
+         ],
+         [
+          "away",
+          11.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T04:59:30Z",
+        [
+         [
+          "home",
+          -11.5,
+          -125
+         ],
+         [
+          "away",
+          11.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -11.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 11.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:06:00Z",
+   "game_id": 1,
+   "id": 12,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:06:00Z",
+      "clock": {
+       "now": "2026-03-22T05:06:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:05:30Z",
+        [
+         [
+          "home",
+          -12.5,
+          -110
+         ],
+         [
+          "away",
+          12.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:05:30Z",
+        [
+         [
+          "home",
+          -12.5,
+          -110
+         ],
+         [
+          "away",
+          12.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:05:30Z",
+        [
+         [
+          "home",
+          -12.5,
+          -125
+         ],
+         [
+          "away",
+          12.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -12.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 12.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:12:00Z",
+   "game_id": 1,
+   "id": 13,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:12:00Z",
+      "clock": {
+       "now": "2026-03-22T05:12:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:11:30Z",
+        [
+         [
+          "home",
+          -13.5,
+          -110
+         ],
+         [
+          "away",
+          13.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:11:30Z",
+        [
+         [
+          "home",
+          -13.5,
+          -110
+         ],
+         [
+          "away",
+          13.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:11:30Z",
+        [
+         [
+          "home",
+          -13.5,
+          -125
+         ],
+         [
+          "away",
+          13.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -13.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 13.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:18:00Z",
+   "game_id": 1,
+   "id": 14,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:18:00Z",
+      "clock": {
+       "now": "2026-03-22T05:18:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:17:30Z",
+        [
+         [
+          "home",
+          -14.5,
+          -110
+         ],
+         [
+          "away",
+          14.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:17:30Z",
+        [
+         [
+          "home",
+          -14.5,
+          -110
+         ],
+         [
+          "away",
+          14.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:17:30Z",
+        [
+         [
+          "home",
+          -14.5,
+          -125
+         ],
+         [
+          "away",
+          14.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -14.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 14.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:24:00Z",
+   "game_id": 1,
+   "id": 15,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:24:00Z",
+      "clock": {
+       "now": "2026-03-22T05:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:23:30Z",
+        [
+         [
+          "home",
+          -15.5,
+          -110
+         ],
+         [
+          "away",
+          15.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:23:30Z",
+        [
+         [
+          "home",
+          -15.5,
+          -110
+         ],
+         [
+          "away",
+          15.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:23:30Z",
+        [
+         [
+          "home",
+          -15.5,
+          -125
+         ],
+         [
+          "away",
+          15.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -15.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 15.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:30:00Z",
+   "game_id": 1,
+   "id": 16,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:30:00Z",
+      "clock": {
+       "now": "2026-03-22T05:30:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:29:30Z",
+        [
+         [
+          "home",
+          -16.5,
+          -110
+         ],
+         [
+          "away",
+          16.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:29:30Z",
+        [
+         [
+          "home",
+          -16.5,
+          -110
+         ],
+         [
+          "away",
+          16.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:29:30Z",
+        [
+         [
+          "home",
+          -16.5,
+          -125
+         ],
+         [
+          "away",
+          16.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -16.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 16.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:36:00Z",
+   "game_id": 1,
+   "id": 17,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:36:00Z",
+      "clock": {
+       "now": "2026-03-22T05:36:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:35:30Z",
+        [
+         [
+          "home",
+          -17.5,
+          -110
+         ],
+         [
+          "away",
+          17.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:35:30Z",
+        [
+         [
+          "home",
+          -17.5,
+          -110
+         ],
+         [
+          "away",
+          17.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:35:30Z",
+        [
+         [
+          "home",
+          -17.5,
+          -125
+         ],
+         [
+          "away",
+          17.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -17.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 17.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:42:00Z",
+   "game_id": 1,
+   "id": 18,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:42:00Z",
+      "clock": {
+       "now": "2026-03-22T05:42:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:41:30Z",
+        [
+         [
+          "home",
+          -18.5,
+          -110
+         ],
+         [
+          "away",
+          18.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:41:30Z",
+        [
+         [
+          "home",
+          -18.5,
+          -110
+         ],
+         [
+          "away",
+          18.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:41:30Z",
+        [
+         [
+          "home",
+          -18.5,
+          -125
+         ],
+         [
+          "away",
+          18.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -18.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 18.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:48:00Z",
+   "game_id": 1,
+   "id": 19,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:48:00Z",
+      "clock": {
+       "now": "2026-03-22T05:48:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:47:30Z",
+        [
+         [
+          "home",
+          -19.5,
+          -110
+         ],
+         [
+          "away",
+          19.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:47:30Z",
+        [
+         [
+          "home",
+          -19.5,
+          -110
+         ],
+         [
+          "away",
+          19.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:47:30Z",
+        [
+         [
+          "home",
+          -19.5,
+          -125
+         ],
+         [
+          "away",
+          19.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -19.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 19.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T05:54:00Z",
+   "game_id": 1,
+   "id": 20,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T05:54:00Z",
+      "clock": {
+       "now": "2026-03-22T05:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:53:30Z",
+        [
+         [
+          "home",
+          -20.5,
+          -110
+         ],
+         [
+          "away",
+          20.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:53:30Z",
+        [
+         [
+          "home",
+          -20.5,
+          -110
+         ],
+         [
+          "away",
+          20.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:53:30Z",
+        [
+         [
+          "home",
+          -20.5,
+          -125
+         ],
+         [
+          "away",
+          20.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -20.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 20.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T06:00:00Z",
+   "game_id": 1,
+   "id": 21,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T06:00:00Z",
+      "clock": {
+       "now": "2026-03-22T06:00:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T05:59:30Z",
+        [
+         [
+          "home",
+          -21.5,
+          -110
+         ],
+         [
+          "away",
+          21.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T05:59:30Z",
+        [
+         [
+          "home",
+          -21.5,
+          -110
+         ],
+         [
+          "away",
+          21.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T05:59:30Z",
+        [
+         [
+          "home",
+          -21.5,
+          -125
+         ],
+         [
+          "away",
+          21.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -21.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 21.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T06:06:00Z",
+   "game_id": 1,
+   "id": 22,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T06:06:00Z",
+      "clock": {
+       "now": "2026-03-22T06:06:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T06:05:30Z",
+        [
+         [
+          "home",
+          -22.5,
+          -110
+         ],
+         [
+          "away",
+          22.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T06:05:30Z",
+        [
+         [
+          "home",
+          -22.5,
+          -110
+         ],
+         [
+          "away",
+          22.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T06:05:30Z",
+        [
+         [
+          "home",
+          -22.5,
+          -125
+         ],
+         [
+          "away",
+          22.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -22.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 22.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T06:12:00Z",
+   "game_id": 1,
+   "id": 23,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T06:12:00Z",
+      "clock": {
+       "now": "2026-03-22T06:12:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T06:11:30Z",
+        [
+         [
+          "home",
+          -23.5,
+          -110
+         ],
+         [
+          "away",
+          23.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T06:11:30Z",
+        [
+         [
+          "home",
+          -23.5,
+          -110
+         ],
+         [
+          "away",
+          23.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T06:11:30Z",
+        [
+         [
+          "home",
+          -23.5,
+          -125
+         ],
+         [
+          "away",
+          23.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -23.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 23.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_4",
+   "flagged_at": "2026-03-22T06:18:00Z",
+   "game_id": 1,
+   "id": 24,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-22T10:24:00Z",
+      "clock": {
+       "now": "2026-03-22T10:24:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T10:23:30Z",
+        [
+         [
+          "home",
+          -31.5,
+          -110
+         ],
+         [
+          "away",
+          31.5,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 120,
+      "home": 110
+     },
+     "flagged": {
+      "captured_at": "2026-03-22T06:18:00Z",
+      "clock": {
+       "now": "2026-03-22T06:18:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-22T06:17:30Z",
+        [
+         [
+          "home",
+          -24.5,
+          -110
+         ],
+         [
+          "away",
+          24.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-22T06:17:30Z",
+        [
+         [
+          "home",
+          -24.5,
+          -110
+         ],
+         [
+          "away",
+          24.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-22T06:17:30Z",
+        [
+         [
+          "home",
+          -24.5,
+          -125
+         ],
+         [
+          "away",
+          24.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -24.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 24.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": "no_closing_capture",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_3",
+   "flagged_at": "2026-03-20T17:18:00Z",
+   "game_id": 2,
+   "id": 25,
+   "league": "nba",
+   "market": "moneyline",
+   "outcome_key": "home",
+   "outcome_name": "Home",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": null,
+     "final": {
+      "away": 2,
+      "home": 3
+     },
+     "flagged": {
+      "captured_at": "2026-03-20T17:18:00Z",
+      "clock": {
+       "now": "2026-03-20T17:18:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T17:17:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T17:17:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "oldmill",
+        "open",
+        "2026-03-20T17:17:30Z",
+        [
+         [
+          "home",
+          null,
+          105
+         ],
+         [
+          "away",
+          null,
+          -125
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": null,
+     "keys": "home|away",
+     "market": "moneyline",
+     "outcome": "home"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "oldmill",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "no_closing_capture",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": null,
+     "outcome_key": "home",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "oldmill"
+  },
+  {
+   "closing_reason": "too_few_books_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.05,
+   "event_id": "card_game_2",
+   "flagged_at": "2026-03-20T13:42:00Z",
+   "game_id": 3,
+   "id": 26,
+   "league": "nba",
+   "market": "moneyline",
+   "outcome_key": "home",
+   "outcome_name": "Home",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-20T13:54:00Z",
+      "clock": {
+       "now": "2026-03-20T13:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "unavailable",
+        null,
+        []
+       ],
+       [
+        "kestrel",
+        "unavailable",
+        null,
+        []
+       ]
+      ]
+     },
+     "final": {
+      "away": 104,
+      "home": 97
+     },
+     "flagged": {
+      "captured_at": "2026-03-20T13:42:00Z",
+      "clock": {
+       "now": "2026-03-20T13:42:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:41:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:41:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "kestrel",
+        "open",
+        "2026-03-20T13:41:30Z",
+        [
+         [
+          "home",
+          null,
+          110
+         ],
+         [
+          "away",
+          null,
+          -130
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": null,
+     "keys": "home|away",
+     "market": "moneyline",
+     "outcome": "home"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 110,
+      "decimal": 2.1,
+      "fractional": "11/10",
+      "implied_probability": 0.47619
+     },
+     "book_key": "kestrel",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.47619,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "too_few_books_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.05,
+     "line": null,
+     "outcome_key": "home",
+     "result": "lost",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "lost",
+   "series_id": 1,
+   "sportsbook_id": "kestrel"
+  },
+  {
+   "closing_reason": null,
+   "clv": 0.025,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_1",
+   "flagged_at": "2026-03-20T13:42:00Z",
+   "game_id": 4,
+   "id": 27,
+   "league": "nba",
+   "market": "moneyline",
+   "outcome_key": "home",
+   "outcome_name": "Home",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-20T13:54:00Z",
+      "clock": {
+       "now": "2026-03-20T13:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "summit",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 98,
+      "home": 100
+     },
+     "flagged": {
+      "captured_at": "2026-03-20T13:42:00Z",
+      "clock": {
+       "now": "2026-03-20T13:42:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:41:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:41:30Z",
+        [
+         [
+          "home",
+          null,
+          -110
+         ],
+         [
+          "away",
+          null,
+          -110
+         ]
+        ]
+       ],
+       [
+        "summit",
+        "open",
+        "2026-03-20T13:41:30Z",
+        [
+         [
+          "home",
+          null,
+          105
+         ],
+         [
+          "away",
+          null,
+          -125
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": null,
+     "keys": "home|away",
+     "market": "moneyline",
+     "outcome": "home"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": true,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "summit",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": 3,
+     "closing_probability": 0.5,
+     "closing_reason": null,
+     "clv": 0.025,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": null,
+     "outcome_key": "home",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "summit"
+  },
+  {
+   "closing_reason": "line_not_quoted_at_close",
+   "clv": null,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_1",
+   "flagged_at": "2026-03-20T13:48:00Z",
+   "game_id": 4,
+   "id": 28,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-20T13:54:00Z",
+      "clock": {
+       "now": "2026-03-20T13:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -125
+         ],
+         [
+          "away",
+          4.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 98,
+      "home": 100
+     },
+     "flagged": {
+      "captured_at": "2026-03-20T13:48:00Z",
+      "clock": {
+       "now": "2026-03-20T13:48:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:47:30Z",
+        [
+         [
+          "home",
+          -3.5,
+          -110
+         ],
+         [
+          "away",
+          3.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:47:30Z",
+        [
+         [
+          "home",
+          -3.5,
+          -110
+         ],
+         [
+          "away",
+          3.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-20T13:47:30Z",
+        [
+         [
+          "home",
+          -3.5,
+          -125
+         ],
+         [
+          "away",
+          3.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -3.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": null,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": null,
+     "closing_probability": null,
+     "closing_reason": "line_not_quoted_at_close",
+     "clv": null,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 3.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  },
+  {
+   "closing_reason": null,
+   "clv": 0.002813,
+   "consensus_probability": 0.5,
+   "edge": 0.025,
+   "event_id": "card_game_1",
+   "flagged_at": "2026-03-20T13:54:00Z",
+   "game_id": 4,
+   "id": 29,
+   "league": "nba",
+   "market": "spread",
+   "outcome_key": "away",
+   "outcome_name": "Away",
+   "record": {
+    "computed_at": "2026-03-22T10:38:00Z",
+    "inputs": {
+     "closing": {
+      "captured_at": "2026-03-20T13:54:00Z",
+      "clock": {
+       "now": "2026-03-20T13:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -125
+         ],
+         [
+          "away",
+          4.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "final": {
+      "away": 98,
+      "home": 100
+     },
+     "flagged": {
+      "captured_at": "2026-03-20T13:54:00Z",
+      "clock": {
+       "now": "2026-03-20T13:54:00Z",
+       "score_updated_at": null,
+       "stale_after_seconds": 900,
+       "threshold_status": "upcoming"
+      },
+      "quotes": [
+       [
+        "northline",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "cardinal",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -110
+         ],
+         [
+          "away",
+          4.5,
+          -110
+         ]
+        ]
+       ],
+       [
+        "blueharbor",
+        "open",
+        "2026-03-20T13:53:30Z",
+        [
+         [
+          "home",
+          -4.5,
+          -125
+         ],
+         [
+          "away",
+          4.5,
+          105
+         ]
+        ]
+       ]
+      ]
+     },
+     "group_line": -4.5,
+     "keys": "home|away",
+     "market": "spread",
+     "outcome": "away"
+    },
+    "method": "scorecard.value_flag",
+    "outputs": {
+     "beat_close": true,
+     "best_price": {
+      "american": 105,
+      "decimal": 2.05,
+      "fractional": "21/20",
+      "implied_probability": 0.487805
+     },
+     "book_key": "blueharbor",
+     "books_in_consensus": 2,
+     "breakeven_probability": 0.487805,
+     "closing_books": 3,
+     "closing_probability": 0.489177,
+     "closing_reason": null,
+     "clv": 0.002813,
+     "consensus_probability": 0.5,
+     "edge": 0.025,
+     "line": 4.5,
+     "outcome_key": "away",
+     "result": "won",
+     "stale_after_seconds": 900
+    },
+    "version": 1
+   },
+   "result": "won",
+   "series_id": 1,
+   "sportsbook_id": "blueharbor"
+  }
+ ]
+}

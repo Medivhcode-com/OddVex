@@ -99,4 +99,10 @@ DOLLAR_EXEMPT_OPERATIONS: dict[str, tuple[str, str]] = {
     # F07, merged after F06.
     "explain_number": _EXPLAIN,
     "explain_bet_figure": _EXPLAIN,
+    # F12, merged after F06.
+    "list_scorecard_records": (
+        "F12",
+        "Open scorecards are not one of the five screens: each public record keeps the price "
+        "the value screen flagged, from the archive, in the odds format (OQ-77).",
+    ),
 }

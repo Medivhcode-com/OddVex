@@ -458,7 +458,7 @@ export const emptyAnalytics: BetAnalytics = {
   sample_note: null,
 };
 
-export const flagsAllOn = { community: false, value_screen: true, tracker_analytics: true, email_flows: true, premium_gating: false };
+export const flagsAllOn = { community: false, value_screen: true, tracker_analytics: true, email_flows: true, premium_gating: false, open_scorecards: true };
 
 /** Both community flags on, next to the others. */
 export const flagsCommunityOn = { ...flagsAllOn, community: true, community_leaderboard: true };

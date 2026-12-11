@@ -23,7 +23,7 @@ from sqlalchemy import select
 from oddvex_api.config import Settings
 from oddvex_api.main import create_app
 from oddvex_api.provenance import codecs, registry
-from oddvex_api.provenance.bindings import REQUEST_OPTIONS, bound_paths
+from oddvex_api.provenance.bindings import REQUEST_OPTIONS, SCOPE_OPERATIONS, bound_paths
 from oddvex_api.provenance.replay import CannotReproduce, extract, plain, reproduce, same
 from oddvex_api.providers import SyntheticProvider
 
@@ -50,11 +50,14 @@ from .provenance_support import (
     set_flag_on,
 )
 from .records_support import RECORDS_CASES, prepare_records
+from .scorecard_support import PROVENANCE_CASES as SCORECARD_CASES
+from .scorecard_support import seed_provenance_cases
 
 #: The cases whose carriers are bound (all of them once the build is complete), and the
 #: cases of the operations feature items added to the scope (F01, F03), and the cases F05
-#: adds (its records report), which are compared with this build's own default answers.
-BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES, *RECORDS_CASES]
+#: adds (its records report) and F12's open scorecard reads, which have no pre-P0.2
+#: baseline file and are compared with this build's own default answers.
+BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES, *RECORDS_CASES, *SCORECARD_CASES]
 _ITEM_NAMES = {case.name for case in ITEM_CASES}
 PROVENANCE = {"provenance": "true"}
 #: F06: the Dollar View cases join the recording, with both options, as ``dollars_<case>``,
@@ -103,9 +106,11 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
         accounts = build_tracker_accounts(frozen, PROVENANCE)
         build_item_accounts(frozen, accounts)
         prepare_records(frozen, accounts.headers["main"])
+        seed_provenance_cases(frozen, accounts, FROZEN_NOW)
         doc = frozen.app.openapi()  # type: ignore[attr-defined]
         bodies: dict[str, Any] = {}
         carriers: dict[str, list[Carrier]] = {}
+        defaults: dict[str, Any] = {}
         for case in BOUND_CASES:
             status, content = run_case(case, clients(case.clock), accounts, PROVENANCE)
             assert status in (200, 201), (case.name, status, content[:400])
@@ -120,6 +125,10 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             case.name: json.loads(run_case(case, clients(case.clock), accounts)[1])
             for case in RECORDS_CASES
         }
+        for case in SCORECARD_CASES:
+            status, content = run_case(case, clients(case.clock), accounts)
+            assert status == 200, (case.name, status, content[:400])
+            defaults[case.name] = json.loads(content)
         cases = {c.name: c for c in BOUND_CASES}
         # F06: the Dollar View cases with both options, on their own accounts.
         for clock in ("frozen", "later"):
@@ -208,7 +217,9 @@ def test_in_scope_routes_return_provenance_for_each_numeric_field(recorded: Reco
         *IN_SCOPE_OPERATIONS,
         *ITEM_OPERATIONS,
         *(case.operation for case in RECORDS_CASES),
+        *(case.operation for case in SCORECARD_CASES),
     }
+    assert {recorded.cases[n].operation for n in checked_per_case} == SCOPE_OPERATIONS
 
 
 # ------------------------------------------------- clause 2: reproduce each number
@@ -471,7 +482,9 @@ def _without_provenance(value: Any) -> Any:
 def test_body_without_provenance_members_equals_the_default_body(recorded: Recorded) -> None:
     """The number served is the number explained: with every ``provenance`` member taken
     out, each answer (and each write of the account, made with the parameter) is the
-    default answer of the baseline (for an item case: the same build's default answer)."""
+    default answer of the baseline (for an item case, and for F05's and F12's cases, which
+    have no baseline file: the same build's default answer, the same request without the
+    parameter)."""
     from .provenance_support import baseline_path, normalize
 
     different = []
@@ -496,6 +509,7 @@ def test_body_without_provenance_members_equals_the_default_body(recorded: Recor
             different.append(name)
     assert different == []
     assert len(recorded.dollar_plain) > 30
+    assert set(recorded.defaults) == {case.name for case in (*RECORDS_CASES, *SCORECARD_CASES)}
 
 
 def test_provenance_times_of_the_tracker_come_from_the_frozen_clock(recorded: Recorded) -> None:

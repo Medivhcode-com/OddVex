@@ -21,4 +21,7 @@ db.commit()
 left = db.execute("SELECT COUNT(*) FROM feature_flags WHERE key LIKE 'community%'").fetchone()[0]
 assert left == 0, "community flag overrides were not cleared"
 PYEOF
+# Open scorecards (F12): one synthetic series with 64 records over 34 games. The
+# `open_scorecards` flag stays OFF; the scorecard spec turns it on and off again itself.
+"$PY" tests/e2e_seed_scorecards.py "$DB"
 exec "$PY" -m uvicorn oddvex_api.main:app --port "$PORT" --log-level warning

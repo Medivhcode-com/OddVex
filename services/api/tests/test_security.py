@@ -323,6 +323,8 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         "/v1/auth/login",
         "/v1/auth/verify-email/confirm",
         "/v1/auth/password-reset",
+        # Open scorecards (F12): public by design, behind ``open_scorecards``.
+        "/v1/scorecards",
     )
     #: Behind the ``community`` flag, which is off here: 404 for everyone, token or not.
     #: ``test_every_community_route_requires_a_token`` repeats this with the flag on.

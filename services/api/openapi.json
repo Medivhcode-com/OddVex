@@ -16166,6 +16166,1209 @@
         "x-oddvex-subject": [],
         "x-oddvex-subject-reason": "One score per event."
       },
+      "ScorecardAbstentionsOut": {
+        "description": "Coverage: what the series considered and did not score or compare.",
+        "properties": {
+          "captures_read": {
+            "title": "Captures Read",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored pregame captures read; no rule."
+            }
+          },
+          "captures_skipped": {
+            "title": "Captures Skipped",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored older pregame captures not read; no rule."
+            }
+          },
+          "flag_errors": {
+            "title": "Flag Errors",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored flags whose calculation refused; no rule."
+            }
+          },
+          "flags_over_cap": {
+            "title": "Flags Over Cap",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored flags beyond the per-game cap; no rule."
+            }
+          },
+          "games_archive_pruned": {
+            "title": "Games Archive Pruned",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games the prune had reduced; no rule."
+            }
+          },
+          "games_error": {
+            "title": "Games Error",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games whose archive read was refused; no rule."
+            }
+          },
+          "games_listed_upcoming": {
+            "title": "Games Listed Upcoming",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games still listed upcoming at the deadline; no rule."
+            }
+          },
+          "games_no_live_capture": {
+            "title": "Games No Live Capture",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games never seen in progress; no rule."
+            }
+          },
+          "games_scored": {
+            "title": "Games Scored",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games scored; no rule."
+            }
+          },
+          "games_with_capture_gaps": {
+            "title": "Games With Capture Gaps",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored scored games with a gap between captures; no rule."
+            }
+          },
+          "games_without_closing": {
+            "title": "Games Without Closing",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored scored games without a close; no rule."
+            }
+          },
+          "games_without_final": {
+            "title": "Games Without Final",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored scored games without a final score; no rule."
+            }
+          },
+          "outcome_abstentions": {
+            "title": "Outcome Abstentions",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored comparisons with fewer than 2 other books; no rule."
+            }
+          },
+          "outcome_checks": {
+            "title": "Outcome Checks",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored outcome comparisons; no rule."
+            }
+          }
+        },
+        "required": [
+          "games_scored",
+          "games_archive_pruned",
+          "games_error",
+          "games_no_live_capture",
+          "games_listed_upcoming",
+          "games_without_closing",
+          "games_without_final",
+          "games_with_capture_gaps",
+          "captures_read",
+          "captures_skipped",
+          "outcome_checks",
+          "outcome_abstentions",
+          "flags_over_cap",
+          "flag_errors"
+        ],
+        "title": "ScorecardAbstentionsOut",
+        "type": "object"
+      },
+      "ScorecardBinOut": {
+        "description": "One calibration bin of the consensus probability at the flag, over the records with\na result of won or lost.",
+        "properties": {
+          "ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "high": {
+            "title": "High",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "low": {
+            "title": "Low",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "mean_predicted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Predicted",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "observed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Rate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "sample_size": {
+            "title": "Sample Size",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          }
+        },
+        "required": [
+          "low",
+          "high",
+          "sample_size",
+          "games",
+          "mean_predicted",
+          "won",
+          "observed_rate",
+          "ci_low",
+          "ci_high"
+        ],
+        "title": "ScorecardBinOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One bin; its edges are fixed by the method."
+      },
+      "ScorecardEventOut": {
+        "properties": {
+          "away_team": {
+            "$ref": "#/components/schemas/TeamRef"
+          },
+          "home_team": {
+            "$ref": "#/components/schemas/TeamRef"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "league": {
+            "title": "League",
+            "type": "string"
+          },
+          "start_time": {
+            "format": "date-time",
+            "title": "Start Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "league",
+          "start_time",
+          "home_team",
+          "away_team"
+        ],
+        "title": "ScorecardEventOut",
+        "type": "object"
+      },
+      "ScorecardFigureOut": {
+        "description": "A mean or a rate with its sample and 95% game-clustered interval. ``value`` and the\ninterval are null below the minimum sample (records or games).",
+        "properties": {
+          "ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ci Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "games": {
+            "description": "Distinct games among them.",
+            "title": "Games",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "sample_size": {
+            "description": "Records it is computed over.",
+            "title": "Sample Size",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          }
+        },
+        "required": [
+          "sample_size",
+          "games",
+          "value",
+          "ci_low",
+          "ci_high"
+        ],
+        "title": "ScorecardFigureOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One figure of its summary."
+      },
+      "ScorecardIndexOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest `as_of` of the series listed; null when none has a game.",
+            "title": "As Of"
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/ScorecardSignalOut"
+            },
+            "title": "Signals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data_mode",
+          "as_of",
+          "signals"
+        ],
+        "title": "ScorecardIndexOut",
+        "type": "object"
+      },
+      "ScorecardRecordOut": {
+        "description": "One value flag, its comparison with the closing line and its result: the stored\noutputs of ``scorecard.value_flag``, written once after the game and never changed.",
+        "properties": {
+          "beat_close": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the CLV is above zero.",
+            "title": "Beat Close"
+          },
+          "books_in_consensus": {
+            "title": "Books In Consensus",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "closing_books": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closing Books",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "closing_captured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The closing capture; null without a valid close.",
+            "title": "Closing Captured At"
+          },
+          "closing_probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean no-vig probability of every book on the same line at the close.",
+            "title": "Closing Probability",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "closing_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_closing_capture",
+                  "line_not_quoted_at_close",
+                  "too_few_books_at_close"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why there is no comparison with the close.",
+            "title": "Closing Reason"
+          },
+          "clv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Flagged decimal price times the closing probability, less 1.",
+            "title": "Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "consensus_probability": {
+            "description": "Mean no-vig probability of the other books on the same line at the flag.",
+            "title": "Consensus Probability",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "edge": {
+            "description": "The method's own estimate at the flag (positive by selection).",
+            "title": "Edge",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "event": {
+            "$ref": "#/components/schemas/ScorecardEventOut"
+          },
+          "flagged_at": {
+            "description": "The snapshot archive capture that flagged it.",
+            "format": "date-time",
+            "title": "Flagged At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The record id: a label, not a quantity."
+            }
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The outcome's own line (spread and total).",
+            "title": "Line",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "market": {
+            "title": "Market",
+            "type": "string"
+          },
+          "outcome_key": {
+            "title": "Outcome Key",
+            "type": "string"
+          },
+          "outcome_name": {
+            "title": "Outcome Name",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/PriceOut",
+            "description": "The flagged price.",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.value_flag"
+              ],
+              "stored": true
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "enum": [
+                  "won",
+                  "lost",
+                  "push"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Graded on the outcome's own line; null without a final score.",
+            "title": "Result"
+          },
+          "scored_at": {
+            "description": "When the game was scored and the record written.",
+            "format": "date-time",
+            "title": "Scored At",
+            "type": "string"
+          },
+          "sportsbook": {
+            "$ref": "#/components/schemas/SportsbookRef"
+          }
+        },
+        "required": [
+          "id",
+          "flagged_at",
+          "scored_at",
+          "event",
+          "market",
+          "outcome_key",
+          "outcome_name",
+          "line",
+          "sportsbook",
+          "price",
+          "consensus_probability",
+          "books_in_consensus",
+          "edge",
+          "closing_captured_at",
+          "closing_probability",
+          "closing_books",
+          "clv",
+          "beat_close",
+          "closing_reason",
+          "result"
+        ],
+        "title": "ScorecardRecordOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One stored value flag record."
+      },
+      "ScorecardRecordPageOut": {
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the newest game in this answer was scored; null for an empty series.",
+            "title": "As Of"
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `before` for the next page; null when there is none.",
+            "title": "Next Before",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "A record id: a label, not a quantity."
+            }
+          },
+          "records": {
+            "description": "Newest first. Empty for a viewer in Quiet Mode (header `X-OddVex-Suppressed`).",
+            "items": {
+              "$ref": "#/components/schemas/ScorecardRecordOut"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "series_id": {
+            "title": "Series Id",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The series id: a label, not a quantity."
+            }
+          }
+        },
+        "required": [
+          "data_mode",
+          "series_id",
+          "as_of",
+          "next_before",
+          "records"
+        ],
+        "title": "ScorecardRecordPageOut",
+        "type": "object"
+      },
+      "ScorecardResultsOut": {
+        "properties": {
+          "lost": {
+            "title": "Lost",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "no_result": {
+            "description": "Records without a final score by the deadline.",
+            "title": "No Result",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "push": {
+            "title": "Push",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "won": {
+            "title": "Won",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          }
+        },
+        "required": [
+          "won",
+          "lost",
+          "push",
+          "no_result"
+        ],
+        "title": "ScorecardResultsOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One count per result."
+      },
+      "ScorecardSeriesBriefOut": {
+        "description": "One series: its method versions and how much it holds. The counts are stored rows\nup to the response's bound (the newest game included); on the series route they are\nthe same values as the summary's ``records`` and ``games``.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the newest game in this answer was scored; null for an empty series.",
+            "title": "As Of"
+          },
+          "current": {
+            "description": "Whether new games are still added to this series.",
+            "title": "Current",
+            "type": "boolean"
+          },
+          "full": {
+            "description": "A full series takes no further game.",
+            "title": "Full",
+            "type": "boolean"
+          },
+          "games_considered": {
+            "title": "Games Considered",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games, scored or not; no rule."
+            }
+          },
+          "games_with_records": {
+            "title": "Games With Records",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored games with at least one record; no rule."
+            }
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The series id: a label, not a quantity."
+            }
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of stored records; no rule."
+            }
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The builder rules' version: a label, not a quantity."
+            }
+          },
+          "scoring_method": {
+            "title": "Scoring Method",
+            "type": "string"
+          },
+          "scoring_version": {
+            "title": "Scoring Version",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The scoring method's version: a label, not a quantity."
+            }
+          },
+          "signal_method": {
+            "title": "Signal Method",
+            "type": "string"
+          },
+          "signal_version": {
+            "title": "Signal Version",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "identifier",
+              "reason": "The signal method's version: a label, not a quantity."
+            }
+          },
+          "started_at": {
+            "description": "When the series began; only games first captured after it are in it.",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "signal_method",
+          "signal_version",
+          "scoring_method",
+          "scoring_version",
+          "rules_version",
+          "started_at",
+          "current",
+          "as_of",
+          "records",
+          "games_with_records",
+          "games_considered",
+          "full"
+        ],
+        "title": "ScorecardSeriesBriefOut",
+        "type": "object"
+      },
+      "ScorecardSeriesOut": {
+        "properties": {
+          "abstentions": {
+            "$ref": "#/components/schemas/ScorecardAbstentionsOut"
+          },
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the newest game in this answer was scored; null for an empty series.",
+            "title": "As Of"
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "limits": {
+            "description": "What these records do not tell you.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Limits",
+            "type": "array"
+          },
+          "method": {
+            "description": "How the signal flags a price.",
+            "title": "Method",
+            "type": "string"
+          },
+          "scoring": {
+            "description": "How a flag is recorded and scored.",
+            "title": "Scoring",
+            "type": "string"
+          },
+          "series": {
+            "$ref": "#/components/schemas/ScorecardSeriesBriefOut"
+          },
+          "signal": {
+            "const": "value_flags",
+            "title": "Signal",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ScorecardSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for a viewer in Quiet Mode (header `X-OddVex-Suppressed`)."
+          }
+        },
+        "required": [
+          "signal",
+          "series",
+          "data_mode",
+          "as_of",
+          "method",
+          "scoring",
+          "limits",
+          "summary",
+          "abstentions"
+        ],
+        "title": "ScorecardSeriesOut",
+        "type": "object"
+      },
+      "ScorecardSignalOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "key": {
+            "const": "value_flags",
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "series": {
+            "description": "Oldest first.",
+            "items": {
+              "$ref": "#/components/schemas/ScorecardSeriesBriefOut"
+            },
+            "title": "Series",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "description",
+          "series"
+        ],
+        "title": "ScorecardSignalOut",
+        "type": "object"
+      },
+      "ScorecardSummaryOut": {
+        "properties": {
+          "beat_close_count": {
+            "title": "Beat Close Count",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "beat_close_rate": {
+            "$ref": "#/components/schemas/ScorecardFigureOut",
+            "description": "Share of the records compared with the close whose CLV is above zero."
+          },
+          "calibration": {
+            "description": "Five bins, lowest first.",
+            "items": {
+              "$ref": "#/components/schemas/ScorecardBinOut"
+            },
+            "title": "Calibration",
+            "type": "array"
+          },
+          "confidence_level": {
+            "title": "Confidence Level",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "games": {
+            "description": "Distinct games with a record.",
+            "title": "Games",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "mean_clv": {
+            "$ref": "#/components/schemas/ScorecardFigureOut",
+            "description": "Mean closing line value: flagged decimal price times the closing probability, less 1."
+          },
+          "mean_edge_at_flag": {
+            "$ref": "#/components/schemas/ScorecardFigureOut",
+            "description": "The method's own estimate when it flagged the price. Flags are chosen because it is above zero, so it is not a measured return."
+          },
+          "min_games": {
+            "description": "Games a figure needs before it is shown.",
+            "title": "Min Games",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "min_sample": {
+            "description": "Records a figure needs before it is shown.",
+            "title": "Min Sample",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "records_without_close": {
+            "$ref": "#/components/schemas/ScorecardWithoutCloseOut"
+          },
+          "results": {
+            "$ref": "#/components/schemas/ScorecardResultsOut"
+          }
+        },
+        "required": [
+          "records",
+          "games",
+          "min_sample",
+          "min_games",
+          "confidence_level",
+          "mean_clv",
+          "beat_close_rate",
+          "beat_close_count",
+          "results",
+          "records_without_close",
+          "calibration",
+          "mean_edge_at_flag"
+        ],
+        "title": "ScorecardSummaryOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One summary of a series."
+      },
+      "ScorecardWithoutCloseOut": {
+        "properties": {
+          "line_not_quoted_at_close": {
+            "title": "Line Not Quoted At Close",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "no_closing_capture": {
+            "title": "No Closing Capture",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          },
+          "too_few_books_at_close": {
+            "title": "Too Few Books At Close",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "scorecard.series_summary"
+              ]
+            }
+          }
+        },
+        "required": [
+          "no_closing_capture",
+          "line_not_quoted_at_close",
+          "too_few_books_at_close"
+        ],
+        "title": "ScorecardWithoutCloseOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One count per reason."
+      },
       "SetFlagRequest": {
         "properties": {
           "enabled": {
@@ -29414,6 +30617,333 @@
         ]
       }
     },
+    "/v1/scorecards": {
+      "get": {
+        "description": "Every scored signal (today: value flags) with each of its series: the method versions and builder rules it was recorded under, when it began, how many records and games it holds, and whether new games are still added to it. A new version of the signal method, the scoring method or the builder's rules starts a new series. Public: no sign-in. Behind the `open_scorecards` flag.",
+        "operationId": "list_scorecards",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardIndexOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is not in the caller's plan"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or no such series"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Open scorecards: every signal and its series",
+        "tags": [
+          "scorecards"
+        ]
+      }
+    },
+    "/v1/scorecards/{signal}/series/{series_id}": {
+      "get": {
+        "description": "The series' method and scoring text, its known limits, the summary of its records (mean closing line value, the share that beat the closing line, results, calibration and the edge as estimated at the flag, each with its sample size in records and in games and a 95% game-clustered interval, or withheld below 30 records or 30 games) and what it considered without scoring. Every count shown beside a figure comes from the same calculation as the figure, over the games up to the newest one in the answer (`as_of`). 429 `scorecards_busy` when too many summaries are being computed. Public: no sign-in. Behind the `open_scorecards` flag.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the series, method, scoring text, limits and abstentions as usual; `summary` is null. The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "get_scorecard_series",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "signal",
+            "required": true,
+            "schema": {
+              "const": "value_flags",
+              "title": "Signal",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Series Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is not in the caller's plan"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or no such series"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One scorecard series: method, figures, calibration, limits and abstentions",
+        "tags": [
+          "scorecards"
+        ],
+        "x-oddvex-surface": "scorecard"
+      }
+    },
+    "/v1/scorecards/{signal}/series/{series_id}/records": {
+      "get": {
+        "description": "Each value flag of the series: when the snapshot archive first flagged it, the sportsbook, price, consensus and edge then, the closing capture and the comparison with the closing line, and the result. Records are written once, after the game, and never changed. `before` is a record id (the `next_before` of the previous page). Public: no sign-in. Behind the `open_scorecards` flag.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, an empty list; `next_before` is null. The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "list_scorecard_records",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "signal",
+            "required": true,
+            "schema": {
+              "const": "value_flags",
+              "title": "Signal",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Series Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9223372036854775807,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardRecordPageOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is not in the caller's plan"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or no such series"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The time-stamped records of one scorecard series, newest first",
+        "tags": [
+          "scorecards"
+        ],
+        "x-oddvex-surface": "scorecard"
+      }
+    },
     "/v1/sportsbooks": {
       "get": {
         "operationId": "list_sportsbooks",
@@ -30892,6 +32422,10 @@
     {
       "description": "Today behind the `today` flag (off by default): up to ten cards built by fixed rules from your own bets, staking reminder, watchlist and alerts; read-only and owner-scoped.",
       "name": "today"
+    },
+    {
+      "description": "Open scorecards behind the `open_scorecards` flag (off by default): a public, append-only record of every value flag in the snapshot archive, its comparison with the closing line and its result, with sample sizes and intervals. Read-only.",
+      "name": "scorecards"
     },
     {
       "description": "Administrator routes: overview, users (including the export and the deletion of an account on its owner's behalf), feature flags, audit log, email outbox and community moderation. Every change is audited.",

@@ -45,7 +45,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | F09 | Consensus Stress Test | 1 | — | [MED-86](https://linear.app/medivh-code-team/issue/MED-86/f09-consensus-stress-test) | Merged | [#43](https://github.com/Medivhcode-com/OddVex/pull/43) |
 | F10 | Trend Stress Test | 1 | — | [MED-87](https://linear.app/medivh-code-team/issue/MED-87/f10-trend-stress-test) | Merged | [#45](https://github.com/Medivhcode-com/OddVex/pull/45) |
 | F11 | Quiet Mode | 1 | — | [MED-88](https://linear.app/medivh-code-team/issue/MED-88/f11-quiet-mode) | Merged | [#47](https://github.com/Medivhcode-com/OddVex/pull/47) |
-| F12 | Open Scorecards | 1 | — | [MED-89](https://linear.app/medivh-code-team/issue/MED-89/f12-open-scorecards) | Not started | — |
+| F12 | Open Scorecards | 1 | — | [MED-89](https://linear.app/medivh-code-team/issue/MED-89/f12-open-scorecards) | Merged | [#48](https://github.com/Medivhcode-com/OddVex/pull/48) |
 | F13 | Plain-English Market Search | 1 | — | [MED-90](https://linear.app/medivh-code-team/issue/MED-90/f13-plain-english-market-search) | Not started | — |
 | F14 | Import-First Setup | 1 | — | [MED-91](https://linear.app/medivh-code-team/issue/MED-91/f14-import-first-setup) | Not started | — |
 | F15 | Bet Tags & Source Scorecard | 1 | — | [MED-92](https://linear.app/medivh-code-team/issue/MED-92/f15-bet-tags-and-source-scorecard) | Not started | — |

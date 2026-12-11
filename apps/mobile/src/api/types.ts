@@ -151,6 +151,13 @@ export type LeaderboardWindow = Leaderboard['window'];
 export type FeedScope = 'following' | 'everyone';
 
 export type Market = Schemas['EventOddsOut']['market'];
+export type ScorecardIndex = Schemas['ScorecardIndexOut'];
+export type ScorecardSeriesBrief = Schemas['ScorecardSeriesBriefOut'];
+export type ScorecardSeries = Schemas['ScorecardSeriesOut'];
+export type ScorecardSummary = Schemas['ScorecardSummaryOut'];
+export type ScorecardFigure = Schemas['ScorecardFigureOut'];
+export type ScorecardRecord = Schemas['ScorecardRecordOut'];
+export type ScorecardRecordPage = Schemas['ScorecardRecordPageOut'];
 export const MARKETS: readonly { value: Market; label: string }[] = [
   { value: 'moneyline', label: 'Moneyline' },
   { value: 'spread', label: 'Spread' },

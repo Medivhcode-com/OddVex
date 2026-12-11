@@ -113,6 +113,11 @@ SURFACES: dict[str, Surface] = {
         "explanation whose inputs hold current market data (book quotes, prop offers, line "
         "history) answers 409 `suppressed`.",
     ),
+    "get_scorecard_series": Surface(
+        "scorecard",
+        "The series, method, scoring text, limits and abstentions as usual; `summary` is null.",
+    ),
+    "list_scorecard_records": Surface("scorecard", "An empty list; `next_before` is null."),
 }
 
 _OWN_RECORDS = (

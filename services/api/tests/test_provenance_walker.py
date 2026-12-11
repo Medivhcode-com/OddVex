@@ -41,7 +41,40 @@ EXEMPT = {
     ("BetDraftLegOut", "line"): "echo",
     ("LegPlacementPriceOut", "position"): "identifier",
     ("CoverageOut", "run_id"): "identifier",
+    # F12 open scorecards: ids and versions of series and records, and counts of stored
+    # rows (the coverage of a series); no calculation.
+    ("ScorecardRecordOut", "id"): "identifier",
+    ("ScorecardRecordPageOut", "series_id"): "identifier",
+    ("ScorecardRecordPageOut", "next_before"): "identifier",
+    ("ScorecardSeriesBriefOut", "id"): "identifier",
+    ("ScorecardSeriesBriefOut", "signal_version"): "identifier",
+    ("ScorecardSeriesBriefOut", "scoring_version"): "identifier",
+    ("ScorecardSeriesBriefOut", "rules_version"): "identifier",
+    ("ScorecardSeriesBriefOut", "records"): "tally",
+    ("ScorecardSeriesBriefOut", "games_with_records"): "tally",
+    ("ScorecardSeriesBriefOut", "games_considered"): "tally",
+    **{
+        ("ScorecardAbstentionsOut", name): "tally"
+        for name in (
+            "games_scored",
+            "games_archive_pruned",
+            "games_error",
+            "games_no_live_capture",
+            "games_listed_upcoming",
+            "games_without_closing",
+            "games_without_final",
+            "games_with_capture_gaps",
+            "captures_read",
+            "captures_skipped",
+            "outcome_checks",
+            "outcome_abstentions",
+            "flags_over_cap",
+            "flag_errors",
+        )
+    },
 }
+#: The carriers whose numbers may be stored records (P0.2's bets; F12's scorecard records).
+STORED_CARRIERS = {"BetOut", "ScorecardRecordOut"}
 _SUBJECT_TYPES = {"string", "boolean", "integer"}
 
 
@@ -201,8 +234,8 @@ def test_every_in_scope_numeric_property_is_declared(doc: dict[str, Any]) -> Non
                 for method_id in methods:
                     if method_id not in registry.CURRENT:
                         problems.append(f"{where}: {method_id} is not registered")
-                if spec.get("stored") and name != "BetOut":
-                    problems.append(f"{where}: only BetOut fields may be stored")
+                if spec.get("stored") and name not in STORED_CARRIERS:
+                    problems.append(f"{where}: only {sorted(STORED_CARRIERS)} fields may be stored")
             elif kind in EXEMPT_KINDS:
                 if not spec.get("reason"):
                     problems.append(f"{where}: an exemption needs a reason")
@@ -317,8 +350,8 @@ def test_scope_is_a_partition(doc: dict[str, Any]) -> None:
     # left the scope together fails here, and the next item that changes the scope must
     # update it: 21 from P0.2; F01, check_bet_slip; F03, get_leak_report,
     # get_leak_report_breakdown and P0.1's get_bet_placement_prices (made a carrier by F03);
-    # F05, get_tax_year_report.
-    assert len(SCOPE_OPERATIONS) == 26
+    # F05, get_tax_year_report; F12, get_scorecard_series and list_scorecard_records.
+    assert len(SCOPE_OPERATIONS) == 28
     assert bearing >= SCOPE_OPERATIONS
 
 
@@ -372,6 +405,7 @@ def _carrier_models() -> dict[str, Any]:
     from oddvex_api.checkbet import schemas as checkbet_schemas
     from oddvex_api.leak import schemas as leak_schemas
     from oddvex_api.records import schemas as records_schemas
+    from oddvex_api.scorecards import schemas as scorecard_schemas
 
     found: dict[str, Any] = {}
     modules = (
@@ -382,6 +416,7 @@ def _carrier_models() -> dict[str, Any]:
         archive_schemas,
         leak_schemas,
         records_schemas,
+        scorecard_schemas,
     )
     for module in modules:
         for value in vars(module).values():

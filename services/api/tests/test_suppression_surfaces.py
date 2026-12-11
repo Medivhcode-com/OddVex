@@ -57,6 +57,7 @@ from .community_support import (
 )
 from .explain_support import explain_on
 from .fakes import ControlledProvider, moneyline, spread, total
+from .scorecard_support import tiny_series
 from .suppression_support import (
     SOURCE,
     SUPPRESSED_MODES,
@@ -92,6 +93,7 @@ class Probe:
     #: oracle: equals the no-market answer. refused: 409 suppressed. hidden: other
     #: members' pending picks left out. gone: 404. unchanged: the user's own records.
     #: today: the no-market answer without its market-kind cards (F04).
+    #: scorecard: F12's answer without its summary or records, the rest unchanged.
     kind: str = "oracle"
 
 
@@ -127,6 +129,20 @@ PROBES: tuple[Probe, ...] = (
     Probe("value", "list_value", "GET", "/v1/value"),
     Probe("value_spread", "list_value", "GET", "/v1/value?market=spread"),
     Probe("value_total", "list_value", "GET", "/v1/value?market=total"),
+    Probe(
+        "scorecard_series",
+        "get_scorecard_series",
+        "GET",
+        "/v1/scorecards/value_flags/series/{series}",
+        kind="scorecard",
+    ),
+    Probe(
+        "scorecard_records",
+        "list_scorecard_records",
+        "GET",
+        "/v1/scorecards/value_flags/series/{series}/records",
+        kind="scorecard",
+    ),
     Probe("watchlist", "list_watchlist", "GET", "/v1/watchlist"),
     Probe(
         "watch_add",
@@ -354,6 +370,9 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
         assert ada_pick.status_code == 201, ada_pick.text
         insert_graded_picks(client, "grace", "WL", graded_at=world.now() - timedelta(days=1))
         bodies = _explain_bodies(client, ada, event_a.id)
+        set_flag(app, "open_scorecards", True)
+        with app.state.session_factory() as db:
+            series_id = tiny_series(db, world.name)
         yield Scene(
             app=app,
             client=client,
@@ -369,6 +388,7 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
                 "line_rule": line_rule,
                 "grace_pick": grace_pick.json()["id"],
                 "ada_pick": ada_pick.json()["id"],
+                "series": str(series_id),
             },
             bodies=bodies,
         )
@@ -469,6 +489,18 @@ def _check(scene: Scene, probe: Probe, mode: str) -> list[str]:
             fail("the paused body holds a figure")
         if real.json().get("suppressed") is not False:
             fail("the unsuppressed answer says suppressed")
+    elif probe.kind == "scorecard":
+        hidden, shown = suppressed.json(), real.json()
+        if "summary" in shown:
+            if hidden["summary"] is not None or shown["summary"] is None:
+                fail("the summary is shown while suppressed, or missing when not")
+            withheld = {**shown, "summary": None}
+        else:
+            if hidden["records"] or hidden["next_before"] is not None or not shown["records"]:
+                fail("records are shown while suppressed, or missing when not")
+            withheld = {**shown, "records": [], "next_before": None}
+        if hidden != withheld:
+            fail("the suppressed answer differs from the answer without its figures")
     elif probe.kind == "unchanged" and suppressed.json() != real.json():
         fail("the user's own record changed")
     elif probe.kind == "today":

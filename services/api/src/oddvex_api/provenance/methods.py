@@ -12,6 +12,7 @@ from typing import Any
 
 from ..quant import calculators as calc
 from ..quant import checkbet, dollars, leak, market, placement, props, records
+from ..quant import scorecard as sc
 from ..quant import tracker_bets as t
 from . import samplers as s
 from .registry import Method, register
@@ -831,4 +832,93 @@ _D = (
 )
 
 for _method in _D:
+    register(_method)
+
+
+def _flag_sample(rng: random.Random) -> dict[str, Any]:
+    """A value flag as the scorecard builder selects it, with a close and a final score
+    that are each sometimes missing."""
+    drawn = _value_sample(rng)
+    keys = tuple(drawn["keys"].split("|"))
+    closing = None
+    if s.chance(rng, 0.8):
+        quotes = drawn["quotes"] if s.chance(rng, 0.4) else s.quotes(rng, drawn["market"], keys)
+        closing = {"captured_at": s.iso(s.NOW), "quotes": quotes, "clock": drawn["clock"]}
+    final = (
+        {"home": s.whole(rng, 0, 130), "away": s.whole(rng, 0, 130)} if s.chance(rng, 0.8) else None
+    )
+    return {
+        "flag": {
+            "market": drawn["market"],
+            "keys": drawn["keys"],
+            "outcome": drawn["outcome"],
+            "group_line": drawn["line"],
+            "flagged": {
+                "captured_at": s.iso(s.NOW),
+                "quotes": drawn["quotes"],
+                "clock": drawn["clock"],
+            },
+            "closing": closing,
+            "final": final,
+        }
+    }
+
+
+def _facts_sample(rng: random.Random) -> dict[str, Any]:
+    """Records of a series: some games hold several, some records have no close or no
+    result, and the sample is sometimes large enough for every figure."""
+    facts: list[list[Any]] = []
+    games = s.whole(rng, 1, 45)
+    record = 0
+    for game in range(1, games + 1):
+        for _ in range(s.whole(rng, 1, 3)):
+            record += 1
+            probability = round(0.05 + rng.random() * 0.9, 6)
+            has_close = s.chance(rng, 0.85)
+            facts.append(
+                [
+                    record,
+                    game,
+                    probability,
+                    round(rng.random() * 0.08, 6),
+                    round(rng.random() * 0.1 - 0.05, 6) if has_close else None,
+                    s.pick(rng, ("won", "lost", "lost", "won", "push", None)),
+                    None if has_close else s.pick(rng, sc.CLOSING_REASONS),
+                ]
+            )
+    return {"facts": facts, "min_sample": 30, "min_games": 30, "z": 1.96}
+
+
+_S = (
+    Method(
+        "scorecard.value_flag",
+        1,
+        sc.value_flag_v1,
+        ("flag",),
+        sc.VALUE_FLAG_OUTPUTS,
+        "A value flag as value.best_vs_consensus@1 computed it at the archive capture that "
+        "first flagged it; the mean no-vig probability of the outcome over every usable "
+        "book on the same line at the closing capture (at least 2) and the price's CLV "
+        "against it, decimal price times that probability less 1, rounded to 6 places; "
+        "and the result, graded on the outcome's own line against the final score.",
+        _flag_sample,
+        stored=True,
+    ),
+    Method(
+        "scorecard.series_summary",
+        1,
+        sc.series_summary_v1,
+        ("facts",),
+        sc.SERIES_SUMMARY_OUTPUTS,
+        "Counts of a series' records and games; the mean edge at the flag and mean CLV with "
+        "95% intervals from the larger of the independent and the game-clustered standard "
+        "error; the share that beat the close and the observed win share per bin of "
+        "predicted probability with Wilson intervals at a design-effect-adjusted size; each "
+        "withheld below 30 records or 30 games; rounded to 6 places.",
+        _facts_sample,
+    ),
+)
+
+# ------------------------------------------------------- open scorecards (F12)
+for _method in _S:
     register(_method)

@@ -497,6 +497,9 @@ def test_a_suspended_account_can_export_and_delete_and_nothing_else(
     # Behind tap_to_explain, off here in the same way (test_explain_flag.py checks a
     # suspended account with the flag on).
     public += ("/v1/explain", "/v1/bets/explain")
+    # F12's open scorecards: public reads behind open_scorecards, off here (404 for
+    # everyone); a token only lets Quiet Mode hide the figures, as on /v1/value.
+    public += ("/v1/scorecards",)
     # Reading Quiet Mode is behind quiet_mode, off here in the same way; ending a break is
     # not behind a flag, so PUT is checked below (test_quiet_mode.py checks a suspended
     # account on both routes with the flag on).

@@ -12,6 +12,7 @@ const ICONS: Record<string, string> = {
   odds: "M3 5h14M3 10h14M3 15h14M7 3v14M13 3v14",
   props: "M4 16V9M8 16V4M12 16v-5M16 16V7",
   value: "M3 6h8M3 14h8M14 4v12M11.5 6.5 14 4l2.5 2.5M11.5 13.5 14 16l2.5-2.5",
+  scorecards: "M4 3h12v14H4zM7 7h6M7 10h6M7 13h3",
   tracker: "M3 14l4-4 3 3 7-8M13 5h4v4",
   tools: "M5 3h10v14H5zM8 6h4M8 10h.01M12 10h.01M8 13h.01M12 13h.01",
   parlay: "M5 5h4v4H5zM11 11h4v4h-4zM9 7h2a2 2 0 0 1 2 2v2",

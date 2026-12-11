@@ -206,6 +206,13 @@ _SPECS = (
         "from Settings.",
         requires=("suppression_hook",),
     ),
+    FlagSpec(
+        "open_scorecards",
+        False,
+        "Open scorecards: public pages recording each value flag from the snapshot archive "
+        "and how it compared with the closing line. Needs snapshot_archive to build new "
+        "records.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

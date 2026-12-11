@@ -2246,6 +2246,224 @@ _DOLLARS_CLV = {
     ),
 }
 
+# ------------------------------------------------------- open scorecards (F12)
+_AT_FLAG = (
+    "Worked out from the archive capture that first flagged this price, as the value screen did."
+)
+_WITHHELD = "It is withheld (empty) below the series' minimum number of records or games."
+_GAME_CI = (
+    "95% interval = mean +/- 1.96 x the larger of the independent and the game-clustered "
+    "standard error."
+)
+_GAME_WILSON = (
+    "95% interval = the Wilson interval at a size divided by the design effect of games "
+    "with several records."
+)
+
+_SCORECARD_FLAG = {
+    **_VALUE,
+    "line": _t(
+        "Line of the outcome",
+        "The outcome's own line: for an away spread it is the negative of the home line.",
+        "The result is graded on this line. A moneyline has no line.",
+        "Line = the compared line, with its sign turned for the away side of a spread.",
+    ),
+    "closing_probability": _t(
+        "Closing no-vig probability",
+        "The average no-vig probability of this outcome at the closing capture, on the same line.",
+        "Every usable book at the close counts, the flagged book included; at least two are "
+        "needed.",
+        "For each book: implied probability / sum of its implied probabilities. "
+        "Closing probability = mean over the books. " + _AMERICAN,
+    ),
+    "closing_books": _t(
+        "Books at the close",
+        "How many books went into the closing probability.",
+        "Empty when there is no closing probability.",
+        "Books = the number of usable books quoting the same line at the closing capture. "
+        + _FRESH,
+    ),
+    "clv": _t(
+        "Closing line value",
+        "How the flagged price compares with the closing no-vig probability.",
+        "Above zero means the price was better than the close. It is not a measured return.",
+        "CLV = decimal price x closing probability - 1, rounded to 6 places.",
+    ),
+    "beat_close": _t(
+        "Beat the close",
+        "Whether the flagged price was better than the closing no-vig probability.",
+        "Empty when there is no closing probability.",
+        "Beat the close = CLV above 0.",
+    ),
+    "closing_reason": _t(
+        "Why there is no close",
+        "Why no closing probability was worked out, or empty when there is one.",
+        "No closing capture, the line not quoted at the close, or fewer than two books there.",
+        "Reason = the first check that failed, in that order.",
+    ),
+    "result": _t(
+        "Result",
+        "Won, lost or push on the outcome's own line, against the data provider's final score.",
+        "Empty while there is no final score.",
+        "Result = the outcome graded on its line with the final home and away scores.",
+    ),
+}
+
+
+def _figure_texts(
+    prefix: str, what: str, mean_name: str, mean_formula: str, rate: bool
+) -> dict[str, Text]:
+    ci = _GAME_WILSON if rate else _GAME_CI
+    return {
+        f"{prefix}_n": _t(
+            f"Records in the {what}",
+            f"How many of the series' records the {what} is worked out from.",
+            "Records without the needed value are left out.",
+            f"Records = the number of records with a {what} value.",
+        ),
+        f"{prefix}_games": _t(
+            f"Games in the {what}",
+            "How many games those records come from.",
+            "Records of one game share its result and its close, so games are counted too.",
+            "Games = the number of different games among those records.",
+        ),
+        f"{prefix}_{'rate' if rate else 'mean'}": _t(
+            mean_name,
+            f"The {what} over the series' records.",
+            _WITHHELD,
+            mean_formula,
+        ),
+        f"{prefix}_ci_low": _t(
+            f"Low end of the 95% interval of the {what}",
+            f"The lower bound of the 95% interval of the {what}.",
+            _WITHHELD,
+            ci,
+        ),
+        f"{prefix}_ci_high": _t(
+            f"High end of the 95% interval of the {what}",
+            f"The upper bound of the 95% interval of the {what}.",
+            _WITHHELD,
+            ci,
+        ),
+    }
+
+
+def _tally(name: str, one: str) -> Text:
+    return _t(
+        name,
+        one,
+        "It is a count of stored records; nothing is estimated.",
+        f"{name} = a count of the records.",
+    )
+
+
+_SCORECARD_SUMMARY = {
+    "records": _tally("Records", "How many records the series holds."),
+    "games": _t(
+        "Games",
+        "How many games the series' records come from.",
+        "A game can hold several records, one per outcome flagged.",
+        "Games = the number of different games among the records.",
+    ),
+    "min_sample": _t(
+        "Fewest records for a figure",
+        "A figure is shown only when at least this many records go into it.",
+        "It is a fixed rule of the series, not a result.",
+        "Fewest records = the rule's setting, as given.",
+    ),
+    "min_games": _t(
+        "Fewest games for a figure",
+        "A figure is shown only when its records come from at least this many games.",
+        "It is a fixed rule of the series, not a result.",
+        "Fewest games = the rule's setting, as given.",
+    ),
+    "confidence_level": _t(
+        "Confidence level",
+        "The level of every interval of the series.",
+        "It is a fixed rule, not a result.",
+        "Confidence level = 0.95 for z = 1.96.",
+    ),
+    **_figure_texts(
+        "edge",
+        "edge at the flag",
+        "Mean edge at the flag",
+        "Mean edge = the sum of the records' edges / their number.",
+        rate=False,
+    ),
+    **_figure_texts(
+        "clv",
+        "closing line value",
+        "Mean closing line value",
+        "Mean CLV = the sum of the records' CLV / their number.",
+        rate=False,
+    ),
+    **_figure_texts(
+        "beat",
+        "share that beat the close",
+        "Share that beat the close",
+        "Share = records with CLV above 0 / records with a CLV.",
+        rate=True,
+    ),
+    "beat_count": _tally("Records that beat the close", "How many records had a CLV above zero."),
+    "won": _tally("Won", "How many records were graded won."),
+    "lost": _tally("Lost", "How many records were graded lost."),
+    "push": _tally("Push", "How many records were graded push."),
+    "no_result": _tally("No result", "How many records have no result yet."),
+    "no_closing_capture": _tally(
+        "No closing capture", "How many records have no capture at the close."
+    ),
+    "line_not_quoted_at_close": _tally(
+        "Line not quoted at the close", "How many records' lines no book quoted at the close."
+    ),
+    "too_few_books_at_close": _tally(
+        "Too few books at the close", "How many records had fewer than two books at the close."
+    ),
+    "bin_low": _t(
+        "Bin start",
+        "The lowest consensus probability of each calibration bin.",
+        "The bins are fixed: 0 to 0.2, 0.2 to 0.4, and so on up to 1.",
+        "Bin start = the fixed bin edge, as given.",
+    ),
+    "bin_high": _t(
+        "Bin end",
+        "The highest consensus probability of each calibration bin.",
+        "A bin holds probabilities below its end; the last bin includes 1.",
+        "Bin end = the fixed bin edge, as given.",
+    ),
+    "bin_n": _tally("Records in the bin", "How many won or lost records fall in each bin."),
+    "bin_games": _t(
+        "Games in the bin",
+        "How many games the records of each bin come from.",
+        "Records of one game share its result, so games are counted too.",
+        "Games = the number of different games among the bin's records.",
+    ),
+    "bin_mean_predicted": _t(
+        "Mean consensus probability of the bin",
+        "The average consensus probability at the flag of each bin's records.",
+        _WITHHELD,
+        "Mean = the sum of the bin's consensus probabilities / their number.",
+    ),
+    "bin_won": _tally("Won in the bin", "How many of each bin's records were won."),
+    "bin_rate": _t(
+        "Observed win share of the bin",
+        "The share of each bin's won or lost records that were won.",
+        "Compare it with the bin's mean consensus probability. " + _WITHHELD,
+        "Win share = won / (won + lost) in the bin.",
+    ),
+    "bin_ci_low": _t(
+        "Low end of the bin's 95% interval",
+        "The lower bound of the 95% interval of each bin's win share.",
+        _WITHHELD,
+        _GAME_WILSON,
+    ),
+    "bin_ci_high": _t(
+        "High end of the bin's 95% interval",
+        "The upper bound of the 95% interval of each bin's win share.",
+        _WITHHELD,
+        _GAME_WILSON,
+    ),
+}
+
 #: (method id, version) -> output -> text.
 OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("event.score", 1): _EVENT_SCORE,
@@ -2307,6 +2525,9 @@ OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("value.consensus_stress", 1): _CONSENSUS_STRESS,
     # F10.
     ("prop.trend_stress", 1): _TREND_STRESS,
+    # F12.
+    ("scorecard.value_flag", 1): _SCORECARD_FLAG,
+    ("scorecard.series_summary", 1): _SCORECARD_SUMMARY,
 }
 
 #: The answer for a stored figure whose computation was not recorded (P0.2's markers).

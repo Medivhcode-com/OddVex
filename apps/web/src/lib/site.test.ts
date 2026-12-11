@@ -31,6 +31,13 @@ describe("flagsForPath", () => {
     expect(flagsForPath("/app/tracker/records")).toEqual(["records_pack"]);
     expect(flagsForPath("/app/tracker")).toEqual([]);
   });
+  it("puts both scorecard pages and the navigation entry behind open_scorecards", () => {
+    expect(flagsForPath("/app/scorecards")).toEqual(["open_scorecards"]);
+    expect(flagsForPath("/app/scorecards/value_flags")).toEqual(["open_scorecards"]);
+    expect(flagsForPath("/app/scorecardsx")).toEqual([]);
+    expect(APP_NAV.find((item) => item.href === "/app/scorecards")?.flag).toBe("open_scorecards");
+  });
+
   it("lists the community entry behind its flag", () => {
     expect(APP_NAV.find((item) => item.href === "/app/community")?.flag).toBe("community");
   });

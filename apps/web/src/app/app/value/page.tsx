@@ -165,6 +165,12 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
         </Notice>
         <Notice tone="second" title="How it is calculated">
           <ExplainExempt reason="echo">{screen.method}</ExplainExempt> <Link href="/methodology#edge-vs-consensus">Formula and a worked example</Link>
+          {flagOn(flags, "open_scorecards") ? (
+            <>
+              {" "}
+              <Link href="/app/scorecards">How past value flags compared with the closing line</Link>
+            </>
+          ) : null}
         </Notice>
       </div>
 

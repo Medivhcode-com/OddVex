@@ -93,6 +93,8 @@ export const QUIET_KEPT_PATHS: readonly QuietKeptPath[] = [
   { path: "/app/assistant", reason: "Support stays reachable: market questions get the paused reply, and the market examples are left out." },
   { path: "/app/settings", reason: "Account controls, and the one place a break is ended." },
   { path: "/app/admin", prefix: true, reason: "Administrator tools." },
+  // F12 open scorecards: past records, and the page itself says when the API withheld them.
+  { path: "/app/scorecards", prefix: true, reason: "Past records of the value method, not current prices; during a break the API withholds every figure and record (OQ-106)." },
   { path: "/app/community/guidelines", reason: COMMUNITY_KEPT },
   { path: "/app/community/leaderboard", reason: COMMUNITY_KEPT },
   { path: "/app/community/picks", prefix: true, reason: COMMUNITY_KEPT },
