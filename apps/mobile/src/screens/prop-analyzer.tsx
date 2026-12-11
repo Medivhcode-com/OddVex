@@ -15,6 +15,7 @@ import { WatchButton } from '@/components/watch-button';
 import { useNow } from '@/hooks/use-now';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
+import { useRememberResearch } from '@/hooks/use-today';
 import { useWatchlist, watchId } from '@/hooks/use-watchlist';
 import { useOddsFormat } from '@/providers/odds-format';
 import { fontSize, radius, space } from '@/theme';
@@ -218,6 +219,8 @@ export function PropAnalyzerScreen({ playerId, initialMarket }: { playerId: stri
   const [shown, setShown] = useState<PropAnalysis | undefined>(undefined);
   if (analysis.data && analysis.data !== shown) setShown(analysis.data);
   const frame = analysis.data ?? (shown?.player.id === playerId ? shown : undefined);
+  // Today (F04): remembered on this device for its "Pick up where you left off" card, only while its flag is on.
+  useRememberResearch(analysis.data ? `player:${playerId}` : null);
   const player = frame?.player;
 
   return (

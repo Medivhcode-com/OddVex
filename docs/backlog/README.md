@@ -37,7 +37,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | F01 | Check My Bet | 1 | P0.1, P0.2 | [MED-80](https://linear.app/medivh-code-team/issue/MED-80/f01-check-my-bet) | Merged | [#34](https://github.com/Medivhcode-com/OddVex/pull/34) |
 | F02 | Sync & Settlement Inbox | 1 | — | [MED-78](https://linear.app/medivh-code-team/issue/MED-78/f02-sync-and-settlement-inbox) | Merged | [#35](https://github.com/Medivhcode-com/OddVex/pull/35) |
 | F03 | Leak Report | 1 | P0.1, F02 | [MED-81](https://linear.app/medivh-code-team/issue/MED-81/f03-leak-report) | Merged | [#36](https://github.com/Medivhcode-com/OddVex/pull/36) |
-| F04 | Today | 1 | — | [MED-79](https://linear.app/medivh-code-team/issue/MED-79/f04-today) | Not started | — |
+| F04 | Today | 1 | — | [MED-79](https://linear.app/medivh-code-team/issue/MED-79/f04-today) | Merged | [#37](https://github.com/Medivhcode-com/OddVex/pull/37) |
 | F05 | Records Pack & Tax Center | 1 | — | [MED-82](https://linear.app/medivh-code-team/issue/MED-82/f05-records-pack-and-tax-center) | Not started | — |
 | F06 | Dollar View | 1 | — | [MED-83](https://linear.app/medivh-code-team/issue/MED-83/f06-dollar-view) | Not started | — |
 | F07 | Tap to Explain | 1 | P0.2 | [MED-84](https://linear.app/medivh-code-team/issue/MED-84/f07-tap-to-explain) | Not started | — |

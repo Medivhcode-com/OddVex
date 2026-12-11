@@ -887,6 +887,55 @@
         "title": "AlertListOut",
         "type": "object"
       },
+      "AlertReachedCardOut": {
+        "properties": {
+          "alert": {
+            "$ref": "#/components/schemas/ReachedAlertOut"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "href": {
+            "description": "A web route inside OddVex where the card leads.",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "description": "`<kind>:<reference>`; the same card keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "alert_reached",
+            "default": "alert_reached",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "price_at_least",
+              "line_move"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "href",
+          "reason",
+          "alert"
+        ],
+        "title": "AlertReachedCardOut",
+        "type": "object"
+      },
       "AlertRuleOut": {
         "properties": {
           "available": {
@@ -8658,6 +8707,46 @@
         "title": "InboxSideOut",
         "type": "object"
       },
+      "LastResearchCardOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "href": {
+            "description": "A web route inside OddVex where the card leads.",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "description": "`<kind>:<reference>`; the same card keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "last_research",
+            "default": "last_research",
+            "title": "Kind",
+            "type": "string"
+          },
+          "research": {
+            "$ref": "#/components/schemas/ResearchOut"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "href",
+          "research"
+        ],
+        "title": "LastResearchCardOut",
+        "type": "object"
+      },
       "LeaderboardOut": {
         "properties": {
           "as_of": {
@@ -11376,6 +11465,61 @@
           "is_best"
         ]
       },
+      "OpenBetsCardOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "checked": {
+            "description": "How many of the oldest open bets the settlement rule looked at.",
+            "title": "Checked",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the bets the rule read."
+            }
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's open bets."
+            }
+          },
+          "href": {
+            "description": "A web route inside OddVex where the card leads.",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "description": "`<kind>:<reference>`; the same card keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "open_bets",
+            "default": "open_bets",
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "href",
+          "count",
+          "checked"
+        ],
+        "title": "OpenBetsCardOut",
+        "type": "object"
+      },
       "OrganizationCreate": {
         "additionalProperties": false,
         "properties": {
@@ -13864,6 +14008,62 @@
         "title": "QuietOut",
         "type": "object"
       },
+      "ReachedAlertOut": {
+        "properties": {
+          "event_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "price_at_least",
+              "line_move"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "description": "Display name of the game captured when the alert was made.",
+            "title": "Label",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "triggered_at": {
+            "format": "date-time",
+            "title": "Triggered At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "triggered_at"
+        ],
+        "title": "ReachedAlertOut",
+        "type": "object"
+      },
       "RegisterRequest": {
         "properties": {
           "age_confirmed": {
@@ -14017,6 +14217,45 @@
           "created_at"
         ],
         "title": "ReportOut",
+        "type": "object"
+      },
+      "ResearchOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "event",
+              "player"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "league": {
+            "enum": [
+              "nba",
+              "nfl",
+              "mlb",
+              "nhl",
+              "soccer"
+            ],
+            "title": "League",
+            "type": "string"
+          },
+          "ref_id": {
+            "title": "Ref Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref_id",
+          "label",
+          "league"
+        ],
+        "title": "ResearchOut",
         "type": "object"
       },
       "ResolveReportRequest": {
@@ -14182,6 +14421,59 @@
           "plan"
         ],
         "title": "SetUserPlanRequest",
+        "type": "object"
+      },
+      "SettlementCardOut": {
+        "description": "One of the user's open bets that needs a look.",
+        "properties": {
+          "bet": {
+            "$ref": "#/components/schemas/BetOut"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "href": {
+            "description": "A web route inside OddVex where the card leads.",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "description": "`<kind>:<reference>`; the same card keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "settlement",
+            "default": "settlement",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "description": "`ready_to_grade`: every game has finished and auto-settle can grade it. `manual_result_required`: auto-settle cannot work out the payout. `event_unavailable`: the data provider no longer lists a game in it. `open_over_a_day`: OddVex cannot grade it, no game in it is still to be played or under way, and it was placed more than 24 hours ago.",
+            "enum": [
+              "ready_to_grade",
+              "manual_result_required",
+              "event_unavailable",
+              "open_over_a_day"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "href",
+          "reason",
+          "bet"
+        ],
+        "title": "SettlementCardOut",
         "type": "object"
       },
       "SlipCheckIn": {
@@ -14523,6 +14815,42 @@
         "x-oddvex-subject": [
           "key"
         ]
+      },
+      "StakeReminderCardOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "href": {
+            "description": "A web route inside OddVex where the card leads.",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "description": "`<kind>:<reference>`; the same card keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "stake_reminder",
+            "default": "stake_reminder",
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "href"
+        ],
+        "title": "StakeReminderCardOut",
+        "type": "object"
       },
       "StakeReminderOut": {
         "description": "A reminder, never a limit: bets are always saved.",
@@ -15025,6 +15353,155 @@
           "date"
         ]
       },
+      "TodayMoreOut": {
+        "properties": {
+          "alerts": {
+            "title": "Alerts",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "Matching items beyond the rule's cap, not shown as cards."
+            }
+          },
+          "settlements": {
+            "title": "Settlements",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "Matching items beyond the rule's cap, not shown as cards."
+            }
+          },
+          "watchlist": {
+            "title": "Watchlist",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "Matching items beyond the rule's cap, not shown as cards."
+            }
+          }
+        },
+        "required": [
+          "settlements",
+          "watchlist",
+          "alerts"
+        ],
+        "title": "TodayMoreOut",
+        "type": "object"
+      },
+      "TodayOut": {
+        "properties": {
+          "as_of": {
+            "description": "The instant the cards were built for.",
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "cards": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "alert_reached": "#/components/schemas/AlertReachedCardOut",
+                  "last_research": "#/components/schemas/LastResearchCardOut",
+                  "open_bets": "#/components/schemas/OpenBetsCardOut",
+                  "settlement": "#/components/schemas/SettlementCardOut",
+                  "stake_reminder": "#/components/schemas/StakeReminderCardOut",
+                  "watchlist_game": "#/components/schemas/WatchlistGameCardOut"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/SettlementCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/OpenBetsCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/StakeReminderCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/WatchlistGameCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/AlertReachedCardOut"
+                },
+                {
+                  "$ref": "#/components/schemas/LastResearchCardOut"
+                }
+              ]
+            },
+            "maxItems": 10,
+            "title": "Cards",
+            "type": "array"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A plain sentence when nothing needs attention; null otherwise.",
+            "title": "Message"
+          },
+          "more": {
+            "$ref": "#/components/schemas/TodayMoreOut"
+          },
+          "needs_attention": {
+            "description": "True when a card asks for a look: a settlement, the staking reminder, a watched game or a reached alert. Open bets and last research are context.",
+            "title": "Needs Attention",
+            "type": "boolean"
+          },
+          "refresh": {
+            "$ref": "#/components/schemas/TodayRefreshOut"
+          },
+          "rules": {
+            "description": "The rule set that built the cards (`today@1`).",
+            "title": "Rules",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "rules",
+          "needs_attention",
+          "message",
+          "cards",
+          "more",
+          "refresh"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
+      "TodayRefreshOut": {
+        "properties": {
+          "interval_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Seconds between refreshes while `live`; null otherwise.",
+            "title": "Interval Seconds"
+          },
+          "live": {
+            "description": "True when this account's plan includes live refresh (`today.live_refresh`): the client fetches the screen again every `interval_seconds` while it is on screen. False: the client fetches it when the screen opens or comes back into view.",
+            "title": "Live",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "live",
+          "interval_seconds"
+        ],
+        "title": "TodayRefreshOut",
+        "type": "object"
+      },
       "TokenResponse": {
         "properties": {
           "access_token": {
@@ -15337,6 +15814,55 @@
           "caveat"
         ],
         "title": "ValueScreenOut",
+        "type": "object"
+      },
+      "WatchlistGameCardOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "event": {
+            "$ref": "#/components/schemas/EventSummaryOut"
+          },
+          "href": {
+            "description": "A web route inside OddVex where the card leads.",
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "description": "`<kind>:<reference>`; the same card keeps the same id.",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "watchlist_game",
+            "default": "watchlist_game",
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "live",
+              "starts_soon"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "href",
+          "reason",
+          "event"
+        ],
+        "title": "WatchlistGameCardOut",
         "type": "object"
       },
       "WatchlistItemCreate": {
@@ -23331,6 +23857,97 @@
         ]
       }
     },
+    "/v1/me/today": {
+      "get": {
+        "description": "Cards built by fixed rules, in this order, each with its own cap: open bets that need a look (3: ready to settle, needing your result, a game the provider no longer lists, or a bet OddVex cannot grade that has been open more than 24 hours with no game still to play), your open bets (1), the weekly staking reminder reached (1), followed games live or starting within 12 hours (2), price and line-move alerts reached in the last 24 hours (2), and the game or player you last opened (1, from `research`). Matches beyond a cap are counted in `more`. `message` says so plainly when nothing needs attention. Read-only: nothing is settled or stored. `refresh` says whether this account's plan includes live refresh. Behind the `today` flag.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, your settlement, open-bet and staking-reminder cards as usual; watched games without prices; no alert or research cards, and they are not counted. The answer carries `X-OddVex-Suppressed`.",
+        "operationId": "get_today",
+        "parameters": [
+          {
+            "description": "The game or player last opened on this device, as `event:<id>` or `player:<id>`. Anything else, or an id the data provider does not know, makes no card. Not stored.",
+            "in": "query",
+            "name": "research",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The game or player last opened on this device, as `event:<id>` or `player:<id>`. Anything else, or an id the data provider does not know, makes no card. Not stored.",
+              "title": "Research"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-OddVex-Suppressed": {
+                "description": "Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise.",
+                "schema": {
+                  "enum": [
+                    "user",
+                    "plan"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature flag is off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Today: what needs a look, in at most ten cards",
+        "tags": [
+          "today"
+        ],
+        "x-oddvex-surface": "today"
+      }
+    },
     "/v1/meta": {
       "get": {
         "operationId": "get_meta",
@@ -25807,6 +26424,10 @@
     {
       "description": "Profile settings behind the `profile_settings` flag (off by default): state, sportsbooks held, odds format, unit size, display mode, and the Quiet Mode and Plan Mode state. One document per account, the same on every client; owner-scoped.",
       "name": "profile"
+    },
+    {
+      "description": "Today behind the `today` flag (off by default): up to ten cards built by fixed rules from your own bets, staking reminder, watchlist and alerts; read-only and owner-scoped.",
+      "name": "today"
     },
     {
       "description": "Administrator routes: overview, users (including the export and the deletion of an account on its owner's behalf), feature flags, audit log, email outbox and community moderation. Every change is audited.",

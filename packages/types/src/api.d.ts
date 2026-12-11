@@ -1641,6 +1641,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Today: what needs a look, in at most ten cards
+         * @description Cards built by fixed rules, in this order, each with its own cap: open bets that need a look (3: ready to settle, needing your result, a game the provider no longer lists, or a bet OddVex cannot grade that has been open more than 24 hours with no game still to play), your open bets (1), the weekly staking reminder reached (1), followed games live or starting within 12 hours (2), price and line-move alerts reached in the last 24 hours (2), and the game or player you last opened (1, from `research`). Matches beyond a cap are counted in `more`. `message` says so plainly when nothing needs attention. Read-only: nothing is settled or stored. `refresh` says whether this account's plan includes live refresh. Behind the `today` flag.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, your settlement, open-bet and staking-reminder cards as usual; watched games without prices; no alert or research cards, and they are not counted. The answer carries `X-OddVex-Suppressed`.
+         */
+        get: operations["get_today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/meta": {
         parameters: {
             query?: never;
@@ -2591,6 +2613,34 @@ export interface components {
         AlertListOut: {
             /** Items */
             items: components["schemas"]["AlertRuleOut"][];
+        };
+        /** AlertReachedCardOut */
+        AlertReachedCardOut: {
+            alert: components["schemas"]["ReachedAlertOut"];
+            /** Body */
+            body: string;
+            /**
+             * Href
+             * @description A web route inside OddVex where the card leads.
+             */
+            href: string;
+            /**
+             * Id
+             * @description `<kind>:<reference>`; the same card keeps the same id.
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "alert_reached";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "price_at_least" | "line_move";
+            /** Title */
+            title: string;
         };
         /** AlertRuleOut */
         AlertRuleOut: {
@@ -5323,6 +5373,29 @@ export interface components {
              */
             summary: string;
         };
+        /** LastResearchCardOut */
+        LastResearchCardOut: {
+            /** Body */
+            body: string;
+            /**
+             * Href
+             * @description A web route inside OddVex where the card leads.
+             */
+            href: string;
+            /**
+             * Id
+             * @description `<kind>:<reference>`; the same card keeps the same id.
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "last_research";
+            research: components["schemas"]["ResearchOut"];
+            /** Title */
+            title: string;
+        };
         /** LeaderboardOut */
         LeaderboardOut: {
             /**
@@ -6221,6 +6294,35 @@ export interface components {
             /** Name */
             name: string;
             price: components["schemas"]["PriceOut"];
+        };
+        /** OpenBetsCardOut */
+        OpenBetsCardOut: {
+            /** Body */
+            body: string;
+            /**
+             * Checked
+             * @description How many of the oldest open bets the settlement rule looked at.
+             */
+            checked: number;
+            /** Count */
+            count: number;
+            /**
+             * Href
+             * @description A web route inside OddVex where the card leads.
+             */
+            href: string;
+            /**
+             * Id
+             * @description `<kind>:<reference>`; the same card keeps the same id.
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "open_bets";
+            /** Title */
+            title: string;
         };
         /** OrganizationCreate */
         OrganizationCreate: {
@@ -7156,6 +7258,30 @@ export interface components {
              */
             until: string | null;
         };
+        /** ReachedAlertOut */
+        ReachedAlertOut: {
+            /** Event Id */
+            event_id?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price_at_least" | "line_move";
+            /**
+             * Label
+             * @description Display name of the game captured when the alert was made.
+             */
+            label: string;
+            /** League */
+            league?: string | null;
+            /**
+             * Triggered At
+             * Format: date-time
+             */
+            triggered_at: string;
+        };
         /** RegisterRequest */
         RegisterRequest: {
             /**
@@ -7225,6 +7351,23 @@ export interface components {
              * @enum {string}
              */
             target_type: "pick" | "comment" | "profile";
+        };
+        /** ResearchOut */
+        ResearchOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "event" | "player";
+            /** Label */
+            label: string;
+            /**
+             * League
+             * @enum {string}
+             */
+            league: "nba" | "nfl" | "mlb" | "nhl" | "soccer";
+            /** Ref Id */
+            ref_id: string;
         };
         /** ResolveReportRequest */
         ResolveReportRequest: {
@@ -7297,6 +7440,38 @@ export interface components {
              * @enum {string}
              */
             plan: "free" | "premium";
+        };
+        /**
+         * SettlementCardOut
+         * @description One of the user's open bets that needs a look.
+         */
+        SettlementCardOut: {
+            bet: components["schemas"]["BetOut"];
+            /** Body */
+            body: string;
+            /**
+             * Href
+             * @description A web route inside OddVex where the card leads.
+             */
+            href: string;
+            /**
+             * Id
+             * @description `<kind>:<reference>`; the same card keeps the same id.
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "settlement";
+            /**
+             * Reason
+             * @description `ready_to_grade`: every game has finished and auto-settle can grade it. `manual_result_required`: auto-settle cannot work out the payout. `event_unavailable`: the data provider no longer lists a game in it. `open_over_a_day`: OddVex cannot grade it, no game in it is still to be played or under way, and it was placed more than 24 hours ago.
+             * @enum {string}
+             */
+            reason: "ready_to_grade" | "manual_result_required" | "event_unavailable" | "open_over_a_day";
+            /** Title */
+            title: string;
         };
         /**
          * SlipCheckIn
@@ -7423,6 +7598,28 @@ export interface components {
             label: string;
             /** Staked */
             staked: number;
+        };
+        /** StakeReminderCardOut */
+        StakeReminderCardOut: {
+            /** Body */
+            body: string;
+            /**
+             * Href
+             * @description A web route inside OddVex where the card leads.
+             */
+            href: string;
+            /**
+             * Id
+             * @description `<kind>:<reference>`; the same card keeps the same id.
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "stake_reminder";
+            /** Title */
+            title: string;
         };
         /**
          * StakeReminderOut
@@ -7654,6 +7851,56 @@ export interface components {
              */
             date: string;
         };
+        /** TodayMoreOut */
+        TodayMoreOut: {
+            /** Alerts */
+            alerts: number;
+            /** Settlements */
+            settlements: number;
+            /** Watchlist */
+            watchlist: number;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /**
+             * As Of
+             * Format: date-time
+             * @description The instant the cards were built for.
+             */
+            as_of: string;
+            /** Cards */
+            cards: (components["schemas"]["SettlementCardOut"] | components["schemas"]["OpenBetsCardOut"] | components["schemas"]["StakeReminderCardOut"] | components["schemas"]["WatchlistGameCardOut"] | components["schemas"]["AlertReachedCardOut"] | components["schemas"]["LastResearchCardOut"])[];
+            /**
+             * Message
+             * @description A plain sentence when nothing needs attention; null otherwise.
+             */
+            message: string | null;
+            more: components["schemas"]["TodayMoreOut"];
+            /**
+             * Needs Attention
+             * @description True when a card asks for a look: a settlement, the staking reminder, a watched game or a reached alert. Open bets and last research are context.
+             */
+            needs_attention: boolean;
+            refresh: components["schemas"]["TodayRefreshOut"];
+            /**
+             * Rules
+             * @description The rule set that built the cards (`today@1`).
+             */
+            rules: string;
+        };
+        /** TodayRefreshOut */
+        TodayRefreshOut: {
+            /**
+             * Interval Seconds
+             * @description Seconds between refreshes while `live`; null otherwise.
+             */
+            interval_seconds: number | null;
+            /**
+             * Live
+             * @description True when this account's plan includes live refresh (`today.live_refresh`): the client fetches the screen again every `interval_seconds` while it is on screen. False: the client fetches it when the screen opens or comes back into view.
+             */
+            live: boolean;
+        };
         /** TokenResponse */
         TokenResponse: {
             /** Access Token */
@@ -7793,6 +8040,34 @@ export interface components {
              * @description Largest edge first.
              */
             rows: components["schemas"]["ValueRowOut"][];
+        };
+        /** WatchlistGameCardOut */
+        WatchlistGameCardOut: {
+            /** Body */
+            body: string;
+            event: components["schemas"]["EventSummaryOut"];
+            /**
+             * Href
+             * @description A web route inside OddVex where the card leads.
+             */
+            href: string;
+            /**
+             * Id
+             * @description `<kind>:<reference>`; the same card keeps the same id.
+             */
+            id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "watchlist_game";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "live" | "starts_soon";
+            /** Title */
+            title: string;
         };
         /** WatchlistItemCreate */
         WatchlistItemCreate: {
@@ -13076,6 +13351,58 @@ export interface operations {
             };
             /** @description Missing or invalid credentials */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_today: {
+        parameters: {
+            query?: {
+                /** @description The game or player last opened on this device, as `event:<id>` or `player:<id>`. Anything else, or an id the data provider does not know, makes no card. Not stored. */
+                research?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature flag is off */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

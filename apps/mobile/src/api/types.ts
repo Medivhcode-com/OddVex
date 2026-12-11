@@ -54,6 +54,9 @@ export type BetType = Schemas['BetOut']['bet_type'];
 export type EntryOddsFormat = NonNullable<Schemas['BetLegIn']['odds_format']>;
 
 export type WatchItem = Schemas['WatchlistItemOut'];
+/** Today (F04): the cards the API built by its fixed rules, and whether this account refreshes by itself. */
+export type Today = Schemas['TodayOut'];
+export type TodayCard = Today['cards'][number];
 export type WatchKind = WatchItem['kind'];
 
 export type Player = Schemas['PlayerOut'];

@@ -339,13 +339,22 @@ def _single(
     )
 
 
-def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user", *, record: Recorder) -> None:
-    """Grade a bet. Re-settling an already settled bet overwrites the earlier result.
+@dataclass(frozen=True, slots=True)
+class Settlement:
+    """A settlement worked out for one bet and not yet written to it (:func:`settle`)."""
 
-    The one settlement path: manual settles and auto-settlement both end up here. The
-    payout and profit are the outputs of ``tracker.settle_single`` or
-    ``tracker.settle_parlay``, written in one assignment with their record (NULL while the
-    flag is off).
+    data: BetSettleRequest
+    #: leg id -> the result the leg gets.
+    staged: dict[str, str | None]
+    outputs: dict[str, Any]
+    written: dict[str, Any] | None
+
+
+def work_out_settlement(bet: Bet, data: BetSettleRequest, *, record: Recorder) -> Settlement:
+    """What :func:`settle` would write, computed without changing ``bet``.
+
+    Raises exactly what :func:`settle` raises for the same request (``ApiError``,
+    ``QuantError``), including the check that the payout and profit fit their columns.
     """
     by_id = {leg.id: leg for leg in bet.legs}
     for item in data.leg_results or []:
@@ -418,6 +427,23 @@ def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user", *, record
     # Checked before anything on the bet changes: the money columns must hold the result.
     check_money_fits(Decimal(outputs["payout"]))
     check_money_fits(Decimal(outputs["profit"]), "The profit")
+    return Settlement(data, staged, outputs, written)
+
+
+def settle(bet: Bet, data: BetSettleRequest, settled_by: str = "user", *, record: Recorder) -> None:
+    """Grade a bet. Re-settling an already settled bet overwrites the earlier result.
+
+    The one settlement path: manual settles and auto-settlement both end up here. The
+    payout and profit are the outputs of ``tracker.settle_single`` or
+    ``tracker.settle_parlay``, written in one assignment with their record (NULL while the
+    flag is off).
+    """
+    write_settlement(bet, work_out_settlement(bet, data, record=record), settled_by)
+
+
+def write_settlement(bet: Bet, worked: Settlement, settled_by: str) -> None:
+    """Write a settlement :func:`work_out_settlement` returned for ``bet``."""
+    data, staged, outputs, written = worked.data, worked.staged, worked.outputs, worked.written
     for leg in bet.legs:
         leg.result = staged[leg.id]
     bet.status = "settled"
@@ -476,6 +502,38 @@ def _auto_grade(
     return None, request
 
 
+def grade_pending(
+    bet: Bet,
+    provider: SportsDataProvider,
+    events: dict[str, Event | None],
+    three_way: dict[str, bool],
+    *,
+    record: Recorder,
+) -> tuple[str, Settlement | None]:
+    """Auto-settlement's decision for one pending bet, worked out without changing it.
+
+    ``("ready_to_grade", settlement)`` when :func:`auto_settle` settles the bet (it then
+    writes ``settlement``), otherwise ``(reason, None)`` with the reason it reports the bet
+    as skipped: ``not_gradeable``, ``event_unavailable``, ``event_not_final`` or
+    ``manual_result_required`` (also when working out the settlement fails, for example
+    a payout too large for its column). ``events`` memoises the provider's events by id
+    and is filled here. F04's Today screen asks the same question with ``NO_RECORD``.
+    """
+    # Events are only looked up for bets every leg of which can be graded: those legs
+    # were checked against the provider when they were saved.
+    if bet.legs and all(leg_gradeable(leg) for leg in bet.legs):
+        for leg in bet.legs:
+            if leg.event_id and leg.event_id not in events:
+                events[leg.event_id] = provider.get_event(leg.event_id)
+    reason, request = _auto_grade(bet, events, three_way)
+    if request is None:
+        return reason or "not_gradeable", None
+    try:
+        return "ready_to_grade", work_out_settlement(bet, request, record=record)
+    except (ApiError, QuantError):
+        return "manual_result_required", None
+
+
 def _pending_page(
     db: Session, user_id: str, after: tuple[datetime, str] | None, size: int
 ) -> list[Bet]:
@@ -523,22 +581,12 @@ def auto_settle(
             if len(settled) >= max_settled:
                 return checked, settled, skipped, True
             checked += 1
-            # Events are only looked up for bets every leg of which can be graded: those
-            # legs were checked against the provider when they were saved.
-            if bet.legs and all(leg_gradeable(leg) for leg in bet.legs):
-                for leg in bet.legs:
-                    if leg.event_id and leg.event_id not in events:
-                        events[leg.event_id] = provider.get_event(leg.event_id)
-            reason, request = _auto_grade(bet, events, three_way)
-            if request is not None:
-                try:
-                    settle(bet, request, settled_by="auto", record=record)
-                except (ApiError, QuantError):
-                    reason = "manual_result_required"
-                else:
-                    settled.append(bet)
-                    continue
-            skipped.append((bet.id, reason or "not_gradeable"))
+            reason, worked = grade_pending(bet, provider, events, three_way, record=record)
+            if worked is not None:
+                write_settlement(bet, worked, "auto")
+                settled.append(bet)
+                continue
+            skipped.append((bet.id, reason))
             db.expunge(bet)
         if len(page) < AUTO_SETTLE_BATCH:
             return checked, settled, skipped, False

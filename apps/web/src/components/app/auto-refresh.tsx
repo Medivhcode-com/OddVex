@@ -29,6 +29,21 @@ function readPreference(): boolean {
   return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/**
+ * The viewer's auto-refresh preference, shared by every refreshing panel (`AutoRefresh` here
+ * and the Today panel): off by default under reduced motion. `toggle` flips it everywhere.
+ */
+export function useAutoRefreshPreference(): [on: boolean, toggle: () => void] {
+  const on = useSyncExternalStore(subscribe, readPreference, () => false);
+  const toggle = () => {
+    try {
+      localStorage.setItem(KEY, on ? "off" : "on");
+    } catch {}
+    window.dispatchEvent(new Event(EVENT));
+  };
+  return [on, toggle];
+}
+
 export function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
   const router = useRouter();
   const on = useSyncExternalStore(subscribe, readPreference, () => false);

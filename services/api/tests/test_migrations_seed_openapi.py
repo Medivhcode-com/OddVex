@@ -2300,6 +2300,7 @@ EXPECTED_OPERATIONS = {
     ("POST", "/v1/sync/inbox/resolutions/{resolution_id}/revert"): "revert_inbox_resolution",
     ("GET", "/v1/leak-report"): "get_leak_report",
     ("GET", "/v1/leak-report/breakdown"): "get_leak_report_breakdown",
+    ("GET", "/v1/me/today"): "get_today",
 }
 
 

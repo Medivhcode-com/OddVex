@@ -15,6 +15,7 @@ import { Num, Txt } from '@/components/text';
 import { useNow } from '@/hooks/use-now';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
+import { useRememberResearch } from '@/hooks/use-today';
 import { useWatchlist, watchId } from '@/hooks/use-watchlist';
 import { WatchButton } from '@/components/watch-button';
 import { openLogin, useSession } from '@/providers/session';
@@ -156,6 +157,8 @@ export function GameDetailScreen({ eventId, initialMarket }: { eventId: string; 
   const [market, setMarket] = useState<Market>(() => startingMarket(initialMarket));
   const event = useResource(`event:${eventId}`, (signal) => getEvent(eventId, signal));
   const odds = useResource(`odds:${eventId}:${market}`, (signal) => getEventOdds(eventId, market, signal));
+  // Today (F04): remembered on this device for its "Pick up where you left off" card, only while its flag is on.
+  useRememberResearch(event.data ? `event:${eventId}` : null);
 
   const summary = event.data ?? odds.data?.event;
   const offered = event.data?.available_markets ?? [];

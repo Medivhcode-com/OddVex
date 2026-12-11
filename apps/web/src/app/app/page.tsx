@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { EventCard } from "@/components/app/event-bits";
 import { Price } from "@/components/app/odds-format";
+import { TodayPanel, TodayUnavailable } from "@/components/app/today-panel";
 import { ButtonLink, EmptyState, Panel, PanelHeader, Stat } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
+import { getFlags } from "@/lib/flags";
 import { formatLine, formatMoney, formatPercent, titleCase } from "@/lib/format";
 import { getLeagues, leagueLabel } from "@/lib/leagues";
 import { currentUser } from "@/lib/session";
+import { RESEARCH_COOKIE, todayPath, type Today } from "@/lib/today";
 import { getWatchlist } from "@/lib/watchlist";
 import type { BetSummary, EventSummary, PropBoardRow } from "@/lib/types";
 
@@ -14,15 +18,21 @@ export const metadata: Metadata = { title: "Home" };
 
 export default async function DashboardPage() {
   const user = await currentUser();
+  // Today (F04): null while its flag is off or nobody is signed in, and then this page is what it was before.
+  const todayAt = todayPath(await getFlags(), user, (await cookies()).get(RESEARCH_COOKIE)?.value);
   const [events, leagues, props, summary] = await Promise.all([
     api<EventSummary[]>("/v1/events"),
     getLeagues(),
     api<PropBoardRow[]>("/v1/props").catch(() => [] as PropBoardRow[]),
     user ? api<BetSummary>("/v1/bets/summary", { auth: true }).catch(() => null) : null,
   ]);
-  const [watchlist, watchedEvents] = user
-    ? await Promise.all([getWatchlist(true), api<EventSummary[]>("/v1/watchlist/events", { auth: true }).catch(() => [] as EventSummary[])])
-    : [[], [] as EventSummary[]];
+  const [watchlist, watchedEvents, today] = user
+    ? await Promise.all([
+        getWatchlist(true),
+        todayAt ? ([] as EventSummary[]) : api<EventSummary[]>("/v1/watchlist/events", { auth: true }).catch(() => [] as EventSummary[]),
+        todayAt ? api<Today>(todayAt, { auth: true }).catch(() => null) : undefined,
+      ])
+    : [[], [] as EventSummary[], undefined];
   const watchedPlayers = watchlist.filter((item) => item.kind === "player" && item.player);
   const live = events.filter((event) => event.status === "live");
   const upcoming = events.filter((event) => event.status === "upcoming").sort((a, b) => a.start_time.localeCompare(b.start_time));
@@ -44,6 +54,15 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-3">
+        {todayAt ? (
+          <div className="lg:col-span-3">
+            {today ? (
+              <TodayPanel initial={today} path={todayAt} leagueNames={Object.fromEntries(leagues.map((league) => [league.key, league.name]))} />
+            ) : (
+              <TodayUnavailable />
+            )}
+          </div>
+        ) : null}
         <section aria-labelledby="board-heading" className="lg:col-span-2">
           <div className="mb-3 flex items-center justify-between">
             <h2 id="board-heading" className="font-semibold">
@@ -96,7 +115,24 @@ export default async function DashboardPage() {
           </Panel>
         </div>
 
-        {user ? (
+        {user && todayAt && watchedPlayers.length ? (
+          <section aria-labelledby="players-heading" className="lg:col-span-3">
+            <h2 id="players-heading" className="mb-3 font-semibold">
+              Players you follow
+            </h2>
+            <ul className="flex flex-wrap gap-2">
+              {watchedPlayers.map((item) => (
+                <li key={item.id}>
+                  <Link href={`/app/props/${item.ref_id}`} className="inline-flex min-h-9 items-center rounded-full border border-line px-3.5 text-sm font-medium hover:border-line-strong hover:bg-raised">
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {user && !todayAt ? (
           <section aria-labelledby="watch-heading" className="lg:col-span-3">
             <h2 id="watch-heading" className="mb-3 font-semibold">
               Your watchlist

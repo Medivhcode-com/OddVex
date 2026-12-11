@@ -33,7 +33,9 @@ STORED_FIELDS = (
 )
 _WRITERS = {
     ("bets/service.py", "_apply_price"),
-    ("bets/service.py", "settle"),
+    # ``settle`` = ``work_out_settlement`` + ``write_settlement`` (F04 split it so Today can
+    # ask auto-settle's question without writing); the assignment is in the second half.
+    ("bets/service.py", "write_settlement"),
     ("sync/service.py", "_to_bet"),
     # F02 sync inbox: a confirmed correction writes the outputs of the registered
     # ``tracker.imported_settlement`` with its record in one assignment (otherwise it goes

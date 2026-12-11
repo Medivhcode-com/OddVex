@@ -20,6 +20,7 @@ import type {
   PriceT,
   PropAnalysis,
   StakeReminder,
+  Today,
   User,
   ValueRow,
   ValueScreen,
@@ -590,4 +591,15 @@ export const leaderboard: Leaderboard = {
   caveat: 'This ranking describes graded picks from the past. Past results do not predict future results.',
   as_of: '2026-11-15T19:59:30Z',
   data_mode: 'synthetic',
+};
+
+/** The API's own empty answer (`GET /v1/me/today` for an account with nothing to look at). */
+export const emptyToday: Today = {
+  as_of: '2026-11-15T20:00:00Z',
+  rules: 'today@1',
+  needs_attention: false,
+  message: 'Nothing needs your attention right now.',
+  cards: [],
+  more: { settlements: 0, watchlist: 0, alerts: 0 },
+  refresh: { live: false, interval_seconds: null },
 };

@@ -8,8 +8,10 @@ import { FilterChips } from '@/components/choice';
 import { GameCard } from '@/components/game-card';
 import { Button, EmptyState, ErrorState, Notice, Panel, SkeletonCards } from '@/components/states';
 import { Txt } from '@/components/text';
+import { TodayPanel } from '@/components/today-panel';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
+import { useToday } from '@/hooks/use-today';
 import { useWatchlist } from '@/hooks/use-watchlist';
 import { useFlag } from '@/providers/flags';
 import { useSession } from '@/providers/session';
@@ -102,6 +104,41 @@ export function Watchlist({ userId, leagues }: { userId: string; leagues: readon
   );
 }
 
+/**
+ * Today (F04), in place of the watchlist's games while the `today` flag is on. Followed players stay below it.
+ */
+export function TodaySection({ userId, leagues }: { userId: string; leagues: readonly League[] }) {
+  const router = useRouter();
+  const today = useToday(userId);
+  const items = useWatchlist();
+  const players = (items.data ?? []).filter((item) => item.kind === 'player');
+  return (
+    <View style={styles.watchlist}>
+      <TodayPanel today={today} leagues={leagues} />
+      {players.length ? (
+        <>
+          <Txt variant="heading" accessibilityRole="header">
+            Players you follow
+          </Txt>
+          <View style={styles.players}>
+            {players.map((item) => (
+              <Button
+                key={item.id}
+                label={item.label}
+                variant="ghost"
+                compact
+                accessibilityLabel={`${item.label}, followed player`}
+                accessibilityHint="Opens the prop analyzer for this player"
+                onPress={() => router.push({ pathname: '/player/[id]', params: { id: item.ref_id } })}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
 /** The way in to OddVex AI from the first screen. */
 function AskCard() {
   const router = useRouter();
@@ -126,6 +163,7 @@ export function GamesScreen() {
   const meta = useMeta();
   const valueScreen = useFlag('value_screen');
   const community = useFlag('community');
+  const todayOn = useFlag('today');
   const [league, setLeague] = useState<string | null>(null);
   const leagues = useResource('leagues', getLeagues);
   const events = useResource(`events:${league ?? ''}`, (signal) => getEvents({ league }, signal));
@@ -153,7 +191,8 @@ export function GamesScreen() {
           <AskCard />
           {valueScreen ? <ValueEntry compact /> : null}
           {community ? <CommunityEntry /> : null}
-          {session.user ? <Watchlist userId={session.user.id} leagues={leagueList} /> : null}
+          {session.user && todayOn ? <TodaySection userId={session.user.id} leagues={leagueList} /> : null}
+          {session.user && !todayOn ? <Watchlist userId={session.user.id} leagues={leagueList} /> : null}
           <View style={styles.chips}>
             <FilterChips
               label="Filter by league"
