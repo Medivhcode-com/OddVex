@@ -269,6 +269,50 @@ _P = (
         "excluded, rounded to 4 places; null with no consensus line.",
         lambda rng: {**_offers(rng), "recent_values": [e[3] for e in s.game_log(rng)][:10]},
     ),
+    Method(
+        "prop.trend_stress",
+        1,
+        props.trend_stress,
+        ("offers", "clock", "trend_log"),
+        (
+            "as_of",
+            "line",
+            "recent_over_count",
+            "recent_sample_size",
+            "recent_rate",
+            "baseline_over_count",
+            "baseline_sample_size",
+            "baseline_rate",
+            "baseline_ci_low",
+            "baseline_ci_high",
+            "shared_games",
+            "same_games",
+            "material_change",
+            "loo_flag",
+            "loo_rate_low",
+            "loo_rate_high",
+            "loo_baseline_rate_low",
+            "loo_baseline_rate_high",
+            "ot_reported",
+            "ot_unknown_games",
+            "ot_recent_games",
+            "ot_baseline_games",
+            "ot_recent_over_count",
+            "ot_recent_sample_size",
+            "ot_recent_rate",
+            "ot_baseline_over_count",
+            "ot_baseline_sample_size",
+            "ot_baseline_rate",
+            "ot_flag",
+            "verdict",
+        ),
+        "The hit rate of the selected games beside every logged game in the same split, the "
+        "graded games they share, both rates with any one game of the baseline dropped "
+        "(recent or older) and without games past regulation, and a verdict from the two "
+        "flags; a change is material at 10 percentage points, when no recent game remains, "
+        "or when the recent rate no longer sits on the same side of the baseline.",
+        lambda rng: {**_offers(rng), "trend_log": s.trend_log(rng), **_selection(rng)},
+    ),
 )
 
 

@@ -215,6 +215,13 @@ PROBES: tuple[Probe, ...] = (
         {"$body": "record"},
         kind="unchanged",
     ),
+    # F10: the trend stress member, with its flag on in the scene.
+    Probe(
+        "props_trend",
+        "get_player_props",
+        "GET",
+        "/v1/players/{player}/props?market={prop}&trend_stress=true",
+    ),
 )
 
 #: The members of a Leak Report answer that hold figures: all null while paused (F03).
@@ -289,6 +296,7 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
         set_flag(app, "leak_report", True)
         set_flag(app, "snapshot_archive", True)
         set_flag(app, "today", True)
+        set_flag(app, "trend_stress", True)  # F10: the props_trend probe
         ada = member(client, "ada")
         grace = member(client, "grace")
         ada_id = str(client.get("/v1/me", headers=ada).json()["id"])

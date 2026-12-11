@@ -19,6 +19,7 @@ from ..errors import ERROR_RESPONSES, NOT_FOUND_RESPONSE, ApiError, ErrorRespons
 from ..flags.service import require_flag
 from ..provenance.deps import ProvBoardDep, checked
 from ..providers import Event, Player
+from ..trend_stress import TrendStressDep
 from .schemas import (
     EventDetailOut,
     EventMarket,
@@ -268,6 +269,7 @@ def get_player(player_id: str, board: DollarBoardDep) -> PlayerDetailOut:
 def get_player_props(
     player_id: str,
     board: DollarBoardDep,
+    trend: TrendStressDep,
     market: Annotated[str | None, Query(max_length=40)] = None,
     window: Annotated[PropWindow, Query()] = "10",
     split: Annotated[PropSplit, Query()] = "all",
@@ -282,7 +284,8 @@ def get_player_props(
             details={"available_markets": player.prop_markets},
         )
     return verified(
-        board.dollars, checked(board.prov, board.player_props(player, chosen, window, split))
+        board.dollars,
+        checked(board.prov, board.player_props(player, chosen, window, split, trend_stress=trend)),
     )
 
 

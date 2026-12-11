@@ -189,6 +189,14 @@ _SPECS = (
         "book in its comparison, each quote's age and the comparison with each book removed, "
         "and says when the comparison is fragile. Off: the parameter is ignored.",
     ),
+    FlagSpec(
+        "trend_stress",
+        False,
+        "Trend stress test on prop research: with `trend_stress=true` the player props "
+        "answer adds the recent hit rate beside every logged game, the games they share, and "
+        "whether dropping one game or leaving out games past regulation changes the result. "
+        "Off: the parameter is ignored.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

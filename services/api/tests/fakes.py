@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from oddvex_api.providers import Event, OddsOutcome, OddsSnapshot, Score, SyntheticProvider
+from oddvex_api.providers import (
+    Event,
+    GameLogEntry,
+    OddsOutcome,
+    OddsSnapshot,
+    PropOffer,
+    Score,
+    SyntheticProvider,
+)
 
 from .conftest import FROZEN_NOW
 
@@ -18,7 +26,8 @@ class ControlledProvider(SyntheticProvider):
     Without overrides it behaves exactly like :class:`SyntheticProvider` at ``self.current``.
     ``set_odds`` replaces a market's quotes, ``finish`` makes an event final with a chosen
     score and ``hide`` makes the provider forget an event. ``drop`` leaves one book's quote
-    out of a market, overrides or seeded data alike (F09).
+    out of a market, overrides or seeded data alike (F09). ``set_game_log`` replaces a
+    player's game log and ``set_prop_line`` a player's offers in one market (F10).
     """
 
     def __init__(self, now: datetime = FROZEN_NOW) -> None:
@@ -28,6 +37,8 @@ class ControlledProvider(SyntheticProvider):
         self._finished: dict[str, Score] = {}
         self._hidden: set[str] = set()
         self._dropped: set[tuple[str, str, str]] = set()
+        self._game_logs: dict[str, list[GameLogEntry]] = {}
+        self._prop_lines: dict[tuple[str, str], float] = {}
 
     # ------------------------------------------------------------- controls
     def advance(self, **delta: float) -> None:
@@ -47,6 +58,14 @@ class ControlledProvider(SyntheticProvider):
 
     def undrop(self) -> None:
         self._dropped.clear()
+
+    def set_game_log(self, player_id: str, entries: list[GameLogEntry]) -> None:
+        self._game_logs[player_id] = entries
+
+    def set_prop_line(self, player_id: str, market: str, line: float) -> None:
+        """Four open offers at ``line``, -110 / -110, quoted 60 s before the clock, from
+        northline, cardinal, summit and kestrel: the consensus line is ``line``."""
+        self._prop_lines[(player_id, market)] = line
 
     # ------------------------------------------------------------ overrides
     def _apply(self, event: Event | None) -> Event | None:
@@ -72,6 +91,37 @@ class ControlledProvider(SyntheticProvider):
     ) -> list[Event]:
         events = [self._apply(e) for e in super().list_events(league=league, on_date=on_date)]
         return [e for e in events if e is not None and (status is None or e.status == status)]
+
+    def get_player_game_log(self, player_id: str, limit: int | None = None) -> list[GameLogEntry]:
+        entries = self._game_logs.get(player_id)
+        if entries is None:
+            return super().get_player_game_log(player_id, limit)
+        return entries if limit is None else entries[:limit]
+
+    def get_prop_offers(self, player_id: str, market: str | None = None) -> list[PropOffer]:
+        offers = super().get_prop_offers(player_id, market)
+        for (player, chosen), line in self._prop_lines.items():
+            if player != player_id or (market is not None and market != chosen):
+                continue
+            event_id = offers[0].event_id if offers else "evt_none"
+            offers = [o for o in offers if o.market != chosen] + [
+                PropOffer(
+                    provider="test",
+                    provider_id=f"{player}:{chosen}:{book}",
+                    fetched_at=self.current,
+                    player_id=player,
+                    event_id=event_id,
+                    market=chosen,
+                    sportsbook_id=book,
+                    status="open",
+                    last_updated=self.current - timedelta(seconds=60),
+                    line=line,
+                    over_american=-110,
+                    under_american=-110,
+                )
+                for book in ("northline", "cardinal", "summit", "kestrel")
+            ]
+        return offers
 
     def get_odds(self, event_id: str, market: str) -> list[OddsSnapshot]:
         return [

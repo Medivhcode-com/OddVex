@@ -129,4 +129,5 @@ CATALOG: dict[str, Feature] = {
     # F08 Clear Mode: an accessibility (safety) feature, so free on every plan.
     "clear_mode": _same_for_everyone(Entitlement(True)),
     "consensus_stress": _same_for_everyone(Entitlement(True)),
+    "trend_stress": _same_for_everyone(Entitlement(True)),
 }

@@ -6,6 +6,8 @@ import clsx from "clsx";
 import { Freshness } from "@/components/app/freshness";
 import { RememberResearch } from "@/components/app/remember-research";
 import { WatchButton } from "@/components/app/watch-button";
+import { TrendStressPanel } from "@/components/app/trend-stress";
+import { analyzerQuery } from "@/lib/trend-stress";
 import { currentUser } from "@/lib/session";
 import { getWatchlist, watchId } from "@/lib/watchlist";
 import { DollarAmounts, DollarBasis, DollarCaption } from "@/components/app/dollar-amounts";
@@ -70,7 +72,10 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
   const mode = await explainMode(`/app/props/${playerId}`, query);
   const window = pick(query.window, WINDOWS, "10");
   const split = pick(query.split, SPLITS, "all");
-  const data = await apiOrNull<PropAnalysis>(`/v1/players/${playerId}/props`, { query: { market: query.market, window, split, ...mode.query } });
+  const flags = await getFlags();
+  const data = await apiOrNull<PropAnalysis>(`/v1/players/${playerId}/props`, {
+    query: { ...analyzerQuery({ market: query.market, window, split }, flags), ...mode.query },
+  });
   if (!data) notFound();
   // The page still renders when the account cannot be read; a redirect that ends a dead session must get through.
   const user = await currentUser().catch((error) => {
@@ -224,6 +229,11 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
           <div className="border-t border-line p-4 sm:p-5">
             <Notice title="A record, not a forecast">{data.caveat}</Notice>
           </div>
+          {data.trend_stress ? (
+            <div className="border-t border-line p-4 sm:p-5">
+              <TrendStressPanel stress={data.trend_stress} />
+            </div>
+          ) : null}
         </Panel>
 
         <Panel aria-labelledby="offers-heading">

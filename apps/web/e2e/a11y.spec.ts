@@ -100,5 +100,22 @@ for (const theme of ["dark", "light"] as const) {
         expect(await audit(page), path).toEqual([]);
       }
     });
+
+    test.describe("with the trend stress test (F10) on", () => {
+      // The flag is switched off again in a hook, which runs with its own request context even when the test times out.
+      test.afterEach(async ({ request }) => {
+        await setFlag(request, "trend_stress", false);
+      });
+
+      test("the prop analyzer with the trend stress test open has no detectable WCAG A/AA violations", async ({ page, request }) => {
+        const props = await (await request.get(`${API}/v1/props`)).json();
+        await setFlag(request, "trend_stress", true);
+        await page.goto(`/app/props/${props[0].player.id}`);
+        const details = page.getByTestId("trend-stress");
+        await details.locator("summary").click();
+        await expect(details).toHaveAttribute("open", "");
+        expect(await audit(page), "trend stress test open").toEqual([]);
+      });
+    });
   });
 }

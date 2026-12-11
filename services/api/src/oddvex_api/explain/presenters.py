@@ -51,6 +51,8 @@ OTHER_INPUTS = frozenset(
         "statements",
         "period",
         "rules",
+        # F10: the game log with each game's overtime marker.
+        "trend_log",
     }
 )
 
@@ -215,6 +217,25 @@ def _log(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
     rows = [
         (text(event_id), f"{'home' if is_home else 'away'} against {text(opponent)}: {text(stat)}")
         for event_id, is_home, opponent, stat in items
+    ]
+    return rows, more
+
+
+def _overtime(marker: Any) -> str:
+    """A recorded overtime marker: None is "not reported", never "no"."""
+    return "not reported" if marker is None else text(marker)
+
+
+def _trend_log(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
+    """F10: :func:`_log`'s rows with each game's overtime marker as recorded."""
+    items, more = _cut(list(value))
+    rows = [
+        (
+            text(event_id),
+            f"{'home' if is_home else 'away'} against {text(opponent)}: {text(stat)}; "
+            f"past regulation: {_overtime(overtime)}",
+        )
+        for event_id, is_home, opponent, stat, overtime in items
     ]
     return rows, more
 
@@ -393,6 +414,11 @@ INPUTS: dict[str, Presenter] = {
     "statements": Presenter("Your imported statements", _statements),
     "period": Presenter("The tax year and time zone", _period),
     "rules": Presenter("The federal loss rules on file", _items("Rule")),
+    # F10.
+    "trend_log": Presenter(
+        "The player's games (stat value per game, and whether it went past regulation)",
+        _trend_log,
+    ),
 }
 
 #: Labels of the scalar arguments of a call (every keyword argument of a method's

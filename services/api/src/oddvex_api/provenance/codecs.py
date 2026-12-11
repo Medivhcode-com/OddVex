@@ -56,6 +56,17 @@ def game_log(entries: Iterable[GameLogEntry], market: str) -> list[list[Any]]:
     ]
 
 
+def trend_log(entries: Iterable[GameLogEntry], market: str) -> list[list[Any]]:
+    """:func:`game_log` with a fifth column, the game's ``overtime`` marker as given (None:
+    not reported), for ``prop.trend_stress`` (F10). The same games in the same order, so
+    columns 0 to 3 equal :func:`game_log`'s rows."""
+    return [
+        [e.event_id, e.is_home, e.opponent_team_id, e.stats[market], e.overtime]
+        for e in entries
+        if market in e.stats
+    ]
+
+
 def series(items: Sequence[LineSeries]) -> list[list[Any]]:
     return [
         [

@@ -62,6 +62,7 @@ export type WatchKind = WatchItem['kind'];
 export type Player = Schemas['PlayerOut'];
 export type PropBoardRow = Schemas['PropBoardRowOut'];
 export type PropAnalysis = Schemas['PlayerPropsOut'];
+export type TrendStress = Schemas['TrendStressOut'];
 export type PropOffer = Schemas['PropOfferOut'];
 export type GameLogEntry = Schemas['GameLogEntryOut'];
 export type PropWindow = PropAnalysis['window'];

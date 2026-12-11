@@ -291,9 +291,10 @@ export function getProps(league?: string | null, signal?: AbortSignal, explainin
   return apiGet<PropBoardRow[]>('/v1/props', { query: { league, provenance: explaining.provenance || undefined }, signal });
 }
 
+/** `trendStress` asks for the trend stress test (F10); send it only while the `trend_stress` flag is on. */
 export function getPlayerProps(
   playerId: string,
-  filters: { market?: string | null; window?: PropWindow; split?: PropSplit } = {},
+  filters: { market?: string | null; window?: PropWindow; split?: PropSplit; trendStress?: boolean } = {},
   signal?: AbortSignal,
   explaining: Explaining = {},
 ): Promise<PropAnalysis> {
@@ -303,6 +304,7 @@ export function getPlayerProps(
       window: filters.window,
       split: filters.split,
       provenance: explaining.provenance || undefined,
+      ...(filters.trendStress ? { trend_stress: 'true' } : {}),
     },
     signal,
   });

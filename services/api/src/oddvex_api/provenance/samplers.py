@@ -148,6 +148,19 @@ def game_log(rng: random.Random) -> list[list[Any]]:
     ]
 
 
+def trend_log(rng: random.Random) -> list[list[Any]]:
+    """:func:`game_log` rows with an overtime marker (F10). One draw per log decides whether
+    one of its games is unreported (``None``, chance 0.3), so about 30% of the logs reach
+    the "not reported" branch; every other game went past regulation with chance 1/4."""
+    rows = game_log(rng)
+    unknown = whole(rng, 0, len(rows) - 1) if chance(rng, 0.3) and rows else None
+    marked = []
+    for index, row in enumerate(rows):
+        overtime = chance(rng, 0.25)
+        marked.append([*row, None if index == unknown else overtime])
+    return marked
+
+
 _RESULTS = ("won", "lost", "push", "void", "half_won", "half_lost")
 
 

@@ -149,6 +149,82 @@ and everything else that makes the next game different, and games are not indepe
 from a fixed distribution. The wide interval is the honest summary. Comparing a past rate at
 today's line with past games played at other lines is also only approximate.
 
+## Trend stress test
+
+`prop.trend_stress@1` (`quant/props.py`, `trend_stress`; F10, `docs/features/f10.md`) asks how
+much the analyzer's recent hit rate depends on one game, and on games that went past
+regulation. Every comparison is made on exact fractions (`fractions.Fraction`), never floats;
+outputs are rounded to 4 places like `prop.hit_rate`.
+
+- **Recent** `r = h/n`: the analyzer's own window and split, graded on the same line as the
+  hit rate (the consensus line, else the season-median half point). Pushes are excluded.
+- **Baseline** `b = H/N`: every logged game in the same split (the provider's log, at most 40
+  games today, so "season" means "the whole log"), with its 95% Wilson interval. The recent
+  games are part of the baseline; `shared_games` counts the graded games in both (by
+  position, so two entries of one event are two games).
+
+The threshold is one module constant, read at call time:
+
+```
+TREND_MATERIAL_CHANGE = Fraction(1, 10)
+```
+
+**Material.** Changing the result from `(r, b)` to `(r2, b2)` is material when any of:
+
+1. no recent game remains (`r2` is undefined);
+2. `|r2 - r| >= TREND_MATERIAL_CHANGE` (10 percentage points);
+3. the recent rate was above (below) the baseline and is now level with it or below (above):
+   the trend is erased.
+
+A dropped or excluded game leaves every sample it is in: a recent game leaves both samples, an
+older game leaves the baseline only. The window is never refilled with an older game.
+
+**Leave-one-out** drops every graded game of the baseline, one at a time. Every hit of one
+group gives the same pair, and so does every miss, so there are at most four cases (a
+denominator of 0 gives an undefined rate):
+
+| Dropped game | Recent | Baseline |
+| --- | --- | --- |
+| a recent hit (`h > 0`) | `(h-1)/(n-1)` | `(H-1)/(N-1)` |
+| a recent miss (`n - h > 0`) | `h/(n-1)` | `H/(N-1)` |
+| an older hit (`H - h > 0`) | `h/n` | `(H-1)/(N-1)` |
+| an older miss (`(N - n) - (H - h) > 0`) | `h/n` | `H/(N-1)` |
+
+The flag is true when any case is material; it is null with no graded recent game. The member
+also shows the range of the recent rate over the two recent cases and the range of the
+baseline rate over all cases (each null with one game or none).
+
+**Overtime.** A game that went past regulation (overtime or a shootout, extra innings, extra
+time or penalties) is left out of both samples and both rates are recounted; the flag is
+`material(r, b, r2, b2)`. The marker comes from the game log (`GameLogEntry.overtime`). If any
+game of the baseline has no marker, the check is not made: `reported` is false and every
+recount and the flag are null. An unreported marker is never read as "no overtime".
+
+**Verdict**, from the flags only:
+
+| Condition, first that holds | Verdict |
+| --- | --- |
+| no graded recent game | `no_games` |
+| both flags true | `fragile_both` |
+| leave-one-out true | `fragile_loo` |
+| overtime true | `fragile_ot` |
+| overtime not reported | `holds_ot_unknown` |
+| otherwise | `holds` |
+
+**At window 5 the leave-one-out flag is decided by the record alone.** For 5 graded games with
+a mixed record (`0 < h < 5`), dropping a hit changes the recent rate by `h/5 - (h-1)/4 =
+(5-h)/20` and dropping a miss by `h/4 - h/5 = h/20`. The larger is `max(h, 5-h)/20 >= 3/20 =
+0.15`, above 0.10, so the flag always fires; only 5 of 5 or 0 of 5 can hold, and only through
+rule 3 can they fire. In general the largest single-drop change of a recent rate is
+`max(h, n-h)/(n(n-1))`, at least `ceil(n/2)/(n(n-1))`, so the fixed threshold fires for every
+mixed record while `n <= 6` (at `n = 6` the smallest is exactly `3/30 = 1/10`). A threshold
+that scales with `n` is an open owner question (OQ-95).
+
+Limitations: the same as the hit rate's. The figures describe a small sample of past games;
+they are not a probability of a future result. The baseline is the provider's log, not a
+calendar season. A game past regulation is left out whole, because no source gives its
+regulation-only stat line.
+
 ## Parlays
 
 ```
@@ -433,6 +509,7 @@ removed.
 | `prop.grading_line@1` | offers, clock, log | no | The consensus line; without one, the season median truncated to a whole number plus 0.5. |
 | `prop.hit_rate@1` | offers, clock, log | no | Share of the selected games above the grading line, pushes excluded, with a 95% Wilson interval (z = 1.96), rounded to 4 places. |
 | `prop.offer_rows@1` | offers, clock | no | Each book's prop offer as given, with its staleness and whether its over and under are the best among open, non-stale offers on the consensus line. |
+| `prop.trend_stress@1` | offers, clock, trend_log | no | The hit rate of the selected games beside every logged game in the same split, the graded games they share, both rates with any one game of the baseline dropped (recent or older) and without games past regulation, and a verdict from the two flags; a change is material at 10 percentage points, when no recent game remains, or when the recent rate no longer sits on the same side of the baseline. |
 | `tracker.analytics@1` | facts | no | Groups of settled bets by odds band, UTC weekday placed and UTC month settled, streaks in settlement order, average stake and odds, CLV and stake buckets. |
 | `tracker.bet_clv@1` | bet | no | Closing line value of the whole bet: the product of the leg prices over the product of their closing prices, less 1, rounded to 6 places; null unless every leg has a closing price. |
 | `tracker.entered@1` | bet | no | The stake, leg lines and leg prices as entered by the user or the sync provider, each price shown in four notations. |

@@ -132,6 +132,10 @@ class GameLogEntry(ProviderRecord):
     opponent_team_id: str
     is_home: bool
     stats: dict[str, float]
+    #: True when the game went past regulation (overtime or a shootout, extra innings, extra
+    #: time or penalties); False when it ended in regulation; None when the provider does
+    #: not report it. None is never read as False (F10).
+    overtime: bool | None = None
 
 
 class PropOffer(ProviderRecord):

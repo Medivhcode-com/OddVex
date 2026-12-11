@@ -383,6 +383,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "tap_to_explain",
         "clear_mode",
         "consensus_stress",
+        "trend_stress",
     ]
     community = listed[0]
     assert community == {

@@ -45,6 +45,16 @@ export function formatPercent(probability: number | null | undefined, digits = 1
   return `${probability < 0 && Number(text) !== 0 ? "−" : ""}${text}%`;
 }
 
+/**
+ * A fraction as percentage points: 0.1 is "10 percentage points", 0.025 is "2.5 percentage points", 0.01 is
+ * "1 percentage point". A unit change for display only; rounded to a tenth of a point so no float noise shows.
+ */
+export function formatPoints(fraction: number): string {
+  const points = Math.round(fraction * 1000) / 10;
+  const text = Number.isInteger(points) ? `${points}` : points.toFixed(1);
+  return `${text} percentage ${points === 1 ? "point" : "points"}`;
+}
+
 /** A fraction as a signed percentage: 0.125 is "+12.5%", -0.02 is "−2.0%", zero is unsigned. */
 export function formatSignedPercent(fraction: number | null | undefined, digits = 1): string {
   if (fraction === null || fraction === undefined || Number.isNaN(fraction)) return "n/a";

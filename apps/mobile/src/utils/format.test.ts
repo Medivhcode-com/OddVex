@@ -7,6 +7,7 @@ import {
   formatLine,
   formatMoney,
   formatPercent,
+  formatPoints,
   formatPrice,
   formatSignedPercent,
   formatStart,
@@ -140,5 +141,15 @@ describe('small display helpers', () => {
     expect(showTypedAmerican('150')).toBe('+150');
     expect(showTypedAmerican('-110')).toBe('−110');
     expect(showTypedAmerican('+120')).toBe('+120');
+  });
+});
+
+describe('formatPoints', () => {
+  it('prints a fraction as percentage points with no float noise', () => {
+    expect(formatPoints(0.1)).toBe('10 percentage points');
+    expect(formatPoints(0.25)).toBe('25 percentage points');
+    expect(formatPoints(0.025)).toBe('2.5 percentage points');
+    expect(formatPoints(0.01)).toBe('1 percentage point');
+    expect(formatPoints(1 - 0.9)).toBe('10 percentage points');
   });
 });

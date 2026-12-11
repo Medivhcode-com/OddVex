@@ -48,8 +48,8 @@ SURFACES: dict[str, Surface] = {
     "get_event_line_history": Surface("line_history", "No series."),
     "get_player_props": Surface(
         "prop_research",
-        "No offers and no consensus line; the hit rate and game log are graded on the "
-        "season median line (`line_source: season_median`).",
+        "No offers and no consensus line; the hit rate, the game log and the trend stress "
+        "test are graded on the season median line (`line_source: season_median`).",
     ),
     "list_props": Surface("prop_board", "An empty list."),
     "list_value": Surface("value_board", "No rows; the method and caveat as usual."),

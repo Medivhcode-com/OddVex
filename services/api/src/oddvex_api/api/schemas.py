@@ -341,6 +341,137 @@ class AveragesOut(BaseModel):
     vs_opponent: float | None = Field(default=None, json_schema_extra=_MEAN)
 
 
+# ------------------------------------------------------- trend stress test (F10)
+_TREND = number("derived", "prop.trend_stress")
+
+
+class TrendSampleOut(BaseModel):
+    model_config = {"json_schema_extra": subjects(reason="One sample per member.")}
+
+    over_count: int = Field(json_schema_extra=_TREND)
+    sample_size: int = Field(
+        description="Graded games (pushes excluded).", json_schema_extra=_TREND
+    )
+    rate: float | None = Field(
+        default=None,
+        description=(
+            "over_count / sample_size; null with no graded game. Historical frequency only."
+        ),
+        json_schema_extra=_TREND,
+    )
+
+
+class TrendBaselineOut(TrendSampleOut):
+    model_config = {"json_schema_extra": subjects(reason="One baseline per member.")}
+
+    ci_low: float | None = Field(
+        default=None, description="Wilson 95% interval, lower bound.", json_schema_extra=_TREND
+    )
+    ci_high: float | None = Field(
+        default=None, description="Wilson 95% interval, upper bound.", json_schema_extra=_TREND
+    )
+
+
+class TrendLeaveOneOutOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("flag")}
+
+    flag: bool | None = Field(
+        default=None,
+        description=(
+            "Dropping any one game of the baseline (recent or older) changes the result "
+            "materially; null with no graded recent game."
+        ),
+    )
+    rate_low: float | None = Field(
+        default=None,
+        description=(
+            "Lowest recent rate with one recent game dropped (one game fewer); null with one "
+            "game or none."
+        ),
+        json_schema_extra=_TREND,
+    )
+    rate_high: float | None = Field(
+        default=None,
+        description="Highest recent rate with one recent game dropped (one game fewer).",
+        json_schema_extra=_TREND,
+    )
+    baseline_rate_low: float | None = Field(
+        default=None,
+        description=(
+            "Lowest baseline rate with any one game dropped (one game fewer); null with one "
+            "game or none."
+        ),
+        json_schema_extra=_TREND,
+    )
+    baseline_rate_high: float | None = Field(
+        default=None,
+        description="Highest baseline rate with any one game dropped (one game fewer).",
+        json_schema_extra=_TREND,
+    )
+
+
+class TrendOvertimeOut(BaseModel):
+    model_config = {"json_schema_extra": subjects("reported", "flag")}
+
+    reported: bool = Field(
+        description="Every game of the baseline says whether it went past regulation."
+    )
+    unknown_games: int = Field(
+        description="Games of the baseline whose provider does not say.", json_schema_extra=_TREND
+    )
+    recent_games: int | None = Field(
+        default=None,
+        description="Games past regulation in the recent selection; null when not reported.",
+        json_schema_extra=_TREND,
+    )
+    baseline_games: int | None = Field(
+        default=None,
+        description="Games past regulation in the baseline; null when not reported.",
+        json_schema_extra=_TREND,
+    )
+    recent: TrendSampleOut | None = Field(
+        default=None,
+        description="The recent selection without those games; null when not reported.",
+    )
+    baseline: TrendSampleOut | None = Field(
+        default=None, description="The baseline without those games; null when not reported."
+    )
+    flag: bool | None = Field(
+        default=None,
+        description=(
+            "Leaving out games past regulation changes the result materially; null when not "
+            "reported or with no graded recent game."
+        ),
+    )
+
+
+TrendVerdict = Literal[
+    "no_games", "fragile_both", "fragile_loo", "fragile_ot", "holds_ot_unknown", "holds"
+]
+
+
+class TrendStressOut(CarrierModel):
+    model_config = {"json_schema_extra": subjects("as_of", "same_games", "verdict")}
+
+    as_of: datetime
+    verdict: TrendVerdict = Field(
+        description="Chosen from the two flags by prop.trend_stress; clients map it to text."
+    )
+    recent: TrendSampleOut = Field(description="The analyzer's own window and split.")
+    baseline: TrendBaselineOut = Field(
+        description="Every logged game in the same split (the provider's log)."
+    )
+    shared_games: int = Field(description="Graded games in both samples.", json_schema_extra=_TREND)
+    same_games: bool = Field(description="The window covers the whole log: one sample, not two.")
+    material_change: float = Field(
+        description="A fraction: 0.1 is 10 percentage points.",
+        json_schema_extra=number("setting", "prop.trend_stress"),
+    )
+    leave_one_out: TrendLeaveOneOutOut
+    overtime: TrendOvertimeOut
+    provenance: ProvenanceOut | None = None
+
+
 class PlayerPropsOut(CarrierModel):
     model_config = {"json_schema_extra": subjects(reason="One player and market per answer.")}
 
@@ -361,6 +492,14 @@ class PlayerPropsOut(CarrierModel):
     caveat: str
     as_of: datetime
     data_mode: DataMode
+    trend_stress: TrendStressOut | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "The trend stress test (F10), present only with `trend_stress=true` while the "
+            "`trend_stress` flag is on and the caller is entitled."
+        ),
+    )
     provenance: ProvenanceOut | None = None
 
 

@@ -41,6 +41,11 @@ from .api.schemas import (
     ScoreOut,
     SportsbookOut,
     StressBookOut,
+    TrendBaselineOut,
+    TrendLeaveOneOutOut,
+    TrendOvertimeOut,
+    TrendSampleOut,
+    TrendStressOut,
     ValueRowOut,
     ValueScreenOut,
 )
@@ -111,6 +116,39 @@ _HIT_RATE_OUTPUTS = (
     "ci_high",
 )
 _AVERAGE_OUTPUTS = ("window", "season", "home", "away", "vs_opponent")
+#: ``prop.trend_stress`` output -> its path in ``TrendStressOut`` (F10). ``line`` is not
+#: shown: it is checked against the hit rate's line beside it.
+_TREND_PATHS = {
+    "as_of": "as_of",
+    "verdict": "verdict",
+    "recent_over_count": "recent.over_count",
+    "recent_sample_size": "recent.sample_size",
+    "recent_rate": "recent.rate",
+    "baseline_over_count": "baseline.over_count",
+    "baseline_sample_size": "baseline.sample_size",
+    "baseline_rate": "baseline.rate",
+    "baseline_ci_low": "baseline.ci_low",
+    "baseline_ci_high": "baseline.ci_high",
+    "shared_games": "shared_games",
+    "same_games": "same_games",
+    "material_change": "material_change",
+    "loo_flag": "leave_one_out.flag",
+    "loo_rate_low": "leave_one_out.rate_low",
+    "loo_rate_high": "leave_one_out.rate_high",
+    "loo_baseline_rate_low": "leave_one_out.baseline_rate_low",
+    "loo_baseline_rate_high": "leave_one_out.baseline_rate_high",
+    "ot_reported": "overtime.reported",
+    "ot_unknown_games": "overtime.unknown_games",
+    "ot_recent_games": "overtime.recent_games",
+    "ot_baseline_games": "overtime.baseline_games",
+    "ot_recent_over_count": "overtime.recent.over_count",
+    "ot_recent_sample_size": "overtime.recent.sample_size",
+    "ot_recent_rate": "overtime.recent.rate",
+    "ot_baseline_over_count": "overtime.baseline.over_count",
+    "ot_baseline_sample_size": "overtime.baseline.sample_size",
+    "ot_baseline_rate": "overtime.baseline.rate",
+    "ot_flag": "overtime.flag",
+}
 _BOARD_WINDOW = BOARD_WINDOW
 _GAME_LOG_TTL_SECONDS = 30.0
 _BOARD_TTL_SECONDS = 10.0
@@ -1002,7 +1040,13 @@ class Board:
         }
 
     def player_props(
-        self, player: Player, market: str, window: str = "10", split: str = "all"
+        self,
+        player: Player,
+        market: str,
+        window: str = "10",
+        split: str = "all",
+        *,
+        trend_stress: bool = False,
     ) -> PlayerPropsOut:
         event, opponent = self._next_event(player)
         found = self.provider.get_prop_offers(player.id, market) if event else []
@@ -1111,6 +1155,13 @@ class Board:
                 chosen, games["event_ids"], games["values"], strict=True
             )
         ]
+        stress = (
+            self._trend_stress(
+                offers, clock, entries, market, selection, (graded_line, rate), player.id
+            )
+            if trend_stress
+            else None
+        )
         return c.seal(
             PlayerPropsOut(
                 player=self.player_out(player),
@@ -1132,6 +1183,101 @@ class Board:
                 caveat=HIT_RATE_CAVEAT,
                 as_of=self.now,
                 data_mode=self.provider.data_mode,  # type: ignore[arg-type]
+                trend_stress=stress,
+            )
+        )
+
+    def _trend_stress(
+        self,
+        offers: list[list[Any]],
+        clock: dict[str, Any],
+        entries: list[GameLogEntry],
+        market: str,
+        selection: dict[str, Any],
+        analyzer: tuple[float, Out],
+        player_id: str,
+    ) -> TrendStressOut:
+        """The trend stress test of a player props answer (F10): built only here, from the
+        same offers, clock and game log entries as the hit rate beside it, in its own
+        carrier. Refused (500 ``trend_stress_incomplete``) when its line or recent counts
+        differ from that hit rate's: nothing is guessed."""
+        graded_line, rate = analyzer
+        t = self.prov.carrier()
+        out = t.calc(
+            "prop.trend_stress",
+            offers=offers,
+            clock=clock,
+            trend_log=codecs.trend_log(entries, market),
+            **selection,
+            bind={path: output for output, path in _TREND_PATHS.items()},
+        )
+        if (out["line"], out["recent_over_count"], out["recent_sample_size"]) != (
+            graded_line,
+            rate["over_count"],
+            rate["sample_size"],
+        ):
+            logger.error(
+                "trend_stress_incomplete",
+                extra={
+                    "player": player_id,
+                    "market": market,
+                    "window": selection["window"],
+                    "split": selection["split"],
+                },
+            )
+            raise ApiError(
+                500,
+                "trend_stress_incomplete",
+                "The trend stress test of this answer could not be verified, so none is given.",
+            )
+        overtime = out["ot_reported"]
+        return t.seal(
+            TrendStressOut(
+                as_of=out["as_of"],
+                verdict=out["verdict"],
+                recent=TrendSampleOut(
+                    over_count=out["recent_over_count"],
+                    sample_size=out["recent_sample_size"],
+                    rate=out["recent_rate"],
+                ),
+                baseline=TrendBaselineOut(
+                    over_count=out["baseline_over_count"],
+                    sample_size=out["baseline_sample_size"],
+                    rate=out["baseline_rate"],
+                    ci_low=out["baseline_ci_low"],
+                    ci_high=out["baseline_ci_high"],
+                ),
+                shared_games=out["shared_games"],
+                same_games=out["same_games"],
+                material_change=out["material_change"],
+                leave_one_out=TrendLeaveOneOutOut(
+                    flag=out["loo_flag"],
+                    rate_low=out["loo_rate_low"],
+                    rate_high=out["loo_rate_high"],
+                    baseline_rate_low=out["loo_baseline_rate_low"],
+                    baseline_rate_high=out["loo_baseline_rate_high"],
+                ),
+                overtime=TrendOvertimeOut(
+                    reported=overtime,
+                    unknown_games=out["ot_unknown_games"],
+                    recent_games=out["ot_recent_games"],
+                    baseline_games=out["ot_baseline_games"],
+                    recent=TrendSampleOut(
+                        over_count=out["ot_recent_over_count"],
+                        sample_size=out["ot_recent_sample_size"],
+                        rate=out["ot_recent_rate"],
+                    )
+                    if overtime
+                    else None,
+                    baseline=TrendSampleOut(
+                        over_count=out["ot_baseline_over_count"],
+                        sample_size=out["ot_baseline_sample_size"],
+                        rate=out["ot_baseline_rate"],
+                    )
+                    if overtime
+                    else None,
+                    flag=out["ot_flag"],
+                ),
             )
         )
 

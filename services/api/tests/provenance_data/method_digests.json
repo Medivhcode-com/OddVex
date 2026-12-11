@@ -189,6 +189,11 @@
   "seeded_sha256": "c40d3d5c624b130850220832f4abc865e3f0bfdab66232255b65ee51cf892c57",
   "vectors_sha256": "4a5e773289a8c8d43b5f695f3f5cca680d4411db7a106d6ae6a01222cb5bdfcf"
  },
+ "prop.trend_stress@1": {
+  "retired": false,
+  "seeded_sha256": "330d325b8c19cb7b1171e843ce08241f49f83ba4d51b929b19eb73736d001f94",
+  "vectors_sha256": "97c345ea73e1bdf0c8456a48f68d692e8b004da4ae0c41af2b8e17c688ead88e"
+ },
  "records.loss_estimate@1": {
   "retired": false,
   "seeded_sha256": "6508ffd10fec0a8a4a029a9c1601ff2901bd614777cff535849e657ba7c2ca0a",

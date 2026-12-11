@@ -306,6 +306,11 @@ def _expected_board_inputs(
         offers = provider.get_prop_offers(player, market) if body["next_event"] else []
         found["offers"] = codecs.offers(offers)
         found["log"] = codecs.game_log(provider.get_player_game_log(player), market)
+    elif carrier.model == "TrendStressOut":
+        player = case.path.rsplit("/", 2)[1]
+        market = case.params["market"]
+        found["offers"] = codecs.offers(provider.get_prop_offers(player, market))
+        found["trend_log"] = codecs.trend_log(provider.get_player_game_log(player), market)
     elif carrier.model == "PropBoardRowOut":
         player = body["player"]["id"]
         market = body["market"]

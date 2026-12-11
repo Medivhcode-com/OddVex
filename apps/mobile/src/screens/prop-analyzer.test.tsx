@@ -1,8 +1,11 @@
 import { render, screen, within } from '@testing-library/react-native';
 
 import { GameLogChart } from '@/components/game-log-chart';
-import { PropAnalysisView, rangeText, sampleText } from '@/screens/prop-analyzer';
-import { now, propAnalysis } from '@/test/fixtures';
+import { PropAnalysisView, PropAnalyzerScreen, rangeText, sampleText } from '@/screens/prop-analyzer';
+import { installFetch, jsonResponse } from '@/test/api';
+import { now, propAnalysis, trendStress } from '@/test/fixtures';
+import { WithFlags } from '@/test/flags';
+import { fakeSession, WithSession } from '@/test/session';
 
 describe('prop analyzer text', () => {
   it('states the sample as counts and mentions excluded pushes', () => {
@@ -91,5 +94,48 @@ describe('GameLogChart', () => {
     expect(screen.getByText('28', hidden)).toBeOnTheScreen();
     expect(screen.getAllByText('vIVF', hidden)).toHaveLength(3);
     expect(screen.getAllByText('@IVF', hidden)).toHaveLength(2);
+  });
+});
+
+describe('trend stress test (F10)', () => {
+  function serveProps(fetchMock: jest.Mock) {
+    fetchMock.mockImplementation(async (url: string) => {
+      const path = String(url).replace('http://localhost:8000', '');
+      if (path.startsWith('/v1/players/plr_1/props')) {
+        return jsonResponse(path.includes('trend_stress=true') ? { ...propAnalysis, trend_stress: trendStress } : propAnalysis);
+      }
+      throw new Error(`Unexpected request to ${path}`);
+    });
+  }
+
+  async function renderScreen(flags: Record<string, boolean>) {
+    const { fetchMock, sent } = installFetch();
+    serveProps(fetchMock);
+    await render(
+      <WithSession value={fakeSession({ user: null })}>
+        <WithFlags flags={flags}>
+          <PropAnalyzerScreen playerId="plr_1" />
+        </WithFlags>
+      </WithSession>,
+    );
+    expect(await screen.findByText('Points against the line')).toBeOnTheScreen();
+    return sent().map((request) => request.path);
+  }
+
+  it('sends the request of before and shows nothing while the flag is off', async () => {
+    const paths = await renderScreen({ trend_stress: false });
+    expect(paths).toEqual(['/v1/players/plr_1/props?window=10&split=all']);
+    expect(screen.queryByText('Trend stress test')).toBeNull();
+  });
+
+  it('asks for the member and shows it only while the flag is on', async () => {
+    const paths = await renderScreen({ trend_stress: true });
+    expect(paths).toEqual(['/v1/players/plr_1/props?window=10&split=all&trend_stress=true']);
+    expect(await screen.findByText('Trend stress test')).toBeOnTheScreen();
+  });
+
+  it('shows the panel under the caveat when the answer carries the member', async () => {
+    await render(<PropAnalysisView data={{ ...propAnalysis, trend_stress: trendStress }} now={now} />);
+    expect(screen.getByText('Fragile: dropping one game or leaving out overtime games changes this')).toBeOnTheScreen();
   });
 });

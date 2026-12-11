@@ -591,3 +591,17 @@ describe('community and logout', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });
+
+describe('getPlayerProps', () => {
+  it('sends trend_stress=true only when asked (F10)', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({}));
+    await client.getPlayerProps('plr 1', { market: 'points', window: '5', split: 'all' });
+    await client.getPlayerProps('plr 1', { market: 'points', window: '5', split: 'all', trendStress: false });
+    await client.getPlayerProps('plr 1', { market: 'points', window: '5', split: 'all', trendStress: true });
+    expect(fetchMock.mock.calls.map(([url]) => String(url).replace(API_URL, ''))).toEqual([
+      '/v1/players/plr%201/props?market=points&window=5&split=all',
+      '/v1/players/plr%201/props?market=points&window=5&split=all',
+      '/v1/players/plr%201/props?market=points&window=5&split=all&trend_stress=true',
+    ]);
+  });
+});
