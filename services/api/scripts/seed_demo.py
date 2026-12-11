@@ -22,7 +22,18 @@ on in the target database. ``--with-community`` turns the ``community`` and
 
     python scripts/seed_demo.py --with-community
 
-Refuses to run when ODDVEX_ENV=production unless --allow-production is passed.
+``--as-of=<timestamp>`` (ISO 8601 with a UTC offset or Z; ``--as-of <timestamp>`` works
+too) runs the seed as if it were that moment: it is the seed's "now" and the synthetic
+provider's clock, so the same timestamp always gives the same synthetic world (which
+events are final, which are upcoming). Tests use it to make runs reproducible:
+
+    python scripts/seed_demo.py --with-community --as-of=2026-06-15T18:00:00Z
+
+A timestamp without an offset, or one that does not parse, is refused (exit code 2).
+
+Refuses to run when ODDVEX_ENV=production unless --allow-production is passed. In
+production --as-of is always refused, even with --allow-production: a production run
+uses the real clock.
 """
 
 from __future__ import annotations
@@ -48,8 +59,48 @@ from oddvex_api.main import build_provider
 from oddvex_api.seed import DEMO_ADMIN_EMAIL, DEMO_EMAIL, seed_demo
 
 
+def parse_as_of(argv: list[str]) -> datetime | None:
+    """The moment given with ``--as-of=T`` or ``--as-of T``, in UTC; ``None`` without it.
+
+    Raises ``ValueError`` (one line) for a missing value, a value that is not an ISO 8601
+    timestamp, or a timestamp without a UTC offset.
+    """
+    for index, arg in enumerate(argv):
+        if arg == "--as-of":
+            if index + 1 >= len(argv):
+                raise ValueError("--as-of needs a value, e.g. --as-of=2026-06-15T18:00:00Z")
+            value = argv[index + 1]
+        elif arg.startswith("--as-of="):
+            value = arg.removeprefix("--as-of=")
+        else:
+            continue
+        try:
+            moment = datetime.fromisoformat(value)
+        except ValueError:
+            raise ValueError(
+                f"--as-of {value!r} is not an ISO 8601 timestamp, e.g. 2026-06-15T18:00:00Z"
+            ) from None
+        if moment.utcoffset() is None:
+            raise ValueError(
+                f"--as-of {value!r} has no UTC offset; add one, e.g. 2026-06-15T18:00:00Z"
+            )
+        return moment.astimezone(UTC)
+    return None
+
+
 def main(argv: list[str]) -> int:
+    try:
+        as_of = parse_as_of(argv)
+    except ValueError as error:
+        print(f"Refusing to seed: {error}.", file=sys.stderr)
+        return 2
     settings = get_settings()
+    if settings.is_production and as_of is not None:
+        print(
+            "Refusing --as-of when ODDVEX_ENV=production: a production run uses the real clock.",
+            file=sys.stderr,
+        )
+        return 2
     if settings.is_production and "--allow-production" not in argv:
         print("Refusing to seed demo data when ODDVEX_ENV=production.", file=sys.stderr)
         return 2
@@ -57,7 +108,7 @@ def main(argv: list[str]) -> int:
     if settings.should_auto_create_tables:
         Base.metadata.create_all(engine)
     with make_session_factory(engine)() as session:
-        now = datetime.now(UTC)
+        now = as_of or datetime.now(UTC)
         # Same seed as the app, so the gradeable demo bets point at events the API serves.
         provider = build_provider(settings, clock=lambda: now)
         created = seed_demo(
@@ -82,6 +133,8 @@ def main(argv: list[str]) -> int:
             select(func.count()).select_from(Notification).where(Notification.user_id == user_id)
         )
         admin_role = session.scalar(select(User.role).where(User.email == DEMO_ADMIN_EMAIL))
+    if as_of is not None:
+        print(f"Clock set with --as-of: {as_of.isoformat()}.")
     print(f"Demo user {DEMO_EMAIL} ready; {created} bet(s) created this run.")
     print(f"The demo user has {alerts} alert rule(s) and {notifications} notification(s).")
     if community_on:
