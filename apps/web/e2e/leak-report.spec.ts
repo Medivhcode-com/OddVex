@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { setFlag, sidewaysOverflow, signUp } from "./helpers";
+import { bodyShown, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /**
  * Leak Report (F03): the page is not found and the tracker has no link while either flag is
@@ -19,6 +19,7 @@ test.describe("leak report", () => {
     await setFlag(request, "leak_report", true);
     expect((await page.goto("/app/tracker/leak"))?.status()).toBe(404);
     await page.goto("/app/tracker");
+    await bodyShown(page);
     await expect(page.getByRole("link", { name: "Leak Report" })).toHaveCount(0);
   });
 

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Request } from "@playwright/test";
 import { expect, test, type Page } from "./fixtures";
-import { API, openMoreOnPhone, PASSWORD, setFlag, sidewaysOverflow, signUp } from "./helpers";
+import { API, bodyShown, openMoreOnPhone, PASSWORD, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /**
  * P0.4, the "Done when" line on the web: a change on one client appears on the other. The browser is one client; a
@@ -149,6 +149,7 @@ test.describe("profile settings", () => {
       await expect(price).toHaveText(/^[+−]\d+$/);
       await tabComesBack(page);
       await page.goto("/app/settings");
+      await bodyShown(page);
       await expect(page.getByRole("heading", { name: "Profile" })).toHaveCount(0);
       const toggle = page.getByRole("group", { name: "Odds format" }).first();
       // The text the toggle had before P0.4 (shown capitalised), so its accessible names are unchanged too.

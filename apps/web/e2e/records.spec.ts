@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "./fixtures";
-import { setFlag, sidewaysOverflow, signUp } from "./helpers";
+import { bodyShown, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /**
  * F05 records pack on the web: import a synthetic statement, read the report, download the PDF. Fictional
@@ -56,6 +56,7 @@ test.describe("records pack", () => {
   test("is not there while its flag is off", async ({ page, request }) => {
     await setFlag(request, "records_pack", false);
     await signUp(page, "records-off");
+    await bodyShown(page);
     await expect(page.getByRole("link", { name: "Records and tax" })).toHaveCount(0);
     const response = await page.goto(PAGE);
     expect(response?.status()).toBe(404);

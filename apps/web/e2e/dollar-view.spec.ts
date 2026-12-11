@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { APIRequestContext, Request } from "@playwright/test";
 import { expect, test, type Page } from "./fixtures";
-import { API, PASSWORD, setFlag, sidewaysOverflow, signUp } from "./helpers";
+import { API, bodyShown, PASSWORD, setFlag, sidewaysOverflow, signUp } from "./helpers";
 
 /**
  * F06 Dollar View, the "Done when" line on the web: the toggle persists in the profile and applies on the odds, value,
@@ -211,6 +211,7 @@ test.describe("Dollar View", () => {
     calls.length = 0;
     for (const path of ["/app/odds", "/app/value", "/app/props", "/app/tracker", `/app/games/${upcoming.id}`]) {
       await page.goto(path);
+      await bodyShown(page);
       await expect(page.locator("main")).not.toContainText("per $100");
       await expect(page.getByTestId("dollar-amounts")).toHaveCount(0);
     }
