@@ -342,3 +342,12 @@ removed.
 | `tracker.summary@1` | facts | no | Totals and breakdowns over settled bets (void bets out of staked), the mean CLV of every bet with one, and cumulative profit by UTC settlement date. |
 | `tracker.unsettled@1` | bet | no | No payout or profit is recorded for the bet: it is pending, or it was imported settled without an amount. |
 | `value.best_vs_consensus@1` | quotes, clock | no | The best open, non-stale price of an outcome against the mean no-vig probability of at least two other books on the same line, and its expected value per unit staked if that mean were the true probability. |
+| `records.loss_estimate@1` | wagers, period, rules | no | The lesser of the rule's loss fraction times the tax year's losses, rounded half up to the cent, and its winnings, over the same bets as `records.tax_year`; nothing when no rule covers the year (F05, `tax_estimate` flag; an estimate, not tax advice). |
+| `records.tax_year@1` | wagers, statements, period, clock | no | Winnings, losses and net of the settled bets whose settlement date (placement when there is none) in the chosen time zone falls in the tax year, by sportsbook and day, in exact cents (`Decimal`, never a float; an input with more than two places is refused); each statement-covered day compared with the tracker; and the runs of days no statement covers up to today (F05). |
+
+**Records (F05) and time zones.** A wager's local date comes from `zoneinfo`, which reads the
+system's zone files first and the `tzdata` package second, so CI (Ubuntu's files) and the API
+image (the `tzdata` wheel) can use different releases of the data. The curated vectors and the
+seeded sampler of `records.tax_year@1` therefore use only the eight time zones a report offers
+and dates from 2008 on, where every release agrees; a tzdata release cannot move the pinned
+digest. Every amount is exact cents: a sum of ten profits of 0.10 and 0.20 is `1.50`.

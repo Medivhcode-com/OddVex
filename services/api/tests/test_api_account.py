@@ -89,6 +89,8 @@ def test_export_contains_everything_of_mine_and_nothing_else(client: TestClient,
         # Added with the sync inbox (F02); null for a user with no inbox rows.
         "sync_inbox_resolutions",
         "sync_source_records",
+        # Added with the records pack (F05); empty for a user who has imported nothing.
+        "records_statements",
     }
     assert body["sync_inbox_resolutions"] is None and body["sync_source_records"] is None
     assert body["format_version"] == 1

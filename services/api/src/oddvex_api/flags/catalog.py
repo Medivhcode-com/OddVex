@@ -141,6 +141,19 @@ _SPECS = (
         "bets, staking reminder, watchlist and alerts (GET /v1/me/today). Off: the route "
         "answers 404 and web and mobile show the watchlist as before.",
     ),
+    FlagSpec(
+        "records_pack",
+        False,
+        "Records pack and tax center: tax-year winnings and losses by sportsbook and day, "
+        "statement and CSV import, reconciliation, and a preparer packet. Off by default.",
+    ),
+    FlagSpec(
+        "tax_estimate",
+        False,
+        "Adds an estimate of deductible gambling losses under the federal 90% rule to the "
+        "records pack (needs `records_pack` too). Off until a lawyer has reviewed the "
+        "wording (OQ-70).",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

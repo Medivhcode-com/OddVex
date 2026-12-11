@@ -46,10 +46,12 @@ from .provenance_support import (
     leaves,
     run_case,
 )
+from .records_support import RECORDS_CASES, prepare_records
 
 #: The cases whose carriers are bound (all of them once the build is complete), and the
-#: cases of the operations feature items added to the scope.
-BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES]
+#: cases of the operations feature items added to the scope (F01, F03), and the cases F05
+#: adds (its records report), which are compared with this build's own default answers.
+BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES, *RECORDS_CASES]
 _ITEM_NAMES = {case.name for case in ITEM_CASES}
 PROVENANCE = {"provenance": "true"}
 _CLOCKS = {"frozen": FROZEN_NOW, "later": LATER_NOW}
@@ -65,6 +67,8 @@ class Recorded:
     item_defaults: dict[str, Any]
     accounts: Accounts
     frozen: TestClient
+    #: The default body (no parameter) of each case without a baseline file.
+    defaults: dict[str, Any]
 
 
 @pytest.fixture(scope="module")
@@ -90,6 +94,7 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
         frozen = clients("frozen")
         accounts = build_tracker_accounts(frozen, PROVENANCE)
         build_item_accounts(frozen, accounts)
+        prepare_records(frozen, accounts.headers["main"])
         doc = frozen.app.openapi()  # type: ignore[attr-defined]
         bodies: dict[str, Any] = {}
         carriers: dict[str, list[Carrier]] = {}
@@ -103,6 +108,10 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             status, content = run_case(case, clients(case.clock), accounts)
             assert status == 200, (case.name, status, content[:400])
             item_defaults[case.name] = json.loads(content)
+        defaults = {
+            case.name: json.loads(run_case(case, clients(case.clock), accounts)[1])
+            for case in RECORDS_CASES
+        }
         yield Recorded(
             doc,
             {c.name: c for c in BOUND_CASES},
@@ -111,6 +120,7 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             item_defaults,
             accounts,
             frozen,
+            defaults,
         )
 
 
@@ -170,6 +180,7 @@ def test_in_scope_routes_return_provenance_for_each_numeric_field(recorded: Reco
     assert {recorded.cases[n].operation for n in checked_per_case} == {
         *IN_SCOPE_OPERATIONS,
         *ITEM_OPERATIONS,
+        *(case.operation for case in RECORDS_CASES),
     }
 
 
@@ -433,7 +444,10 @@ def test_body_without_provenance_members_equals_the_default_body(recorded: Recor
             continue
         if case.tracker:
             body = normalize(body)
-        if body != json.loads(baseline_path(case).read_bytes()):
+        if name in recorded.defaults:
+            if body != recorded.defaults[name]:
+                different.append(name)
+        elif body != json.loads(baseline_path(case).read_bytes()):
             different.append(name)
     assert different == []
 

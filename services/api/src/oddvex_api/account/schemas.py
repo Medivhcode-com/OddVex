@@ -16,6 +16,7 @@ from ..notifications.schemas import (
     StakeReminderOut,
 )
 from ..profile.schemas import ProfileSettingsExportOut
+from ..records.schemas import ExportedStatementOut
 from ..sync.schemas import SyncConnectionOut, SyncRunOut
 from ..watchlist.schemas import WatchlistItemOut
 
@@ -34,7 +35,7 @@ class ExportAuditEntryOut(BaseModel):
 class ExportGrantOut(BaseModel):
     """Something an administrator gave the account (P0.3). No administrator id."""
 
-    key: str = Field(description="premium, pro or pass.")
+    key: str = Field(description="premium, pro, pass, or a one-time unlock such as records_unlock.")
     league: str | None = Field(default=None, description="The league of a pass.")
     starts_at: datetime
     ends_at: datetime | None = Field(default=None, description="Exclusive. Null: no end.")
@@ -114,5 +115,13 @@ class AccountExportOut(BaseModel):
         description=(
             "Sync inbox (F02): what the sync source last sent for each imported bet. "
             "Null when there is none. Added later; optional for older clients."
+        ),
+    )
+    records_statements: list[ExportedStatementOut] = Field(
+        default_factory=list,
+        description=(
+            "Statements and tracker files you imported into the records pack, each with its "
+            "lines as stored, oldest first. Empty if you imported none. Added later; older "
+            "clients ignore it."
         ),
     )

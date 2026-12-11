@@ -18,6 +18,8 @@ dependencies = [
     "psycopg[binary]>=3.2,<4.0",
     "argon2-cffi>=23.1,<26.0",
     "pyjwt>=2.9,<3.0",
+    # Time zone data for zoneinfo where the image has no system zone files (F05 records).
+    "tzdata>=2025.2",
 ]
 
 [project.optional-dependencies]
@@ -27,6 +29,8 @@ dev = [
     "hypothesis>=6.115,<7.0",
     "ruff>=0.8,<1.0",
     "mypy>=1.13,<3.0",
+    # F05: an independent parser proves the preparer packet PDF opens. Not used by the API.
+    "pypdf>=5,<7",
 ]
 # Only for scripts/build_replay_data.py, which reads Parquet. Not needed to run the API.
 replay = ["pyarrow>=17,<25"]

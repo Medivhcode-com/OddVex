@@ -134,6 +134,16 @@
   "seeded_sha256": "c40d3d5c624b130850220832f4abc865e3f0bfdab66232255b65ee51cf892c57",
   "vectors_sha256": "4a5e773289a8c8d43b5f695f3f5cca680d4411db7a106d6ae6a01222cb5bdfcf"
  },
+ "records.loss_estimate@1": {
+  "retired": false,
+  "seeded_sha256": "6508ffd10fec0a8a4a029a9c1601ff2901bd614777cff535849e657ba7c2ca0a",
+  "vectors_sha256": "b2bf7a5f31be58d9c73ff66a54478f5aaa191d4f88a0152723f820d59861180e"
+ },
+ "records.tax_year@1": {
+  "retired": false,
+  "seeded_sha256": "9f1395a79a34eb06469735efadfafbd0a0acd8a2b8ab7e196c9f52d42e7586b7",
+  "vectors_sha256": "3cb427e8b83763d37bcb0edb97b2e360df92c32cf5c74adb4b24dcd6d9fa9c2c"
+ },
  "tracker.analytics@1": {
   "retired": false,
   "seeded_sha256": "8c86e38d8d92d4dbda1e0b7a399f18c6c0f5e7123a2c57f00cdf87e629f920b7",

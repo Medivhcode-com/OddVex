@@ -1063,3 +1063,47 @@ def _set_user_search_key(_mapper: Any, _connection: Any, target: User) -> None:
 @event.listens_for(Bet, "before_update")
 def _set_bet_sportsbook_key(_mapper: Any, _connection: Any, target: Bet) -> None:
     target.sportsbook_key = fold(target.sportsbook)
+
+
+# ------------------------------------------------------------- records pack (F05)
+class RecordsStatement(Base):
+    """One imported sportsbook statement or tracker CSV (F05). The raw file is never
+    kept: only the values below and its rows. ``books`` is the file's sportsbooks as
+    ``[[name, key], ...]`` (at most 25; ``key`` is ``textnorm.fold(name)``), stored once
+    here instead of on every row. Written only by ``records/statements.py``; removed by
+    the user, or with the account through the foreign key."""
+
+    __tablename__ = "records_statements"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    #: sportsbook_statement | tracker_csv: a label only, both follow the same rules.
+    kind: Mapped[str] = mapped_column(String(24))
+    label: Mapped[str] = mapped_column(String(80))
+    #: The one sportsbook of the file, or null when its rows carry a sportsbook column.
+    sportsbook: Mapped[str | None] = mapped_column(String(80))
+    books: Mapped[list[list[str]]] = mapped_column(JSON)
+    period_start: Mapped[date] = mapped_column(Date)
+    period_end: Mapped[date] = mapped_column(Date)
+    row_count: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+
+class RecordsStatementRow(Base):
+    """One wager line of an imported statement, its values as written in the file:
+    either ``profit``, or ``stake`` and ``payout``. ``book`` indexes the statement's
+    ``books``."""
+
+    __tablename__ = "records_statement_rows"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    statement_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("records_statements.id", ondelete="CASCADE"), index=True
+    )
+    book: Mapped[int] = mapped_column(Integer)
+    settled_on: Mapped[date] = mapped_column(Date)
+    profit: Mapped[Decimal | None] = mapped_column(MONEY)
+    stake: Mapped[Decimal | None] = mapped_column(MONEY)
+    payout: Mapped[Decimal | None] = mapped_column(MONEY)

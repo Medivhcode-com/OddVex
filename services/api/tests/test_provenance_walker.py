@@ -98,8 +98,23 @@ def _types(node: dict[str, Any]) -> set[str]:
     return found
 
 
+def _formats(node: dict[str, Any]) -> set[str]:
+    found: set[str] = {node["format"]} if "format" in node else set()
+    for key in ("anyOf", "oneOf"):
+        for item in node.get(key, []):
+            found |= _formats(item)
+    if "items" in node:
+        found |= _formats(node["items"])
+    return found
+
+
 def _numeric(prop: dict[str, Any]) -> bool:
-    return bool(_types(prop) & {"number", "integer"}) or "PriceOut" in set(_refs(prop))
+    """A number, a ``PriceOut``, or decimal text (``format: decimal``, F05's ``Money``)."""
+    return (
+        bool(_types(prop) & {"number", "integer"})
+        or "decimal" in _formats(prop)
+        or "PriceOut" in set(_refs(prop))
+    )
 
 
 def _list_of(prop: dict[str, Any]) -> bool:
@@ -295,8 +310,9 @@ def test_scope_is_a_partition(doc: dict[str, Any]) -> None:
     # And the exact count for this chain, so an operation that dropped the parameter and
     # left the scope together fails here, and the next item that changes the scope must
     # update it: 21 from P0.2; F01, check_bet_slip; F03, get_leak_report,
-    # get_leak_report_breakdown and P0.1's get_bet_placement_prices (made a carrier by F03).
-    assert len(SCOPE_OPERATIONS) == 25
+    # get_leak_report_breakdown and P0.1's get_bet_placement_prices (made a carrier by F03);
+    # F05, get_tax_year_report.
+    assert len(SCOPE_OPERATIONS) == 26
     assert bearing >= SCOPE_OPERATIONS
 
 
@@ -346,9 +362,18 @@ def _carrier_models() -> dict[str, Any]:
     from oddvex_api.bets import schemas as bet_schemas
     from oddvex_api.checkbet import schemas as checkbet_schemas
     from oddvex_api.leak import schemas as leak_schemas
+    from oddvex_api.records import schemas as records_schemas
 
     found: dict[str, Any] = {}
-    modules = (schemas, bet_schemas, quant_routes, checkbet_schemas, archive_schemas, leak_schemas)
+    modules = (
+        schemas,
+        bet_schemas,
+        quant_routes,
+        checkbet_schemas,
+        archive_schemas,
+        leak_schemas,
+        records_schemas,
+    )
     for module in modules:
         for value in vars(module).values():
             if (

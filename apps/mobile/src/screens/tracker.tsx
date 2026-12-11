@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { describeError, getBets, getBetSummary, getLeagues, getSyncConnections, getSyncProviders } from '@/api/client';
+import { describeError, getBets, getBetSummary, getEntitlements, getLeagues, getSyncConnections, getSyncProviders } from '@/api/client';
+import { mayUse } from '@/api/entitlements';
 import type { Bet, League } from '@/api/types';
 import { AutoSettleButton } from '@/components/auto-settle';
 import { BetCard } from '@/components/bet-card';
@@ -86,6 +87,12 @@ function SignedIn({ userId }: { userId: string }) {
   const leakFlag = useFlag('leak_report');
   const archiveFlag = useFlag('snapshot_archive');
   const leakOn = leakFlag && archiveFlag;
+  // F05: the records pack's entry point, with its flag on and the server's "yes". No request while the flag is off.
+  const recordsOn = useFlag('records_pack');
+  const recordsAccess = useResource(`records-entitlements:${userId}:${recordsOn}`, (signal) =>
+    recordsOn ? getEntitlements(signal) : Promise.resolve(null),
+  );
+  const recordsLink = recordsOn && mayUse(recordsAccess.data, 'records_pack');
   const summary = useResource(`bet-summary:${userId}`, getBetSummary, revision.bets);
   const openBets = useResource(`bets-open:${userId}`, (signal) => getBets({ status: 'pending', limit: OPEN_LIMIT }, signal), revision.bets);
   const settledBets = useSettledBets(userId, revision.bets);
@@ -167,6 +174,14 @@ function SignedIn({ userId }: { userId: string }) {
 
           {inboxOn ? <SyncInboxEntry userId={userId} /> : null}
           {leakOn ? <LeakReportEntry userId={userId} /> : null}
+          {recordsLink ? (
+            <Panel>
+              <View style={styles.block}>
+                <PanelHeading title="Records and tax" description="Winnings and losses by tax year, sportsbook and day, compared with statements you import." />
+                <Button label="Open records" variant="secondary" onPress={() => router.push('/records')} />
+              </View>
+            </Panel>
+          ) : null}
 
           <Panel>
             <View style={styles.block}>

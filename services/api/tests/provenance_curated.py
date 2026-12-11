@@ -1942,3 +1942,226 @@ CURATED["check.slip"] = [
         {"status": None, "legs_counted": None},
     ),
 ]
+
+# ------------------------------------------------------------- records (F05)
+_NY = {"tax_year": 2026, "time_zone": "America/New_York"}
+_END = {"now": "2027-01-02T12:00:00Z"}
+_RULE = [
+    {
+        "first_tax_year": 2026,
+        "last_tax_year": None,
+        "loss_fraction": "0.90",
+        "checked_on": "2026-12-03",
+        "citation": "26 U.S.C. 165(d), as amended by Public Law 119-21 (2025), section 70114",
+    }
+]
+
+
+def _wager(profit: str | None, when: str, key: str = "book a", name: str = "Book A") -> list[Any]:
+    return [key, name, profit, when, "settled"]
+
+
+def _two(winnings: str, losses: str) -> list[list[Any]]:
+    return [
+        _wager(winnings, "2026-05-01T18:00:00Z"),
+        _wager(f"-{losses}", "2026-06-01T18:00:00Z"),
+    ]
+
+
+CURATED["records.tax_year"] = [
+    # An empty year: zeros as "0.00", no sportsbook, through 31 December.
+    (
+        {"wagers": [], "statements": [], "period": _NY, "clock": _END},
+        {
+            "totals.wagers": 0,
+            "totals.winnings": "0.00",
+            "totals.net": "0.00",
+            "through": "2026-12-31",
+            "by_sportsbook[*].sportsbook": [],
+            "missing_periods[*].start": [],
+        },
+    ),
+    # The year boundaries in New York: 03:00 UTC on 1 January 2026 is 2025; 04:30 UTC on 1
+    # January 2027 is 31 December 2026; 05:30 UTC on 1 January 2026 is 1 January 2026.
+    (
+        {
+            "wagers": [
+                _wager("-50.00", "2026-01-01T03:00:00Z"),
+                _wager("100.00", "2026-01-01T05:30:00Z"),
+                _wager("77.77", "2027-01-01T04:30:00Z"),
+            ],
+            "statements": [],
+            "period": _NY,
+            "clock": _END,
+        },
+        {
+            "totals.wagers": 2,
+            "totals.winnings": "177.77",
+            "totals.losses": "0.00",
+            "days[*].date": ["2026-01-01", "2026-12-31"],
+            "missing_periods[*].days": [365],
+            "missing_periods[*].wagers": [2],
+            "counted[*].line": [1, 2],
+        },
+    ),
+    # Ten profits of 0.10 and 0.20 on one day: exactly 1.50 (a float sum is not).
+    (
+        {
+            "wagers": [
+                _wager("0.10" if n % 2 == 0 else "0.20", f"2026-07-04T16:0{n}:00Z")
+                for n in range(10)
+            ],
+            "statements": [],
+            "period": _NY,
+            "clock": _END,
+        },
+        {"days[*].winnings": ["1.50"], "days[*].wagers": [10], "totals.net": "1.50"},
+    ),
+    # A statement for January to March, today 15 June: the gap runs 1 April to 15 June;
+    # a stake and payout row is payout - stake; the covered day matches.
+    (
+        {
+            "wagers": [
+                _wager("9.09", "2026-02-10T18:00:00Z"),
+                _wager("-5.00", "2026-05-10T18:00:00Z"),
+            ],
+            "statements": [
+                [
+                    "st_1",
+                    "2026-01-01",
+                    "2026-03-31",
+                    [["Book A", "book a"]],
+                    [[0, "2026-02-10", None, "10.00", "19.09"]],
+                ]
+            ],
+            "period": _NY,
+            "clock": {"now": "2026-06-15T16:00:00Z"},
+        },
+        {
+            "through": "2026-06-15",
+            "missing_periods[*].start": ["2026-04-01"],
+            "missing_periods[*].end": ["2026-06-15"],
+            "missing_periods[*].days": [76],
+            "missing_periods[*].wagers": [1],
+            "by_sportsbook[*].covered_days": [90],
+            "by_sportsbook[*].status": ["match"],
+            "days[*].status": ["match", "not_covered"],
+        },
+    ),
+    # A statement with one net line per day: the net matches, the split does not.
+    (
+        {
+            "wagers": [
+                _wager("45.45", "2026-01-03T23:00:00Z"),
+                _wager("-20.00", "2026-01-04T00:00:00Z"),
+            ],
+            "statements": [
+                [
+                    "st_1",
+                    "2026-01-01",
+                    "2026-01-31",
+                    [["Book A", "book a"]],
+                    [[0, "2026-01-03", "25.45", None, None]],
+                ]
+            ],
+            "period": _NY,
+            "clock": _END,
+        },
+        {
+            "days[*].status": ["net_matches"],
+            "by_sportsbook[*].status": ["net_matches"],
+            "by_sportsbook[*].difference_winnings": ["-20.00"],
+            "by_sportsbook[*].difference_net": ["0.00"],
+        },
+    ),
+    # A book that dates in UTC: 23:30 New York on 3 January is 4 January on the
+    # statement. Both days differ; the covered totals match.
+    (
+        {
+            "wagers": [_wager("10.00", "2026-01-04T04:30:00Z")],
+            "statements": [
+                [
+                    "st_1",
+                    "2026-01-01",
+                    "2026-01-31",
+                    [["BOOK A", "book a"]],
+                    [[0, "2026-01-04", "10.00", None, None]],
+                ]
+            ],
+            "period": _NY,
+            "clock": _END,
+        },
+        {
+            "days[*].date": ["2026-01-03", "2026-01-04"],
+            "days[*].status": ["differs", "differs"],
+            "by_sportsbook[*].status": ["total_matches"],
+            "by_sportsbook[*].sportsbook": ["BOOK A"],
+        },
+    ),
+    # A statement line dated after today in New York (the statement ends on today's UTC
+    # date): it counts and its day is covered; the gap stops at today.
+    (
+        {
+            "wagers": [_wager("4.00", "2026-12-03T01:00:00Z")],
+            "statements": [
+                [
+                    "st_1",
+                    "2026-01-01",
+                    "2026-12-03",
+                    [["Book A", "book a"]],
+                    [[0, "2026-12-03", "6.00", None, None]],
+                ]
+            ],
+            "period": _NY,
+            "clock": {"now": "2026-12-03T02:00:00Z"},
+        },
+        {
+            "through": "2026-12-02",
+            "days[*].date": ["2026-12-02", "2026-12-03"],
+            "days[*].covered": [True, True],
+            "by_sportsbook[*].statement_winnings": ["6.00"],
+            "missing_periods[*].start": [],
+        },
+    ),
+    # Honolulu: 09:59 UTC on 1 January 2027 is still 31 December 2026; a bet without an
+    # amount is counted apart.
+    (
+        {
+            "wagers": [
+                _wager("1.00", "2027-01-01T09:59:00Z"),
+                _wager(None, "2026-03-01T00:00:00Z"),
+            ],
+            "statements": [],
+            "period": {"tax_year": 2026, "time_zone": "Pacific/Honolulu"},
+            "clock": _END,
+        },
+        {"totals.wagers": 1, "totals.wagers_without_amount": 1, "days[*].date": ["2026-12-31"]},
+    ),
+]
+
+CURATED["records.loss_estimate"] = [
+    (
+        {"wagers": _two("10000.00", "8000.00"), "period": _NY, "rules": _RULE},
+        {"loss_cap": "7200.00", "deductible_estimate": "7200.00", "limited_by": "losses"},
+    ),
+    (
+        {"wagers": _two("5000.00", "12000.00"), "period": _NY, "rules": _RULE},
+        {"loss_cap": "10800.00", "deductible_estimate": "5000.00", "limited_by": "winnings"},
+    ),
+    (
+        {"wagers": _two("1234.56", "1000.05"), "period": _NY, "rules": _RULE},
+        {"loss_cap": "900.05", "deductible_estimate": "900.05", "limited_by": "losses"},
+    ),
+    (
+        {"wagers": [_wager("50.00", "2026-05-01T18:00:00Z")], "period": _NY, "rules": _RULE},
+        {"loss_cap": "0.00", "deductible_estimate": "0.00", "limited_by": "losses"},
+    ),
+    (
+        {
+            "wagers": [_wager("-10.00", "2025-05-01T18:00:00Z")],
+            "period": {"tax_year": 2025, "time_zone": "America/New_York"},
+            "rules": _RULE,
+        },
+        {"status": "no_rule_for_year", "loss_cap": None, "losses": "10.00", "wagers": 1},
+    ),
+]

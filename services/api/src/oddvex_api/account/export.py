@@ -53,6 +53,8 @@ from ..db import (
     EntitlementGrant,
     EntitlementUse,
     Notification,
+    RecordsStatement,
+    RecordsStatementRow,
     SyncConnection,
     SyncImportRun,
     User,
@@ -64,6 +66,7 @@ from ..inbox import export as inbox_export
 from ..notifications import service as notifications_service
 from ..profile import service as profile_service
 from ..ratelimit import UserStreamResponse
+from ..records.schemas import ExportedStatementOut, ExportedStatementRowOut
 from ..sync import service as sync_service
 from ..watchlist import service as watchlist_service
 from .schemas import (
@@ -84,6 +87,9 @@ AUDIT_BATCH = 1000
 PICK_BATCH = 200
 COMMENT_BATCH = 1000
 REPORT_BATCH = 1000
+#: Imported statements (F05) per batch. One holds at most 2,000 lines of about 120 B of
+#: JSON each, so a batch of 5 is at most about 1.2 MB of text.
+STATEMENT_BATCH = 5
 
 Key = tuple[datetime, str]
 #: Turns one batch of rows into JSON texts, inside the session that read them.
@@ -233,6 +239,44 @@ def _exported_bet_json(bet: Bet) -> str:
         stored_records=StoredRecordsOut(price=bet.price_record, settle=bet.settle_record),
     )
     return out.model_dump_json()
+
+
+def _statements_json(session: Session, statements: list[RecordsStatement]) -> list[str]:
+    """Imported statements with their lines as stored (F05): one query per batch."""
+    lines: dict[str, list[ExportedStatementRowOut]] = {st.id: [] for st in statements}
+    names = {st.id: [name for name, _ in st.books] for st in statements}
+    for row in session.scalars(
+        select(RecordsStatementRow)
+        .where(RecordsStatementRow.statement_id.in_(list(lines)))
+        .order_by(
+            RecordsStatementRow.statement_id,
+            RecordsStatementRow.settled_on,
+            RecordsStatementRow.id,
+        )
+    ):
+        lines[row.statement_id].append(
+            ExportedStatementRowOut(
+                sportsbook=names[row.statement_id][row.book],
+                settled_on=row.settled_on,
+                profit=None if row.profit is None else str(row.profit),
+                stake=None if row.stake is None else str(row.stake),
+                payout=None if row.payout is None else str(row.payout),
+            )
+        )
+    return [
+        ExportedStatementOut(
+            id=st.id,
+            kind=st.kind,
+            label=st.label,
+            sportsbook=st.sportsbook,
+            sportsbooks=names[st.id],
+            period_start=st.period_start,
+            period_end=st.period_end,
+            created_at=st.created_at,
+            rows=lines[st.id],
+        ).model_dump_json()
+        for st in statements
+    ]
 
 
 def _each(as_json: Callable[[Any], str]) -> ToTexts:
@@ -413,6 +457,14 @@ def _chunks(
                 lambda: inbox_export.BATCH,
                 _each(as_json),
             )
+    streamed["records_statements"] = lambda: _array(
+        session_factory,
+        select(RecordsStatement).where(RecordsStatement.user_id == user_id),
+        RecordsStatement.created_at,
+        RecordsStatement.id,
+        lambda: STATEMENT_BATCH,
+        _statements_json,
+    )
     missing = _missing(head, streamed)
     if missing:  # pragma: no cover - the response model has these keys
         raise RuntimeError(f"AccountExportOut no longer has {missing}")

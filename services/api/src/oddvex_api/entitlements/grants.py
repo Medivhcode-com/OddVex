@@ -43,9 +43,9 @@ MAX_ORGANIZATIONS = 200
 MAX_ACTIVE_KEYS = 5
 MAX_KEY_ROWS = 50
 
-USER_KEYS = ("premium", "pro", "pass")
+USER_KEYS = ("premium", "pro", "pass", "records_unlock")
 ORGANIZATION_KEYS = ("b2b",)
-GrantKey = Literal["premium", "pro", "pass", "b2b"]
+GrantKey = Literal["premium", "pro", "pass", "b2b", "records_unlock"]
 GrantState = Literal["scheduled", "active", "ended", "revoked"]
 
 

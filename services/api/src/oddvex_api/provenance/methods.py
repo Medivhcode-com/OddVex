@@ -11,7 +11,7 @@ import random
 from typing import Any
 
 from ..quant import calculators as calc
-from ..quant import checkbet, leak, market, placement, props
+from ..quant import checkbet, leak, market, placement, props, records
 from ..quant import tracker_bets as t
 from . import samplers as s
 from .registry import Method, register
@@ -595,4 +595,43 @@ _F03 = (
 )
 
 for _method in _F03:
+    register(_method)
+
+# ------------------------------------------------------------- records (F05)
+_R = (
+    Method(
+        "records.tax_year",
+        1,
+        records.tax_year,
+        ("wagers", "statements", "period", "clock"),
+        records.TAX_YEAR_OUTPUTS,
+        "Winnings, losses and net of the settled bets whose settlement date (placement when "
+        "there is none) in the chosen time zone falls in the tax year, by sportsbook and "
+        "day, in exact cents; each statement-covered day compared with the tracker; and the "
+        "runs of days no statement covers up to today.",
+        lambda rng: {
+            "wagers": s.record_wagers(rng),
+            "statements": s.record_statements(rng),
+            "period": s.record_period(rng),
+            "clock": s.record_clock(rng),
+        },
+    ),
+    Method(
+        "records.loss_estimate",
+        1,
+        records.loss_estimate,
+        ("wagers", "period", "rules"),
+        records.LOSS_ESTIMATE_OUTPUTS,
+        "The lesser of the rule's loss fraction times the tax year's losses, rounded half up "
+        "to the cent, and its winnings, over the same bets as records.tax_year; nothing "
+        "when no rule covers the year.",
+        lambda rng: {
+            "wagers": s.record_wagers(rng),
+            "period": s.record_period(rng),
+            "rules": s.record_rules(rng),
+        },
+    ),
+)
+
+for _method in _R:
     register(_method)

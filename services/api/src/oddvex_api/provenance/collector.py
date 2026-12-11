@@ -42,6 +42,11 @@ M = TypeVar("M", bound=BaseModel)
 
 _WHOLE_ACCOUNT = ("get_bet_summary", "get_bet_analytics")
 _LIMITS = dict.fromkeys(_WHOLE_ACCOUNT, WHOLE_ACCOUNT_PROVENANCE_BYTES)
+#: F05: the tax-year report carries every settled bet of the year as an input line (and
+#: once more for the estimate). ``docs/features/f05.md`` gives the arithmetic: an
+#: account with ordinary sportsbook names fits; one at the bet limit with the longest
+#: names in the widest characters is refused (422), never truncated.
+_LIMITS["get_tax_year_report"] = 6 * 1024 * 1024
 
 #: The query parameters that make each operation's answer smaller. An operation that is
 #: not listed has none; its refusal says so instead of naming a parameter.
@@ -67,7 +72,7 @@ def hint_for(operation: str | None) -> str:
     if names:
         listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
         return f"Narrow the request with {listed}."
-    if operation in _WHOLE_ACCOUNT:
+    if operation in (*_WHOLE_ACCOUNT, "get_tax_year_report"):
         return (
             "This account has more bets than one answer can explain. The same request "
             "without provenance still answers."

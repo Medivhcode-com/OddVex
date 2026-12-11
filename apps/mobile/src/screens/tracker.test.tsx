@@ -153,6 +153,46 @@ describe('TrackerScreen', () => {
     expect(router.push).toHaveBeenCalledWith('/analytics');
   });
 
+  // F05: the Records and tax link, one render per test (three renders in one test were slow under load).
+  const recordsEntitled = (enabled: boolean) => () =>
+    jsonResponse({ plan: 'free', preview: false, features: { records_pack: { enabled, limit: null } } });
+
+  async function mountTracker(recordsOn: boolean) {
+    await render(
+      <WithFlags flags={{ records_pack: recordsOn }}>
+        <WithSession value={fakeSession()}>
+          <TrackerScreen />
+        </WithSession>
+      </WithFlags>,
+    );
+  }
+
+  it('shows no Records link and asks nothing for it while its flag is off (F05)', async () => {
+    const { fetchMock, sent } = installFetch();
+    serve(fetchMock, { '/v1/me/entitlements': recordsEntitled(true) });
+    await mountTracker(false);
+    expect(await screen.findByRole('button', { name: 'Log a bet' })).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Open records' })).toBeNull();
+    expect(sent().some((request) => request.path === '/v1/me/entitlements')).toBe(false);
+  });
+
+  it('shows no Records link when the server says no (F05)', async () => {
+    const { fetchMock, sent } = installFetch();
+    serve(fetchMock, { '/v1/me/entitlements': recordsEntitled(false) });
+    await mountTracker(true);
+    expect(await screen.findByRole('button', { name: 'Log a bet' })).toBeOnTheScreen();
+    await waitFor(() => expect(sent().some((request) => request.path === '/v1/me/entitlements')).toBe(true));
+    expect(screen.queryByRole('button', { name: 'Open records' })).toBeNull();
+  });
+
+  it('links to Records with its flag on and the server saying yes (F05)', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock, { '/v1/me/entitlements': recordsEntitled(true) });
+    await mountTracker(true);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Open records' }));
+    expect(router.push).toHaveBeenCalledWith('/records');
+  });
+
   it('shows the performance summary and the open and settled bets', async () => {
     const { fetchMock } = installFetch();
     serve(fetchMock);

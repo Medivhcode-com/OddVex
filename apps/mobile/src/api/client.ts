@@ -62,6 +62,7 @@ import type {
   PropBoardRow,
   PropSplit,
   PropWindow,
+  RecordsOverview,
   StakeReminder,
   SyncConnection,
   SyncDelete,
@@ -72,6 +73,7 @@ import type {
   SyncInboxResolutionPage,
   SyncProvider,
   SyncRun,
+  TaxYearReport,
   User,
   ValueScreen,
   Today,
@@ -374,6 +376,16 @@ export function getBets(
 
 export function getBetSummary(signal?: AbortSignal): Promise<BetSummary> {
   return apiRequest<BetSummary>('/v1/bets/summary', { auth: 'required', signal });
+}
+
+/** The records pack overview: tax years, statements and limits. Behind the `records_pack` flag (F05). */
+export function getRecordsOverview(timeZone: string, signal?: AbortSignal): Promise<RecordsOverview> {
+  return apiRequest<RecordsOverview>(`/v1/records?tz=${encodeURIComponent(timeZone)}`, { auth: 'required', signal });
+}
+
+/** One tax year's winnings and losses by sportsbook and day, computed by the API. Behind `records_pack`. */
+export function getTaxYearReport(year: number, timeZone: string, signal?: AbortSignal): Promise<TaxYearReport> {
+  return apiRequest<TaxYearReport>(`/v1/records/tax-years/${year}?tz=${encodeURIComponent(timeZone)}`, { auth: 'required', signal });
 }
 
 /** Breakdowns of the user's settled bets. Behind the `tracker_analytics` flag. */

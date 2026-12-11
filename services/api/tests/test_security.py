@@ -352,6 +352,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # Today (F04) is behind ``today`` (off) in the same way; ``test_today.py`` repeats it
         # with the flag on (401 without a token, 401 for a suspended account).
         "/v1/me/today",
+        # The records pack (F05) is behind ``records_pack`` (off) in the same way;
+        # ``test_records_access.py`` repeats it with the flag on.
+        "/v1/records",
     )
     checked = 0
     for path, item in schema["paths"].items():

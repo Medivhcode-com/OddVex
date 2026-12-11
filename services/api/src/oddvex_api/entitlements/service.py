@@ -102,6 +102,8 @@ def counts_for_account(grant: GrantFacts | EntitlementGrant, now: datetime) -> b
         return grant.league is None
     if grant.key == "pass":
         return grant.league is not None and grant.ends_at is not None
+    if grant.key in catalog.UNLOCK_KEYS:
+        return grant.league is None
     return False
 
 
@@ -128,7 +130,7 @@ def _most_generous(held: Iterable[tuple[str, Entitlement]]) -> tuple[str, Entitl
 @dataclass(frozen=True, slots=True)
 class Resolution:
     entitlement: Entitlement
-    #: free | premium | pro | pass | b2b | preview; None when not enabled.
+    #: free | premium | pro | pass | unlock | b2b | preview; None when not enabled.
     via: str | None
 
 
@@ -158,7 +160,9 @@ def resolve(
        when ``keys_on``, what each grant active at ``now`` gives: a ``premium`` or ``pro``
        grant without a league gives that column, a ``pass`` with a league and an end
        gives the premium column when the feature is per-league and ``league`` is the
-       pass's league. Any other row gives nothing.
+       pass's league, and an unlock grant (``catalog.UNLOCK_KEYS``) gives the premium
+       column of the one feature whose ``unlocked_by`` names it. Any other row gives
+       nothing.
     4. The answer is the most generous allowance held. It does not depend on the order
        of the grants. Of equals, the first of free, premium, pro, pass is named.
     """
@@ -176,9 +180,11 @@ def resolve(
                 continue
             if grant.key in ("premium", "pro"):
                 held[grant.key] = feature.tier(grant.key)
-            elif feature.per_league and league == grant.league:  # a pass
+            elif grant.key == "pass" and feature.per_league and league == grant.league:
                 held["pass"] = feature.premium
-    order = ("free", "premium", "pro", "pass")
+            elif grant.key in catalog.UNLOCK_KEYS and grant.key == feature.unlocked_by:
+                held["unlock"] = feature.premium
+    order = ("free", "premium", "pro", "pass", "unlock")
     name, best = _most_generous((key, held[key]) for key in order if key in held)
     return _resolution(name, best)
 
