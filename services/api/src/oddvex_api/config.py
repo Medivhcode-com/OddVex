@@ -131,6 +131,11 @@ class Settings(BaseSettings):
     #: every other path keeps ``max_body_bytes``.
     rate_limit_explain_per_minute: int = Field(default=60, ge=1)
     max_explain_body_bytes: int = Field(default=128 * 1024, ge=64 * 1024)
+    #: Open scorecards (F12): requests per minute from one address to the three public
+    #: routes (off with ``rate_limit_enabled``), and series summaries computed at once in
+    #: the process (always on: each holds up to 20,000 records' facts while it runs).
+    rate_limit_scorecards_per_minute: int = Field(default=60, ge=1)
+    scorecard_summaries_at_once: int = Field(default=2, ge=1)
 
     #: Minimum seconds between two lazy alert evaluations for one user (triggered by the
     #: notification read routes). 0 evaluates on every request.

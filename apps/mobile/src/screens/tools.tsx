@@ -9,15 +9,18 @@ import { Button, Notice, Panel, PanelHeading, SkeletonCards } from '@/components
 import { Txt } from '@/components/text';
 import { useResource } from '@/hooks/use-resource';
 import { useFlag } from '@/providers/flags';
+import { ScorecardsEntry } from '@/components/scorecards-entry';
 import { ValueEntry } from '@/components/value-entry';
 import { space } from '@/theme';
 
 export function ToolsScreen() {
   const router = useRouter();
   const valueScreen = useFlag('value_screen');
+  const scorecards = useFlag('open_scorecards');
   return (
     <Screen>
       {valueScreen ? <ValueEntry /> : null}
+      {scorecards ? <ScorecardsEntry /> : null}
       <Txt variant="secondary" tone="muted">
         Each calculator shows its working. Enter odds as American (−110), decimal (1.91) or fractional (10/11).
       </Txt>

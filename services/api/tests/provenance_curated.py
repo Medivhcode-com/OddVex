@@ -436,6 +436,106 @@ def _near_zero(cardinal: int) -> list[Any]:
     ]
 
 
+# ------------------------------------------------------- open scorecards (F12)
+def _ml3(book: str, home: int, draw: int, away: int) -> list[Any]:
+    return [book, "open", FRESH, [["home", None, home], ["draw", None, draw], ["away", None, away]]]
+
+
+def _total(book: str, line: float, over: int, under: int) -> list[Any]:
+    return [book, "open", FRESH, [["over", line, over], ["under", line, under]]]
+
+
+def _flag(
+    market: str,
+    keys: str,
+    outcome: str,
+    group_line: float | None,
+    flagged: list[Any],
+    closing: list[Any] | None,
+    final: tuple[int, int] | None,
+) -> dict[str, Any]:
+    """A ``flag`` input of ``scorecard.value_flag``: quotes 60 s old at the flag and at
+    the close (the clock of both is ``UP``)."""
+    return {
+        "market": market,
+        "keys": keys,
+        "outcome": outcome,
+        "group_line": group_line,
+        "flagged": {"captured_at": NOW, "quotes": flagged, "clock": UP},
+        "closing": None
+        if closing is None
+        else {"captured_at": NOW, "quotes": closing, "clock": UP},
+        "final": None if final is None else {"home": final[0], "away": final[1]},
+    }
+
+
+_CRITIC = [
+    spread("northline", -3.5, -110, -110),
+    spread("cardinal", -3.5, -110, -110),
+    spread("blueharbor", -3.5, -125, 105),
+]
+_HOME_SPREAD = [
+    spread("northline", -3.5, -110, -110),
+    spread("cardinal", -3.5, -110, -110),
+    spread("summit", -3.5, 105, -125),
+]
+_OVER_220 = [
+    _total("northline", 220.0, -110, -110),
+    _total("cardinal", 220.0, -110, -110),
+    _total("kestrel", 220.0, 110, -130),
+]
+_TOTAL_221 = [_total("northline", 221.0, -110, -110), _total("cardinal", 221.0, -110, -110)]
+_UNDER = [
+    _total("northline", 220.5, -110, -110),
+    _total("cardinal", 220.5, -110, -110),
+    _total("kestrel", 220.5, -130, 110),
+]
+_ONE_BOOK_TOTAL = [_total("northline", 220.5, -110, -110), _total("cardinal", 221.5, -110, -110)]
+_ML_FLAG = [ml("northline", -110, -110), ml("cardinal", -110, -110), ml("summit", 105, -125)]
+_THREE = [
+    _ml3("northline", 150, 220, 180),
+    _ml3("cardinal", 150, 220, 180),
+    _ml3("oldmill", 150, 260, 180),
+]
+_THREE_HOME = [
+    _ml3("northline", 150, 220, 180),
+    _ml3("cardinal", 150, 220, 180),
+    _ml3("kestrel", 170, 220, 180),
+]
+_EDGE_ZERO = [ml("northline", 101, -260), ml("cardinal", 126, -110), ml("summit", 131, -200)]
+
+_SUMMARY_ARGS = {"min_sample": 30, "min_games": 30, "z": 1.96}
+#: CLV of the 30 games of the summary cases: +0.02 for 18, -0.01 for 12.
+_CLV_30 = [0.02] * 18 + [-0.01] * 12
+
+
+def _facts_one_per_game() -> list[list[Any]]:
+    return [
+        [i + 1, i + 1, 0.5, 0.01, _CLV_30[i], "won" if i < 16 else "lost", None] for i in range(30)
+    ]
+
+
+def _facts_doubled() -> list[list[Any]]:
+    return [
+        [2 * i + k + 1, i + 1, 0.5, 0.01, _CLV_30[i], "won" if i < 16 else "lost", None]
+        for i in range(30)
+        for k in range(2)
+    ]
+
+
+def _facts_in_games(records: int, games: int, reasons: bool = False) -> list[list[Any]]:
+    """``records`` records spread over ``games`` games in turn; with ``reasons`` none has a
+    close or a result, and the three closing reasons take turns."""
+    names = ("no_closing_capture", "line_not_quoted_at_close", "too_few_books_at_close")
+    out = []
+    for i in range(records):
+        if reasons:
+            out.append([i + 1, i % games + 1, 0.3, 0.02, None, None, names[i % 3]])
+        else:
+            out.append([i + 1, i % games + 1, 0.3, 0.02, 0.01, "won", None])
+    return out
+
+
 CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
     "event.score": [
         ({"event": {"status": "upcoming", "score": None}}, {"home": None, "away": None}),
@@ -2663,6 +2763,199 @@ CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
                 "price": dv(120.0, reason="no_fair_price"),
                 "closing_price": dv(100.0, reason="no_fair_price"),
             },
+        ),
+    ],
+    # ------------------------------------------------------- open scorecards (F12)
+    "scorecard.value_flag": [
+        # The critic's case: away flagged in the group keyed -3.5, so its own line is +3.5.
+        # Consensus of northline and cardinal (-110/-110): 0.5; edge 2.05 x 0.5 - 1. Final
+        # 100-98: 98 + 3.5 > 100, won (graded with the group key -3.5 it would be lost).
+        # Close: the same three books; blueharbor's no-vig away is
+        # (100/205) / (125/225 + 100/205) = 0.467528, mean (0.5 + 0.5 + 0.467528) / 3.
+        (
+            {"flag": _flag("spread", "home|away", "away", -3.5, _CRITIC, _CRITIC, (100, 98))},
+            {
+                "book_key": "blueharbor",
+                "line": 3.5,
+                "consensus_probability": 0.5,
+                "books_in_consensus": 2,
+                "edge": 0.025,
+                "closing_probability": 0.489177,
+                "closing_books": 3,
+                "clv": 0.002813,
+                "beat_close": True,
+                "closing_reason": None,
+                "result": "won",
+            },
+        ),
+        # A home spread: summit -3.5 at +105; final 100-98: 100 - 3.5 < 98, lost. No close.
+        (
+            {"flag": _flag("spread", "home|away", "home", -3.5, _HOME_SPREAD, None, (100, 98))},
+            {
+                "book_key": "summit",
+                "line": -3.5,
+                "edge": 0.025,
+                "closing_probability": None,
+                "clv": None,
+                "beat_close": None,
+                "closing_reason": "no_closing_capture",
+                "result": "lost",
+            },
+        ),
+        # A total over on a whole line, 220: kestrel +110 against 0.5, edge 0.05; final
+        # 110-110 = 220, a push. At the close the books quote 221 only.
+        (
+            {
+                "flag": _flag(
+                    "total", "over|under", "over", 220.0, _OVER_220, _TOTAL_221, (110, 110)
+                )
+            },
+            {
+                "book_key": "kestrel",
+                "line": 220.0,
+                "edge": 0.05,
+                "closing_reason": "line_not_quoted_at_close",
+                "result": "push",
+            },
+        ),
+        # A total under, 220.5: kestrel +110; final 100-105 = 205, won. One book at the close.
+        (
+            {
+                "flag": _flag(
+                    "total", "over|under", "under", 220.5, _UNDER, _ONE_BOOK_TOTAL, (100, 105)
+                )
+            },
+            {
+                "book_key": "kestrel",
+                "line": 220.5,
+                "edge": 0.05,
+                "closing_probability": None,
+                "closing_books": None,
+                "closing_reason": "too_few_books_at_close",
+                "result": "won",
+            },
+        ),
+        # A two-way moneyline tie pushes; no final score gives no result.
+        (
+            {"flag": _flag("moneyline", "home|away", "home", None, _ML_FLAG, None, (99, 99))},
+            {"book_key": "summit", "edge": 0.025, "result": "push"},
+        ),
+        (
+            {"flag": _flag("moneyline", "home|away", "home", None, _ML_FLAG, _ML_FLAG, None)},
+            {"result": None, "closing_reason": None, "closing_books": 3},
+        ),
+        # Three-way: the draw at oldmill +260 against the mean no-vig draw of two books at
+        # 150/220/180, 0.292154; edge 3.6 x 0.292154 - 1. A 1-1 final: the draw won.
+        (
+            {"flag": _flag("moneyline", "home|draw|away", "draw", None, _THREE, None, (1, 1))},
+            {
+                "book_key": "oldmill",
+                "consensus_probability": 0.292154,
+                "edge": 0.051753,
+                "result": "won",
+            },
+        ),
+        # Three-way, home flagged (kestrel +170), 1-1 final: lost (no push on a draw).
+        (
+            {"flag": _flag("moneyline", "home|draw|away", "home", None, _THREE_HOME, None, (1, 1))},
+            {"book_key": "kestrel", "result": "lost"},
+        ),
+        # An EV above zero that rounds to 0.0: consensus (101/-260, 126/-110) = 0.432901,
+        # 2.31 x 0.432901... - 1 = 3.7e-7. Stored as 0.0, never refused.
+        (
+            {"flag": _flag("moneyline", "home|away", "home", None, _EDGE_ZERO, None, None)},
+            {"book_key": "summit", "consensus_probability": 0.432901, "edge": 0.0},
+        ),
+    ],
+    "scorecard.series_summary": [
+        # 30 records, one per game: the clustered standard error equals the independent one.
+        # CLV +0.02 x 18 and -0.01 x 12: mean 0.008, s = 0.014948, 1.96 s / sqrt(30) =
+        # 0.005349. Beat 18/30: Wilson 0.423201 to 0.754096. Bin 0.4-0.6: 16/30 won,
+        # Wilson 0.36142 to 0.697679. Edge 0.01 on every record: no spread, so the interval
+        # is the mean.
+        (
+            {"facts": _facts_one_per_game(), **_SUMMARY_ARGS},
+            {
+                "records": 30,
+                "games": 30,
+                "clv_n": 30,
+                "clv_games": 30,
+                "clv_mean": 0.008,
+                "clv_ci_low": 0.002651,
+                "clv_ci_high": 0.013349,
+                "beat_n": 30,
+                "beat_count": 18,
+                "beat_rate": 0.6,
+                "beat_ci_low": 0.423201,
+                "beat_ci_high": 0.754096,
+                "edge_mean": 0.01,
+                "edge_ci_low": 0.01,
+                "edge_ci_high": 0.01,
+                "won": 16,
+                "lost": 14,
+                "bin_n": [0, 0, 30, 0, 0],
+                "bin_games": [0, 0, 30, 0, 0],
+                "bin_mean_predicted": [None, None, 0.5, None, None],
+                "bin_won": [0, 0, 16, 0, 0],
+                "bin_rate": [None, None, 0.533333, None, None],
+                "bin_ci_low": [None, None, 0.36142, None, None],
+                "bin_ci_high": [None, None, 0.697679, None, None],
+            },
+        ),
+        # The same 30 games with each record twice (perfectly correlated inside a game): 60
+        # records. The independent interval would be 0.008 +/- 1.96 x 0.001913; the
+        # clustered one is wider, sqrt(30/29 x 4 x 0.00648) / 60 = 0.002729, the interval of
+        # the case above. Beat: clustered variance 30/29 x 28.8 / 3600 = 0.008276 against the
+        # independent 0.24 / 59: design effect 2.034483, effective size 29.4915, so Wilson at
+        # 29.4915 (the independent Wilson at 60 would be 0.473658 to 0.714307).
+        (
+            {"facts": _facts_doubled(), **_SUMMARY_ARGS},
+            {
+                "records": 60,
+                "games": 30,
+                "clv_n": 60,
+                "clv_mean": 0.008,
+                "clv_ci_low": 0.002651,
+                "clv_ci_high": 0.013349,
+                "beat_rate": 0.6,
+                "beat_ci_low": 0.421764,
+                "beat_ci_high": 0.755186,
+            },
+        ),
+        # 40 records from 2 games: every figure withheld, its n and games still given.
+        (
+            {"facts": _facts_in_games(40, 2), **_SUMMARY_ARGS},
+            {
+                "records": 40,
+                "games": 2,
+                "clv_n": 40,
+                "clv_games": 2,
+                "clv_mean": None,
+                "clv_ci_low": None,
+                "beat_rate": None,
+                "edge_mean": None,
+                "bin_rate": [None, None, None, None, None],
+            },
+        ),
+        # 29 records in 29 games: withheld; reasons and missing results are counted.
+        (
+            {"facts": _facts_in_games(29, 29, reasons=True), **_SUMMARY_ARGS},
+            {
+                "records": 29,
+                "games": 29,
+                "edge_mean": None,
+                "no_closing_capture": 10,
+                "line_not_quoted_at_close": 10,
+                "too_few_books_at_close": 9,
+                "clv_n": 0,
+                "beat_count": 0,
+                "no_result": 29,
+            },
+        ),
+        # No records at all.
+        (
+            {"facts": [], **_SUMMARY_ARGS},
+            {"records": 0, "games": 0, "clv_n": 0, "edge_mean": None, "won": 0},
         ),
     ],
 }

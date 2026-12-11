@@ -94,6 +94,9 @@ TABLES = {
     "sync_inbox_resolutions",
     "records_statements",
     "records_statement_rows",
+    "scorecard_series",
+    "scorecard_games",
+    "scorecard_records",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -2332,6 +2335,9 @@ EXPECTED_OPERATIONS = {
     ("GET", "/v1/explain/why"): "list_why_rules",
     ("GET", "/v1/me/quiet"): "get_quiet_mode",
     ("PUT", "/v1/me/quiet"): "set_quiet_mode",
+    ("GET", "/v1/scorecards"): "list_scorecards",
+    ("GET", "/v1/scorecards/{signal}/series/{series_id}"): "get_scorecard_series",
+    ("GET", "/v1/scorecards/{signal}/series/{series_id}/records"): "list_scorecard_records",
 }
 
 

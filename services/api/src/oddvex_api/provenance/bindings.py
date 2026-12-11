@@ -19,7 +19,8 @@ from pydantic import BaseModel
 #: The operations whose numbers carry provenance (``provenance=true``): the 21 of P0.2
 #: and those the feature items add (F01: ``check_bet_slip``; F03: ``get_leak_report``,
 #: ``get_leak_report_breakdown`` and P0.1's ``get_bet_placement_prices``; F05:
-#: ``get_tax_year_report``).
+#: ``get_tax_year_report``; F12: the two open scorecard reads, ``get_scorecard_series``
+#: and ``list_scorecard_records``).
 SCOPE_OPERATIONS: frozenset[str] = frozenset(
     {
         "list_events",
@@ -50,6 +51,9 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
         "get_leak_report_breakdown",
         # F05 records pack: the tax-year report (its estimate is a nested carrier).
         "get_tax_year_report",
+        # F12 open scorecards: a series' summary and its records.
+        "get_scorecard_series",
+        "list_scorecard_records",
     }
 )
 
@@ -199,6 +203,11 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
     "explain_number": _EXPLAIN,
     "explain_bet_figure": _EXPLAIN,
     "list_why_rules": ("none", "Static text and its version numbers."),
+    "list_scorecards": (
+        "none",
+        "Counts of stored scorecard rows and method versions: tallies and identifiers, no "
+        "calculation.",
+    ),
 }
 
 BOUND_KINDS = frozenset({"derived", "quoted", "entered", "setting"})

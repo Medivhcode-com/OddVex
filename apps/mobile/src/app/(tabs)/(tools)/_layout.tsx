@@ -11,6 +11,7 @@ export default function ToolsLayout() {
       <Stack.Screen name="tools" options={{ title: 'Calculators' }} />
       <Stack.Screen name="parlay" options={{ title: 'Parlay research' }} />
       <Stack.Screen name="value" options={{ title: 'Value screen' }} />
+      <Stack.Screen name="scorecards" options={{ title: 'Scorecards' }} />
     </Stack>
   );
 }

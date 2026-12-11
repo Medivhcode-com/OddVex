@@ -2137,6 +2137,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/scorecards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open scorecards: every signal and its series
+         * @description Every scored signal (today: value flags) with each of its series: the method versions and builder rules it was recorded under, when it began, how many records and games it holds, and whether new games are still added to it. A new version of the signal method, the scoring method or the builder's rules starts a new series. Public: no sign-in. Behind the `open_scorecards` flag.
+         */
+        get: operations["list_scorecards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scorecards/{signal}/series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One scorecard series: method, figures, calibration, limits and abstentions
+         * @description The series' method and scoring text, its known limits, the summary of its records (mean closing line value, the share that beat the closing line, results, calibration and the edge as estimated at the flag, each with its sample size in records and in games and a 95% game-clustered interval, or withheld below 30 records or 30 games) and what it considered without scoring. Every count shown beside a figure comes from the same calculation as the figure, over the games up to the newest one in the answer (`as_of`). 429 `scorecards_busy` when too many summaries are being computed. Public: no sign-in. Behind the `open_scorecards` flag.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the series, method, scoring text, limits and abstentions as usual; `summary` is null. The answer carries `X-OddVex-Suppressed`.
+         */
+        get: operations["get_scorecard_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/scorecards/{signal}/series/{series_id}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The time-stamped records of one scorecard series, newest first
+         * @description Each value flag of the series: when the snapshot archive first flagged it, the sportsbook, price, consensus and edge then, the closing capture and the comparison with the closing line, and the result. Records are written once, after the game, and never changed. `before` is a record id (the `next_before` of the previous page). Public: no sign-in. Behind the `open_scorecards` flag.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, an empty list; `next_before` is null. The answer carries `X-OddVex-Suppressed`.
+         */
+        get: operations["list_scorecard_records"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/sportsbooks": {
         parameters: {
             query?: never;
@@ -8257,6 +8321,385 @@ export interface components {
             away: number;
             /** Home */
             home: number;
+        };
+        /**
+         * ScorecardAbstentionsOut
+         * @description Coverage: what the series considered and did not score or compare.
+         */
+        ScorecardAbstentionsOut: {
+            /** Captures Read */
+            captures_read: number;
+            /** Captures Skipped */
+            captures_skipped: number;
+            /** Flag Errors */
+            flag_errors: number;
+            /** Flags Over Cap */
+            flags_over_cap: number;
+            /** Games Archive Pruned */
+            games_archive_pruned: number;
+            /** Games Error */
+            games_error: number;
+            /** Games Listed Upcoming */
+            games_listed_upcoming: number;
+            /** Games No Live Capture */
+            games_no_live_capture: number;
+            /** Games Scored */
+            games_scored: number;
+            /** Games With Capture Gaps */
+            games_with_capture_gaps: number;
+            /** Games Without Closing */
+            games_without_closing: number;
+            /** Games Without Final */
+            games_without_final: number;
+            /** Outcome Abstentions */
+            outcome_abstentions: number;
+            /** Outcome Checks */
+            outcome_checks: number;
+        };
+        /**
+         * ScorecardBinOut
+         * @description One calibration bin of the consensus probability at the flag, over the records with
+         *     a result of won or lost.
+         */
+        ScorecardBinOut: {
+            /** Ci High */
+            ci_high: number | null;
+            /** Ci Low */
+            ci_low: number | null;
+            /** Games */
+            games: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Mean Predicted */
+            mean_predicted: number | null;
+            /** Observed Rate */
+            observed_rate: number | null;
+            /** Sample Size */
+            sample_size: number;
+            /** Won */
+            won: number;
+        };
+        /** ScorecardEventOut */
+        ScorecardEventOut: {
+            away_team: components["schemas"]["TeamRef"];
+            home_team: components["schemas"]["TeamRef"];
+            /** Id */
+            id: string;
+            /** League */
+            league: string;
+            /**
+             * Start Time
+             * Format: date-time
+             */
+            start_time: string;
+        };
+        /**
+         * ScorecardFigureOut
+         * @description A mean or a rate with its sample and 95% game-clustered interval. ``value`` and the
+         *     interval are null below the minimum sample (records or games).
+         */
+        ScorecardFigureOut: {
+            /** Ci High */
+            ci_high: number | null;
+            /** Ci Low */
+            ci_low: number | null;
+            /**
+             * Games
+             * @description Distinct games among them.
+             */
+            games: number;
+            /**
+             * Sample Size
+             * @description Records it is computed over.
+             */
+            sample_size: number;
+            /** Value */
+            value: number | null;
+        };
+        /** ScorecardIndexOut */
+        ScorecardIndexOut: {
+            /**
+             * As Of
+             * @description The newest `as_of` of the series listed; null when none has a game.
+             */
+            as_of: string | null;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /** Signals */
+            signals: components["schemas"]["ScorecardSignalOut"][];
+        };
+        /**
+         * ScorecardRecordOut
+         * @description One value flag, its comparison with the closing line and its result: the stored
+         *     outputs of ``scorecard.value_flag``, written once after the game and never changed.
+         */
+        ScorecardRecordOut: {
+            /**
+             * Beat Close
+             * @description Whether the CLV is above zero.
+             */
+            beat_close: boolean | null;
+            /** Books In Consensus */
+            books_in_consensus: number;
+            /** Closing Books */
+            closing_books: number | null;
+            /**
+             * Closing Captured At
+             * @description The closing capture; null without a valid close.
+             */
+            closing_captured_at: string | null;
+            /**
+             * Closing Probability
+             * @description Mean no-vig probability of every book on the same line at the close.
+             */
+            closing_probability: number | null;
+            /**
+             * Closing Reason
+             * @description Why there is no comparison with the close.
+             */
+            closing_reason: ("no_closing_capture" | "line_not_quoted_at_close" | "too_few_books_at_close") | null;
+            /**
+             * Clv
+             * @description Flagged decimal price times the closing probability, less 1.
+             */
+            clv: number | null;
+            /**
+             * Consensus Probability
+             * @description Mean no-vig probability of the other books on the same line at the flag.
+             */
+            consensus_probability: number;
+            /**
+             * Edge
+             * @description The method's own estimate at the flag (positive by selection).
+             */
+            edge: number;
+            event: components["schemas"]["ScorecardEventOut"];
+            /**
+             * Flagged At
+             * Format: date-time
+             * @description The snapshot archive capture that flagged it.
+             */
+            flagged_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Line
+             * @description The outcome's own line (spread and total).
+             */
+            line: number | null;
+            /** Market */
+            market: string;
+            /** Outcome Key */
+            outcome_key: string;
+            /** Outcome Name */
+            outcome_name: string;
+            /** @description The flagged price. */
+            price: components["schemas"]["PriceOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /**
+             * Result
+             * @description Graded on the outcome's own line; null without a final score.
+             */
+            result: ("won" | "lost" | "push") | null;
+            /**
+             * Scored At
+             * Format: date-time
+             * @description When the game was scored and the record written.
+             */
+            scored_at: string;
+            sportsbook: components["schemas"]["SportsbookRef"];
+        };
+        /** ScorecardRecordPageOut */
+        ScorecardRecordPageOut: {
+            /**
+             * As Of
+             * @description When the newest game in this answer was scored; null for an empty series.
+             */
+            as_of: string | null;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /**
+             * Next Before
+             * @description Pass as `before` for the next page; null when there is none.
+             */
+            next_before: number | null;
+            /**
+             * Records
+             * @description Newest first. Empty for a viewer in Quiet Mode (header `X-OddVex-Suppressed`).
+             */
+            records: components["schemas"]["ScorecardRecordOut"][];
+            /** Series Id */
+            series_id: number;
+        };
+        /** ScorecardResultsOut */
+        ScorecardResultsOut: {
+            /** Lost */
+            lost: number;
+            /**
+             * No Result
+             * @description Records without a final score by the deadline.
+             */
+            no_result: number;
+            /** Push */
+            push: number;
+            /** Won */
+            won: number;
+        };
+        /**
+         * ScorecardSeriesBriefOut
+         * @description One series: its method versions and how much it holds. The counts are stored rows
+         *     up to the response's bound (the newest game included); on the series route they are
+         *     the same values as the summary's ``records`` and ``games``.
+         */
+        ScorecardSeriesBriefOut: {
+            /**
+             * As Of
+             * @description When the newest game in this answer was scored; null for an empty series.
+             */
+            as_of: string | null;
+            /**
+             * Current
+             * @description Whether new games are still added to this series.
+             */
+            current: boolean;
+            /**
+             * Full
+             * @description A full series takes no further game.
+             */
+            full: boolean;
+            /** Games Considered */
+            games_considered: number;
+            /** Games With Records */
+            games_with_records: number;
+            /** Id */
+            id: number;
+            /** Records */
+            records: number;
+            /** Rules Version */
+            rules_version: number;
+            /** Scoring Method */
+            scoring_method: string;
+            /** Scoring Version */
+            scoring_version: number;
+            /** Signal Method */
+            signal_method: string;
+            /** Signal Version */
+            signal_version: number;
+            /**
+             * Started At
+             * Format: date-time
+             * @description When the series began; only games first captured after it are in it.
+             */
+            started_at: string;
+        };
+        /** ScorecardSeriesOut */
+        ScorecardSeriesOut: {
+            abstentions: components["schemas"]["ScorecardAbstentionsOut"];
+            /**
+             * As Of
+             * @description When the newest game in this answer was scored; null for an empty series.
+             */
+            as_of: string | null;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /**
+             * Limits
+             * @description What these records do not tell you.
+             */
+            limits: string[];
+            /**
+             * Method
+             * @description How the signal flags a price.
+             */
+            method: string;
+            /**
+             * Scoring
+             * @description How a flag is recorded and scored.
+             */
+            scoring: string;
+            series: components["schemas"]["ScorecardSeriesBriefOut"];
+            /**
+             * Signal
+             * @constant
+             */
+            signal: "value_flags";
+            /** @description Null for a viewer in Quiet Mode (header `X-OddVex-Suppressed`). */
+            summary: components["schemas"]["ScorecardSummaryOut"] | null;
+        };
+        /** ScorecardSignalOut */
+        ScorecardSignalOut: {
+            /** Description */
+            description: string;
+            /**
+             * Key
+             * @constant
+             */
+            key: "value_flags";
+            /** Name */
+            name: string;
+            /**
+             * Series
+             * @description Oldest first.
+             */
+            series: components["schemas"]["ScorecardSeriesBriefOut"][];
+        };
+        /** ScorecardSummaryOut */
+        ScorecardSummaryOut: {
+            /** Beat Close Count */
+            beat_close_count: number;
+            /** @description Share of the records compared with the close whose CLV is above zero. */
+            beat_close_rate: components["schemas"]["ScorecardFigureOut"];
+            /**
+             * Calibration
+             * @description Five bins, lowest first.
+             */
+            calibration: components["schemas"]["ScorecardBinOut"][];
+            /** Confidence Level */
+            confidence_level: number;
+            /**
+             * Games
+             * @description Distinct games with a record.
+             */
+            games: number;
+            /** @description Mean closing line value: flagged decimal price times the closing probability, less 1. */
+            mean_clv: components["schemas"]["ScorecardFigureOut"];
+            /** @description The method's own estimate when it flagged the price. Flags are chosen because it is above zero, so it is not a measured return. */
+            mean_edge_at_flag: components["schemas"]["ScorecardFigureOut"];
+            /**
+             * Min Games
+             * @description Games a figure needs before it is shown.
+             */
+            min_games: number;
+            /**
+             * Min Sample
+             * @description Records a figure needs before it is shown.
+             */
+            min_sample: number;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** Records */
+            records: number;
+            records_without_close: components["schemas"]["ScorecardWithoutCloseOut"];
+            results: components["schemas"]["ScorecardResultsOut"];
+        };
+        /** ScorecardWithoutCloseOut */
+        ScorecardWithoutCloseOut: {
+            /** Line Not Quoted At Close */
+            line_not_quoted_at_close: number;
+            /** No Closing Capture */
+            no_closing_capture: number;
+            /** Too Few Books At Close */
+            too_few_books_at_close: number;
         };
         /** SetFlagRequest */
         SetFlagRequest: {
@@ -16085,6 +16528,192 @@ export interface operations {
                 };
             };
             /** @description The feature flag is off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_scorecards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardIndexOut"];
+                };
+            };
+            /** @description The feature is not in the caller's plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or no such series */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_scorecard_series: {
+        parameters: {
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path: {
+                signal: "value_flags";
+                series_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardSeriesOut"];
+                };
+            };
+            /** @description The feature is not in the caller's plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or no such series */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_scorecard_records: {
+        parameters: {
+            query?: {
+                before?: number | null;
+                limit?: number;
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path: {
+                signal: "value_flags";
+                series_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScorecardRecordPageOut"];
+                };
+            };
+            /** @description The feature is not in the caller's plan */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or no such series */
             404: {
                 headers: {
                     [name: string]: unknown;

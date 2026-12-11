@@ -24,8 +24,9 @@ MAX_ROWS_PER_INPUT = 100
 #: Inputs that hold current market data (book quotes, prop offers, line history): what
 #: P0.6 withholds from a suppressed viewer, and where the source books are read from.
 #: ``legs`` (F01's slip legs, F03's placement legs) and ``bets`` (F03's Leak Report week)
-#: carry book quotes inside each item.
-MARKET_INPUTS = frozenset({"quotes", "offers", "series", "legs", "bets"})
+#: carry book quotes inside each item; ``flag`` (F12's scorecard record) carries the archived
+#: quotes at the flag and at the close.
+MARKET_INPUTS = frozenset({"quotes", "offers", "series", "legs", "bets", "flag"})
 #: Every other input: the event, the clock, game logs, the user's own bets and the
 #: numbers a calculator was sent.
 OTHER_INPUTS = frozenset(
@@ -149,6 +150,16 @@ def _nested_quotes(item: Mapping[str, Any]) -> list[Any]:
 
 def _books_of(name: str, value: Any) -> list[str]:
     """The book keys in a market input, in first-seen order."""
+    if isinstance(value, Mapping):
+        # F12's ``flag``: the quotes of its flagging capture, then those of its close.
+        found = [
+            quote[0]
+            for moment in ("flagged", "closing")
+            if isinstance(value.get(moment), Mapping)
+            for quote in value[moment].get("quotes") or []
+            if isinstance(quote, list) and quote
+        ]
+        return list(dict.fromkeys(key for key in found if isinstance(key, str)))
     if not isinstance(value, list):
         return []
     keys: list[Any] = []
@@ -279,10 +290,24 @@ def _settlement(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
     return rows, more
 
 
+def _scorecard_fact(fact: list[Any]) -> Row:
+    """F12: one record of a scorecard series, ``[record, game, consensus probability, edge,
+    CLV, result, closing reason]``."""
+    record, game, probability, edge, clv, result, reason = fact
+    return (
+        f"Record {text(record)}",
+        f"game {text(game)}: consensus probability {text(probability)}, edge {text(edge)}, "
+        f"CLV {text(clv)}, result {text(result)}, closing reason {text(reason)}",
+    )
+
+
 def _facts(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
     items, more = _cut(list(value))
     rows = []
     for fact in items:
+        if len(fact) == SCORECARD_FACT_FIELDS:
+            rows.append(_scorecard_fact(fact))
+            continue
         (
             _,
             status,
@@ -306,6 +331,42 @@ def _facts(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
                 f"profit {text(profit)}, price {text(price)}, CLV {text(clv)}",
             )
         )
+    return rows, more
+
+
+#: The fields of one ``facts`` line of a scorecard series (F12); a bet's line has 13.
+SCORECARD_FACT_FIELDS = 7
+
+
+def _flag(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
+    """F12: the comparison group, each archived quote at the flag and at the close, and the
+    final score, every number as recorded."""
+    rows: list[Row] = [
+        ("Market", text(value.get("market"))),
+        ("Outcomes of the market", text(value.get("keys"))),
+        ("Outcome", text(value.get("outcome"))),
+        ("Line of the comparison group", text(value.get("group_line"))),
+    ]
+    more = 0
+    for moment, label in (("flagged", "At the flag"), ("closing", "At the close")):
+        read = value.get(moment)
+        if not isinstance(read, Mapping):
+            rows.append((label, "no capture"))
+            continue
+        rows.append((f"{label}, captured", text(read.get("captured_at"))))
+        quoted, left = _quotes(read.get("quotes") or [], names)
+        rows += [(f"{label}, {book}", shown) for book, shown in quoted]
+        rows += [
+            (f"{label}, {name}", shown) for name, shown in _clock(read.get("clock") or {}, names)[0]
+        ]
+        more += left
+    final = value.get("final")
+    shown = (
+        "none"
+        if not isinstance(final, Mapping)
+        else f"home {text(final.get('home'))}, away {text(final.get('away'))}"
+    )
+    rows.append(("Final score", shown))
     return rows, more
 
 
@@ -419,6 +480,11 @@ INPUTS: dict[str, Presenter] = {
         "The player's games (stat value per game, and whether it went past regulation)",
         _trend_log,
     ),
+    # F12.
+    "flag": Presenter(
+        "The value flag: archived quotes at the flag and at the close, and the final score",
+        _flag,
+    ),
 }
 
 #: Labels of the scalar arguments of a call (every keyword argument of a method's
@@ -442,7 +508,15 @@ ARG_LABELS: dict[str, str] = {
     # F03 Leak Report.
     "max_bets": "Most bets a week's figures are worked out for",
     "max_gap_seconds": "Largest gap between archive captures, in seconds",
+    # F12 open scorecards.
+    "min_sample": "Fewest records for a figure",
+    "min_games": "Fewest games for a figure",
+    "z": "z value of the 95% intervals",
 }
+
+
+#: The label of ``facts`` when it holds a scorecard series' records (F12), not bets.
+SCORECARD_FACTS_LABEL = "The series' records used (one line per record)"
 
 
 def rows_of(name: str, value: Any, names: Mapping[str, str]) -> tuple[str, list[Row], int]:
@@ -450,7 +524,10 @@ def rows_of(name: str, value: Any, names: Mapping[str, str]) -> tuple[str, list[
     presenter (unreachable: a test requires one for every registered input)."""
     presenter = INPUTS[name]
     rows, more = presenter.rows(value, names)
-    return presenter.label, rows, more
+    label = presenter.label
+    if name == "facts" and value and len(value[0]) == SCORECARD_FACT_FIELDS:
+        label = SCORECARD_FACTS_LABEL
+    return label, rows, more
 
 
 def books_of(name: str, value: Any) -> list[str]:

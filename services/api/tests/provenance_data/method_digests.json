@@ -204,6 +204,16 @@
   "seeded_sha256": "9f1395a79a34eb06469735efadfafbd0a0acd8a2b8ab7e196c9f52d42e7586b7",
   "vectors_sha256": "3cb427e8b83763d37bcb0edb97b2e360df92c32cf5c74adb4b24dcd6d9fa9c2c"
  },
+ "scorecard.series_summary@1": {
+  "retired": false,
+  "seeded_sha256": "cfacc84217915b5552f648944de0acf2c7c7514df3da227be825c0ea3f874ca0",
+  "vectors_sha256": "727d605b5ec7b98400c2e6b2ae813b6c4a38c1bae552680e207e19ce7a542407"
+ },
+ "scorecard.value_flag@1": {
+  "retired": false,
+  "seeded_sha256": "5919bb9240b623aabe88cbc5a452460bd70d559a9a3ad1090f35f983b3000331",
+  "vectors_sha256": "aec3224b3c038a9c220568250d7786642ecd4be86030d3ed39fddb939dcdcb6a"
+ },
  "tracker.analytics@1": {
   "retired": false,
   "seeded_sha256": "8c86e38d8d92d4dbda1e0b7a399f18c6c0f5e7123a2c57f00cdf87e629f920b7",

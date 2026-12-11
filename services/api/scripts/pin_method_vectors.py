@@ -20,6 +20,12 @@ the proof that moving the arithmetic into named methods changed no number. A lat
 that changes an in-scope default body on purpose regenerates them here, in its own pull
 request, where the diff shows what moved.
 
+``--builder`` (F12) runs the open scorecard golden fixture (``tests/scorecard_support.py``)
+on a fresh SQLite database and writes ``tests/scorecard_data/<key>.json`` (the readable
+output) and its SHA-256 under the key ``value_flags:s<signal>:c<scoring>:r<rules>`` in
+``tests/scorecard_data/builder_digests.json``. It refuses when the current key is already
+pinned: a change to what the builder records is a new rules (or method) version.
+
 ``--statements`` writes ``tests/provenance_data/baseline_statements.json``: the SQL text each
 default read of ``BASELINE_CASES`` runs, on SQLite. P0.2 recorded it from commit 47a07a2 (the
 script run with that commit's ``src`` first on ``PYTHONPATH``). The test that reads it
@@ -233,7 +239,48 @@ def write_digests() -> int:
     return 0
 
 
+def write_builder() -> int:
+    import hashlib
+    import json
+
+    from tests.scorecard_support import (
+        builder_key,
+        canonical,
+        golden_fixture,
+        golden_output,
+        golden_settings,
+        make_score_env,
+    )
+
+    data = ROOT / "tests" / "scorecard_data"
+    digests_path = data / "builder_digests.json"
+    pinned = json.loads(digests_path.read_text()) if digests_path.exists() else {}
+    key = builder_key()
+    if key in pinned:
+        print(f"builder {key}: already pinned; a changed output needs a new rules version")
+        return 1
+    with tempfile.TemporaryDirectory() as tmp:
+        env = make_score_env(golden_settings(f"sqlite:///{tmp}/golden.db"))
+        try:
+            golden_fixture(env)
+            with env.session_factory() as db:
+                output = golden_output(db)
+        finally:
+            env.engine.dispose()
+    text = canonical(output)
+    data.mkdir(parents=True, exist_ok=True)
+    (data / f"{key.replace(':', '.')}.json").write_text(
+        json.dumps(output, indent=1, sort_keys=True) + "\n"
+    )
+    pinned[key] = {"sha256": hashlib.sha256(text.encode()).hexdigest()}
+    digests_path.write_text(json.dumps(pinned, indent=1, sort_keys=True) + "\n")
+    print(f"builder {key}: pinned")
+    return 0
+
+
 def main(argv: list[str]) -> int:
+    if "--builder" in argv:
+        return write_builder()
     if "--baseline" in argv:
         return write_baseline()
     if "--statements" in argv:

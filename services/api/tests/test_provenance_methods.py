@@ -104,7 +104,8 @@ def test_vector_files_match_their_digests() -> None:
 # ------------------------------------------------------------------ guard 5
 def test_no_version_of_a_stored_method_is_removed() -> None:
     """Every pinned version stays registered (a stored record names it), and the stored
-    methods are exactly the four that write a bet's columns."""
+    methods are exactly the four that write a bet's columns and the open scorecards' record
+    (F12)."""
     for ref in load_digests():
         method_id, version = ref.rsplit("@", 1)
         assert (method_id, int(version)) in registry.REGISTRY, ref
@@ -114,6 +115,7 @@ def test_no_version_of_a_stored_method_is_removed() -> None:
         "tracker.settle_single",
         "tracker.settle_parlay",
         "tracker.imported_settlement",
+        "scorecard.value_flag",
     }
 
 

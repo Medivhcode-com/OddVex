@@ -51,6 +51,7 @@ DEFAULTS = {
     "consensus_stress": False,
     "trend_stress": False,
     "quiet_mode": False,
+    "open_scorecards": False,
 }
 
 
@@ -182,6 +183,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "clear_mode": {"enabled": True, "limit": None},
             "consensus_stress": {"enabled": True, "limit": None},
             "trend_stress": {"enabled": True, "limit": None},
+            "scorecards": {"enabled": True, "limit": None},
         },
     }
 

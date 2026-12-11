@@ -150,5 +150,24 @@ class ClaimsMatchTheFiles(unittest.TestCase):
             self.assertIsNone(banned.search(text), name)
 
 
+class WorkerScriptsOnRollback(unittest.TestCase):
+    """A rollback runs the compose file from `main` against an older image. Every worker script added after the
+    rollback action existed is missing from older images, so the README must say what the worker log shows then."""
+
+    #: Worker scripts that every image a rollback can start already has (they predate the rollback action).
+    PREDATE_ROLLBACK = {"evaluate_alerts", "grade_picks"}
+
+    def test_every_newer_worker_script_has_its_rollback_note(self) -> None:
+        scripts = re.findall(r'python scripts/(\w+)\.py \|\| echo "\1 failed"', COMPOSE_TEXT)
+        self.assertIn("build_scorecards", scripts)
+        bullets = [" ".join(b.split()) for b in re.split(r"\n\s*- ", README)]
+        for script in scripts:
+            if script in self.PREDATE_ROLLBACK:
+                continue
+            with self.subTest(script=script):
+                notes = [b for b in bullets if "`ACTION=rollback`" in b and f"`scripts/{script}.py`" in b and f"`{script} failed`" in b]
+                self.assertTrue(notes, f"README has no rollback note for scripts/{script}.py")
+
+
 if __name__ == "__main__":
     unittest.main()

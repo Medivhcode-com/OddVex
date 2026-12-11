@@ -92,6 +92,8 @@ export const QUIET_ROUTES: Readonly<Record<string, QuietRoute>> = {
   '(tabs)/(tracker)/inbox': kept('Your own bets and records: what your sync accounts imported, and corrections you confirm.'),
   '(tabs)/(tracker)/leak-report': kept('Your own bets and records: what your placed bets cost; during a break the API answers with the paused report (P0.6).'),
   '(tabs)/(tracker)/records': kept('Your own bets and records.'),
+  // F12 open scorecards: past records; the screen says when the API withheld them.
+  '(tabs)/(tools)/scorecards': kept('Past records of the value method, not current prices; during a break the API withholds every figure and record (OQ-106).'),
   login: kept(ACCOUNT),
   signup: kept(ACCOUNT),
   'forgot-password': kept(ACCOUNT),

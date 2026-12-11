@@ -2,6 +2,7 @@ import {
   cleanOdds,
   formatAge,
   formatAmerican,
+  formatDateTime,
   formatDay,
   formatDecimal,
   formatLine,
@@ -151,5 +152,19 @@ describe('formatPoints', () => {
     expect(formatPoints(0.025)).toBe('2.5 percentage points');
     expect(formatPoints(0.01)).toBe('1 percentage point');
     expect(formatPoints(1 - 0.9)).toBe('10 percentage points');
+  });
+});
+
+describe('formatDateTime', () => {
+  it('shows date, time and the zone name', () => {
+    const text = formatDateTime('2026-11-15T18:00:00Z', 'America/New_York');
+    expect(text).toContain('Nov 15');
+    expect(text).toMatch(/1:00\sPM/);
+    expect(text).toContain('EST');
+  });
+
+  it('includes the year, so a time kept for years is never ambiguous', () => {
+    expect(formatDateTime('2026-11-15T18:00:00Z', 'America/New_York')).toContain('2026');
+    expect(formatDateTime('2027-11-15T18:00:00Z', 'America/New_York')).toContain('2027');
   });
 });

@@ -324,6 +324,31 @@ the list holds an address: deploy a commit that has it, or empty the list first.
     to about 1.9 GiB per restore on the shared disk, outside the archive's own ceiling, plus the `prerestore-`
     dump. `status` lists these databases. Nobody has a shell on the server, so removing one needs a new ops
     action; there is none yet (owner question OQ-23).
+- The worker also runs `scripts/build_scorecards.py`, the open scorecard builder (F12, `docs/features/f12.md`).
+  While the `open_scorecards` flag is off, the default, it reads that one flag, prints
+  `Open scorecards are off; nothing built.` and writes nothing. Switched on (it also needs `snapshot_archive`), it
+  scores at most one finished game a turn from the snapshot archive and appends its records; the three
+  `scorecard_*` tables are append-only (database triggers). A record row is about 2.4 kB (5.1 kB at 20 books;
+  estimates from the stored record's measured size), and a series holds at most 20,000 records and 100,000 games,
+  about 78 MB (132 MB at 20 books); there are at most six series. It exits 2 and writes nothing while `ODDVEX_SNAPSHOT_RETENTION_DAYS` is
+  below 4, and 1 when a seventh series would be needed; the worker log then says `build_scorecards failed`.
+  - It builds nothing on a turn when the archive's last two odds captures were more than half of
+    `ODDVEX_SNAPSHOT_MAX_GAP_SECONDS` apart (420 s at the default 840 s), where two intervals would pass P0.1's
+    gap limit; it prints `The worker loop is slow ...` and exits 0. P0.1 itself may record no gap meanwhile. It
+    builds again in the turns after the next shorter interval, which P0.1's hourly props capture normally brings
+    (it forces an odds capture). Only when every odds capture of the last 3 hours came more than 420 s after the
+    one before does it exit 3 with `no pass has built since <time> UTC`, so the worker log says
+    `build_scorecards failed`: no pass has built in that time, games wait, and a game last captured more than 96
+    hours ago is never scored. Every pass that builds ends its line with `Latest odds capture interval N s.`; the
+    interval is about three loop turns, and the builder runs every turn while all the worker's scripts together
+    take about 20 s a turn or less (the builder's own idle turn included).
+  - Its idle turn costs 1.4 to 2.0 s (measured locally) even with the flag off, and no ops action removes it from
+    the loop.
+  - A rollback (`ACTION=rollback`) applies and undoes no migration: the three `scorecard_*` tables and their rows
+    stay, the rollback reports the database as ahead of the code, and older code ignores the stored `open_scorecards` flag. An
+    image from before F12 has no `scripts/build_scorecards.py`, while the compose file from `main` still calls it, so
+    the worker logs `build_scorecards failed` every two minutes until a newer image runs again. Nothing is harmed:
+    games whose last capture ages past the 96-hour window meanwhile are not scored.
 - The API container does not write uvicorn's access log. The application writes one line per request (time, method,
   path, status, duration, client address) and no query string. The API container that ran before this change did
   write uvicorn's access log, with query strings; the deploy that removes that container removes its log with it

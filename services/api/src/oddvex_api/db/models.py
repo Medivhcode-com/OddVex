@@ -17,11 +17,13 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    DDL,
     JSON,
     BigInteger,
     Boolean,
     CheckConstraint,
     Date,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -1053,6 +1055,169 @@ ARCHIVE_MODELS: tuple[type[Base], ...] = (
     ArchivedProp,
     ArchivedStatus,
 )
+
+
+# ------------------------------------------------------------- open scorecards
+class ScorecardSeries(Base):
+    """One series of an open scorecard (F12): a signal scored under one version of its
+    signal method, its scoring method and the builder's own rules, for one provider. A new
+    version of any of them is a new series; rows are never updated or deleted (database
+    triggers, :data:`SCORECARD_TRIGGERS`)."""
+
+    __tablename__ = "scorecard_series"
+    __table_args__ = (
+        UniqueConstraint(
+            "signal",
+            "provider",
+            "signal_version",
+            "scoring_version",
+            "rules_version",
+            name="uq_scorecard_series_key",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    #: value_flags
+    signal: Mapped[str] = mapped_column(String(32))
+    #: The running provider's name: synthetic and replay series never mix.
+    provider: Mapped[str] = mapped_column(String(32))
+    signal_method: Mapped[str] = mapped_column(String(64))
+    signal_version: Mapped[int] = mapped_column(Integer)
+    scoring_method: Mapped[str] = mapped_column(String(64))
+    scoring_version: Mapped[int] = mapped_column(Integer)
+    rules_version: Mapped[int] = mapped_column(Integer)
+    #: The provider clock of the builder pass that created it.
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ScorecardGame(Base):
+    """One game a series considered: the idempotency key and the coverage record. Ids
+    are assigned in commit order (the builder's inserts are serialised), so a read
+    bounded by one id is one consistent read."""
+
+    __tablename__ = "scorecard_games"
+    __table_args__ = (UniqueConstraint("series_id", "event_id", name="uq_scorecard_games_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    series_id: Mapped[int] = mapped_column(Integer, ForeignKey("scorecard_series.id"))
+    event_id: Mapped[str] = mapped_column(String(64))
+    league: Mapped[str] = mapped_column(String(32))
+    home_team_id: Mapped[str] = mapped_column(String(64))
+    away_team_id: Mapped[str] = mapped_column(String(64))
+    start_time: Mapped[datetime] = mapped_column(UTCDateTime)
+    #: scored | archive_pruned | error | no_live_capture | listed_upcoming
+    status: Mapped[str] = mapped_column(String(16))
+    #: The exception's class name only, for ``error``.
+    error: Mapped[str | None] = mapped_column(String(64))
+    first_captured_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    closing_captured_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    captures_read: Mapped[int] = mapped_column(Integer)
+    captures_skipped: Mapped[int] = mapped_column(Integer)
+    capture_gaps: Mapped[int] = mapped_column(Integer)
+    outcome_checks: Mapped[int] = mapped_column(Integer)
+    outcome_abstentions: Mapped[int] = mapped_column(Integer)
+    record_count: Mapped[int] = mapped_column(Integer)
+    over_cap: Mapped[int] = mapped_column(Integer)
+    flag_errors: Mapped[int] = mapped_column(Integer)
+    final_home: Mapped[int | None] = mapped_column(Integer)
+    final_away: Mapped[int | None] = mapped_column(Integer)
+    #: The provider clock.
+    scored_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class ScorecardRecord(Base):
+    """One value flag: its first capture, its comparison with the closing line and its
+    result. The columns are copies of the stored record's outputs, written in the same
+    insert; ``record`` holds the method, version, computation time, inputs and outputs
+    (P0.2's pattern for persisted numbers), so each row can be checked after the archive
+    has pruned the quotes."""
+
+    __tablename__ = "scorecard_records"
+    __table_args__ = (Index("ix_scorecard_records_series", "series_id", "game_id", "id"),)
+
+    id: Mapped[int] = mapped_column(ARCHIVE_ID, primary_key=True, autoincrement=True)
+    series_id: Mapped[int] = mapped_column(Integer, ForeignKey("scorecard_series.id"))
+    game_id: Mapped[int] = mapped_column(Integer, ForeignKey("scorecard_games.id"))
+    event_id: Mapped[str] = mapped_column(String(64))
+    league: Mapped[str] = mapped_column(String(32))
+    market: Mapped[str] = mapped_column(String(16))
+    outcome_key: Mapped[str] = mapped_column(String(16))
+    outcome_name: Mapped[str] = mapped_column(String(80))
+    sportsbook_id: Mapped[str] = mapped_column(String(64))
+    flagged_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    consensus_probability: Mapped[float] = mapped_column(Float)
+    edge: Mapped[float] = mapped_column(Float)
+    clv: Mapped[float | None] = mapped_column(Float)
+    #: no_closing_capture | line_not_quoted_at_close | too_few_books_at_close
+    closing_reason: Mapped[str | None] = mapped_column(String(32))
+    #: won | lost | push; null without a final score.
+    result: Mapped[str | None] = mapped_column(String(8))
+    record: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+#: Every scorecard table, in creation order.
+SCORECARD_MODELS: tuple[type[Base], ...] = (ScorecardSeries, ScorecardGame, ScorecardRecord)
+SCORECARD_TABLES: tuple[str, ...] = ("scorecard_series", "scorecard_games", "scorecard_records")
+
+#: The append-only triggers, by dialect. Migration 0023 creates the same ones; these
+#: listeners create them for ``create_all`` (the tests, development).
+_PG_FUNCTION = (
+    "CREATE OR REPLACE FUNCTION scorecard_append_only() RETURNS trigger LANGUAGE plpgsql "
+    "AS $$ BEGIN RAISE EXCEPTION 'scorecard rows are append-only'; END $$;"
+)
+
+
+#: Each scorecard table's unique keys (its primary key first). On SQLite an
+#: ``INSERT OR REPLACE`` (or an upsert) that meets one of them deletes the old row without
+#: firing a ``DELETE`` trigger (``recursive_triggers`` is off), so a ``BEFORE INSERT``
+#: trigger refuses any insert that meets an existing row on one of these keys. A test keeps
+#: this equal to the tables' constraints; migration 0023 holds the same keys.
+SCORECARD_UNIQUE_KEYS: dict[str, tuple[tuple[str, ...], ...]] = {
+    "scorecard_series": (
+        ("id",),
+        ("signal", "provider", "signal_version", "scoring_version", "rules_version"),
+    ),
+    "scorecard_games": (("id",), ("series_id", "event_id")),
+    "scorecard_records": (("id",),),
+}
+
+
+def _sqlite_meets_a_row(table: str) -> str:
+    keys = SCORECARD_UNIQUE_KEYS[table]
+    return " OR ".join(
+        "(" + " AND ".join(f"{column} = NEW.{column}" for column in key) + ")" for key in keys
+    )
+
+
+def scorecard_triggers(table: str, dialect: str) -> list[str]:
+    """The statements that make ``table`` append-only on ``dialect``."""
+    if dialect == "postgresql":
+        return [
+            _PG_FUNCTION,
+            f"CREATE TRIGGER trg_{table}_no_change BEFORE UPDATE OR DELETE ON {table} "
+            "FOR EACH ROW EXECUTE FUNCTION scorecard_append_only();",
+            f"CREATE TRIGGER trg_{table}_no_truncate BEFORE TRUNCATE ON {table} "
+            "FOR EACH STATEMENT EXECUTE FUNCTION scorecard_append_only();",
+        ]
+    if dialect == "sqlite":
+        return [
+            f"CREATE TRIGGER trg_{table}_no_{verb.lower()} BEFORE {verb} ON {table} "
+            "BEGIN SELECT RAISE(ABORT, 'scorecard rows are append-only'); END;"
+            for verb in ("UPDATE", "DELETE")
+        ] + [
+            f"CREATE TRIGGER trg_{table}_no_replace BEFORE INSERT ON {table} "
+            f"WHEN EXISTS (SELECT 1 FROM {table} WHERE {_sqlite_meets_a_row(table)}) "
+            "BEGIN SELECT RAISE(ABORT, 'scorecard rows are append-only'); END;"
+        ]
+    return []
+
+
+for _model in SCORECARD_MODELS:
+    for _dialect in ("postgresql", "sqlite"):
+        for _statement in scorecard_triggers(_model.__tablename__, _dialect):
+            event.listen(
+                _model.__table__, "after_create", DDL(_statement).execute_if(dialect=_dialect)
+            )
 
 
 # ---------------------------------------------------------- folded text keys

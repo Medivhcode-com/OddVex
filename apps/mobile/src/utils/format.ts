@@ -88,6 +88,16 @@ export function formatStart(iso: string, timeZone?: string): string {
   }).format(new Date(iso));
 }
 
+/**
+ * "Nov 15, 2026, 1:00 PM EST": date with its year, time and zone name, in the device's time zone unless one is given. For past
+ * times kept for years, such as a record's time or an as-of time, so a time is never ambiguous between years.
+ */
+export function formatDateTime(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone, timeZoneName: 'short' }).format(
+    new Date(iso),
+  );
+}
+
 /** "Nov 15" in the device's time zone. */
 export function formatDay(iso: string, timeZone?: string): string {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone }).format(new Date(iso));

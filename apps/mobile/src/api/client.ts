@@ -24,6 +24,9 @@ import type {
   ProfileUpsert,
   Report,
   ReportCreate,
+  ScorecardIndex,
+  ScorecardRecordPage,
+  ScorecardSeries,
   AutoSettle,
   Bet,
   BetAnalytics,
@@ -399,6 +402,34 @@ export function getValueScreen(
     },
     signal,
   });
+}
+
+// Open scorecards (F12): public, behind the `open_scorecards` flag. The series and records routes are opportunity
+// surfaces, so they carry the token when the app holds one (a user in Quiet Mode gets no figures and no records).
+
+export function getScorecards(signal?: AbortSignal): Promise<ScorecardIndex> {
+  return apiGet<ScorecardIndex>('/v1/scorecards', { signal });
+}
+
+export function getScorecardSeries(signalKey: string, seriesId: number, signal?: AbortSignal): Promise<ScorecardSeries> {
+  return apiGet<ScorecardSeries>(`/v1/scorecards/${id(signalKey)}/series/${seriesId}`, { signal });
+}
+
+export function getScorecardRecords(
+  signalKey: string,
+  seriesId: number,
+  before?: number | null,
+  signal?: AbortSignal,
+): Promise<ScorecardRecordPage> {
+  return apiGet<ScorecardRecordPage>(`/v1/scorecards/${id(signalKey)}/series/${seriesId}/records`, {
+    query: { before: before ?? undefined, limit: 50 },
+    signal,
+  });
+}
+
+/** 403 `plan_required`: the caller's plan does not include the feature. */
+export function isPlanRequired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 403 && error.code === 'plan_required';
 }
 
 export function getMe(signal?: AbortSignal): Promise<User> {

@@ -385,6 +385,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "consensus_stress",
         "trend_stress",
         "quiet_mode",
+        "open_scorecards",
     ]
     community = listed[0]
     assert community == {

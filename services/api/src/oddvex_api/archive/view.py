@@ -1019,6 +1019,110 @@ def board_at(view: ArchiveView, coverage: Coverage) -> Board:
     return ArchiveBoard(view, settings, InMemoryTTLCache())
 
 
+# ------------------------------------------------------- open scorecards (F12)
+def event_captures(session: Session, provider_name: str, event_id: str) -> list[ArchivedEvent]:
+    """Every archived row of one event (one per odds capture that held it), oldest first.
+    Read by the open scorecards (F12), which then price each capture through an
+    :class:`ArchiveView`; these rows say only when the event was captured and in what
+    state."""
+    return list(
+        session.scalars(
+            select(ArchivedEvent)
+            .where(ArchivedEvent.provider == provider_name, ArchivedEvent.event_id == event_id)
+            .order_by(ArchivedEvent.captured_at)
+        )
+    )
+
+
+@dataclass(frozen=True)
+class EventSpan:
+    """When an event was first and last captured (over all its rows: the prune keeps
+    both), and the status and start time of its last row."""
+
+    event_id: str
+    first_captured_at: datetime
+    last_captured_at: datetime
+    last_status: str
+    last_start_time: datetime
+    league: str
+    home_team_id: str
+    away_team_id: str
+
+
+def recent_event_spans(session: Session, provider_name: str, since: datetime) -> list[EventSpan]:
+    """Every event with a row captured at or after ``since``, with its first and last
+    capture over all its rows, and its last row's status, start time, league and teams;
+    ordered by event id. One statement; the join goes by the event key (provider, event,
+    time)."""
+    e = ArchivedEvent
+    recent = select(e.event_id).where(e.provider == provider_name, e.captured_at >= since)
+    spans = (
+        select(
+            e.event_id.label("event_id"),
+            func.min(e.captured_at).label("first"),
+            func.max(e.captured_at).label("last"),
+        )
+        .where(e.provider == provider_name, e.event_id.in_(recent))
+        .group_by(e.event_id)
+        .subquery()
+    )
+    rows = session.execute(
+        select(
+            spans.c.event_id,
+            spans.c.first,
+            spans.c.last,
+            e.status,
+            e.start_time,
+            e.league,
+            e.home_team_id,
+            e.away_team_id,
+        )
+        .join(
+            e,
+            and_(
+                e.provider == provider_name,
+                e.event_id == spans.c.event_id,
+                e.captured_at == spans.c.last,
+            ),
+        )
+        .order_by(spans.c.event_id)
+    ).all()
+    return [EventSpan(*row) for row in rows]
+
+
+def odds_run_times(
+    session: Session,
+    provider_name: str,
+    limit: int,
+    *,
+    since: datetime | None = None,
+    before: datetime | None = None,
+) -> list[tuple[datetime, str]]:
+    """The newest ``limit`` odds runs that did not fail (``ok`` or ``skipped_full``, the runs
+    ``capture.last_run_at`` counts), newest first, as ``(captured_at, status)``; only those
+    captured at or after ``since`` and strictly before ``before`` when given."""
+    statement = select(SnapshotRun.captured_at, SnapshotRun.status).where(
+        SnapshotRun.kind == "odds",
+        SnapshotRun.provider == provider_name,
+        SnapshotRun.status.in_(("ok", "skipped_full")),
+    )
+    if since is not None:
+        statement = statement.where(SnapshotRun.captured_at >= since)
+    if before is not None:
+        statement = statement.where(SnapshotRun.captured_at < before)
+    return [
+        (row[0], row[1])
+        for row in session.execute(
+            statement.order_by(SnapshotRun.captured_at.desc(), SnapshotRun.id.desc()).limit(limit)
+        )
+    ]
+
+
+def latest_odds_capture(session: Session, provider_name: str, as_of: datetime) -> datetime | None:
+    """When the latest ``ok`` odds capture at or before ``as_of`` ran."""
+    return _latest_odds_run_at(session, provider_name, as_of)
+
+
 __all__ = [
     "PROP_GAME_HOURS",
     "PRUNE_REACH",
@@ -1029,17 +1133,22 @@ __all__ = [
     "ArchiveView",
     "Coverage",
     "CoverageStatus",
+    "EventSpan",
     "PropsRead",
     "board_at",
     "coverage_at",
+    "event_captures",
     "event_from",
+    "latest_odds_capture",
     "latest_odds_rows",
     "latest_prop_rows",
+    "odds_run_times",
     "prop_lookback",
     "props_at",
     "props_max_gap_seconds",
     "prune_cutoffs",
     "prune_marker",
+    "recent_event_spans",
     "reduced_until",
     "settled",
     "still_held",

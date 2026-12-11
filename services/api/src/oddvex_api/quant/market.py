@@ -394,3 +394,31 @@ def value_consensus_stress(
         "one_book_erases": result.one_book_erases,
         "fragile": result.fragile,
     }
+
+
+# ------------------------------------------------------- open scorecards (F12)
+def value_group(
+    quotes: Sequence[Quote],
+    clock: Clock,
+    market: str,
+    group_line: float | None,
+    keys: str,
+) -> list[Row] | None:
+    """The usable rows of one comparison group of the value screen (``_value_groups``:
+    one line, one set of outcome keys), or ``None`` when no usable book quotes it."""
+    group = _value_groups(quotes, clock, market).get((group_line, tuple(keys.split("|"))))
+    return group or None
+
+
+def value_check_counts(quotes: Sequence[Quote], clock: Clock, market: str) -> tuple[int, int]:
+    """``(checks, abstentions)`` of one market read by the value screen: every outcome of
+    every comparison group is one check, and an abstention when fewer than
+    ``MIN_CONSENSUS_BOOKS`` other books quote that line (no comparison is made)."""
+    checks = abstentions = 0
+    for (_line, keys), group in _value_groups(quotes, clock, market).items():
+        quotes_in = [BookQuote(book=r.book, prices=list(r.prices)) for r in group]
+        for index in range(len(keys)):
+            checks += 1
+            if best_price_vs_consensus(quotes_in, index) is None:
+                abstentions += 1
+    return checks, abstentions

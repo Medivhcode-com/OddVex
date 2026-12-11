@@ -281,6 +281,11 @@ class Entitlements:
         return self._plan is not None
 
     @property
+    def plan(self) -> str | None:
+        """``users.plan`` of the caller; ``None`` for a visitor who is not signed in."""
+        return self._plan
+
+    @property
     def preview(self) -> bool:
         """True when nothing is enforced for this caller: signed in, gating off."""
         return self.signed_in and not self._gating
@@ -432,6 +437,35 @@ def require_entitlement(feature: str) -> Callable[[Entitlements], Access]:
 
     def dependency(ent: EntitlementsDep) -> Access:
         return ent.require(feature)
+
+    return dependency
+
+
+def require_open_entitlement(feature: str) -> Callable[[Entitlements], Access]:
+    """Route dependency for a part open to visitors who are not signed in: the caller's
+    :class:`Access` from :meth:`Entitlements.check` (a visitor gets the free column), or
+    ``403 plan_required`` when the feature is not enabled for the caller (``plan`` null
+    for a visitor), the same body :meth:`Entitlements.require` gives an account.
+
+    Raises where the route is declared: ``KeyError`` for a feature that is not in the
+    catalog, ``ValueError`` for a per-league one."""
+    if feature_spec(feature).per_league:
+        raise ValueError(f"{feature!r} is per-league: check it in the route")
+
+    def dependency(ent: EntitlementsDep) -> Access:
+        access = ent.check(feature)
+        if access.enabled:
+            return access
+        raise ApiError(
+            403,
+            "plan_required",
+            "Your plan does not include this feature",
+            details={
+                "feature": feature,
+                "plan": ent.plan,
+                "required_plan": required_plan(feature),
+            },
+        )
 
     return dependency
 

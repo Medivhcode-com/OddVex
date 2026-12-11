@@ -23,7 +23,8 @@ export type FlagKey =
   | 'tap_to_explain'
   | 'consensus_stress'
   | 'trend_stress'
-  | 'quiet_mode';
+  | 'quiet_mode'
+  | 'open_scorecards';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */
