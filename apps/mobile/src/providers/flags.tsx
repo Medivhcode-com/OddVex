@@ -21,15 +21,17 @@ export type FlagKey =
   | 'today'
   | 'records_pack'
   | 'tap_to_explain'
-  | 'consensus_stress';
+  | 'consensus_stress'
+  | 'trend_stress';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */
   status: 'loading' | 'ready' | 'error';
   /**
    * Whether a flagged feature should be offered. Off while the flags are loading, off when the call failed and
-   * nothing was loaded earlier, and off for a flag the API did not list. Features that have no flag (games,
-   * props, the tracker, calculators, alerts) never ask, so they are not affected by a failed call.
+   * nothing was loaded earlier, and off for a flag the API did not list. Features that have no flag (games, the
+   * tracker, calculators, alerts) never ask, so they are not affected by a failed call. The prop analyzer asks for
+   * one optional part (`trend_stress`); while the flags are missing it still works, without that part.
    */
   isOn: (flag: FlagKey) => boolean;
   reload: () => void;

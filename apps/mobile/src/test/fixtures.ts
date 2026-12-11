@@ -21,6 +21,7 @@ import type {
   PropAnalysis,
   StakeReminder,
   Today,
+  TrendStress,
   User,
   ValueRow,
   ValueScreen,
@@ -238,6 +239,27 @@ export const propAnalysis: PropAnalysis = {
     { sportsbook: { key: 'book_c', name: 'Cedar Book' }, status: 'suspended', is_stale: false, is_best_over: false, is_best_under: false },
     { sportsbook: { key: 'book_d', name: 'Delta Lines' }, status: 'unavailable', is_stale: false, is_best_over: false, is_best_under: false },
   ],
+};
+
+/** The API's trend stress member (F10) for a 5-game window where both flags fire. */
+export const trendStress: TrendStress = {
+  as_of: '2026-11-15T19:59:30Z',
+  verdict: 'fragile_both',
+  recent: { over_count: 2, sample_size: 5, rate: 0.4 },
+  baseline: { over_count: 17, sample_size: 40, rate: 0.425, ci_low: 0.2851, ci_high: 0.5781 },
+  shared_games: 5,
+  same_games: false,
+  material_change: 0.1,
+  leave_one_out: { flag: true, rate_low: 0.25, rate_high: 0.5, baseline_rate_low: 0.4103, baseline_rate_high: 0.4359 },
+  overtime: {
+    reported: true,
+    unknown_games: 0,
+    recent_games: 1,
+    baseline_games: 6,
+    recent: { over_count: 1, sample_size: 4, rate: 0.25 },
+    baseline: { over_count: 15, sample_size: 34, rate: 0.4412 },
+    flag: true,
+  },
 };
 
 export const upcomingEvent: EventSummary = { ...liveEvent, id: 'evt_2', status: 'upcoming', status_detail: null, score: null, start_time: '2026-11-16T18:00:00Z' };

@@ -501,6 +501,10 @@ def _game_log(raw: Any, provider: str, fetched_at: datetime) -> list[GameLogEntr
                     "duplicate_statistic", f"the {statistic} statistic is listed twice"
                 )
             stats[statistic] = _number(value, "a statistic", _MAX_STATISTIC)
+        # Optional (F10): JSON true or false; absent or null is "not reported", never False.
+        overtime = game.get("overtime")
+        if overtime is not None and not isinstance(overtime, bool):
+            raise ProviderContractError("unknown_value", "overtime must be true, false or null")
         entries.append(
             GameLogEntry(
                 player_id=player_id,
@@ -509,6 +513,7 @@ def _game_log(raw: Any, provider: str, fetched_at: datetime) -> list[GameLogEntr
                 opponent_team_id=_text(game, "opp"),
                 is_home=venue == "H",
                 stats=stats,
+                overtime=overtime,
                 **_provenance(provider, f"{player_id}:{event_id}", fetched_at),
             )
         )

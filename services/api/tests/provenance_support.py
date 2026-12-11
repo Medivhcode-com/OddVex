@@ -388,7 +388,13 @@ IN_SCOPE_OPERATIONS = (
 #: with the cases that exercise them. They are not in the baseline (it records the answers
 #: from before P0.2); the done-when module compares their bodies without the
 #: ``provenance`` members with the same build's default answer instead.
-ITEM_FLAGS = ("check_my_bet", "leak_report", "snapshot_archive", "consensus_stress")
+ITEM_FLAGS = (
+    "check_my_bet",
+    "leak_report",
+    "snapshot_archive",
+    "consensus_stress",
+    "trend_stress",
+)
 ITEM_OPERATIONS = (
     "check_bet_slip",
     "get_leak_report",
@@ -446,6 +452,13 @@ ITEM_CASES: list[Case] = [
     # F09: the value screen with each row's consensus stress test (``list_value`` is in
     # the P0.2 scope already; the ``stress`` member is new, so it has no baseline file).
     Case("value_stress", "list_value", path="/v1/value", params={"stress": "true"}),
+    # F10 Trend Stress Test: the window-5 shots log of the NHL player has both flags fire.
+    Case(
+        "player_props_trend",
+        "get_player_props",
+        path="/v1/players/plr_nhl_frh_1/props",
+        params={"market": "shots", "window": "5", "trend_stress": "true"},
+    ),
 ]
 
 

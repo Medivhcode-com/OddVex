@@ -24,12 +24,14 @@ import { Price } from '@/components/price';
 import { Screen } from '@/components/screen';
 import { ErrorState, Notice, Panel, PanelHeading, SkeletonCards, StatGrid } from '@/components/states';
 import { Num, Txt } from '@/components/text';
+import { TrendStressPanel } from '@/components/trend-stress';
 import { WatchButton } from '@/components/watch-button';
 import { useNow } from '@/hooks/use-now';
 import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { useRememberResearch } from '@/hooks/use-today';
 import { useWatchlist, watchId } from '@/hooks/use-watchlist';
+import { useFlag } from '@/providers/flags';
 import { useOddsFormat } from '@/providers/odds-format';
 import { fontSize, radius, space } from '@/theme';
 import { dollarSentence, type Dollars } from '@/utils/dollars';
@@ -311,6 +313,7 @@ export function PropAnalysisView({ data, now }: { data: PropAnalysis; now: Date 
           <ExplainExempt reason="echo">
             <Notice tone="neutral" title="A record, not a forecast" text={data.caveat} />
           </ExplainExempt>
+          <TrendStressPanel stress={data.trend_stress} />
         </View>
       </Panel>
 
@@ -356,8 +359,17 @@ export function PropAnalyzerScreen({ playerId, initialMarket }: { playerId: stri
   // Explanation mode reloads the analysis with `provenance=true` (a new key), so the numbers on screen are the ones
   // explained (F07).
   const mode = explain.explaining ? `:explain:${explain.revision}` : '';
-  const analysis = useResource(`player-props:${playerId}:${market ?? ''}:${window}:${split}${mode}`, (signal) =>
-    getPlayerProps(playerId, { market, window, split }, signal, { provenance: explain.explaining }),
+  // The trend stress test (F10) is asked for only while its flag is on; off, the request is the one sent before.
+  const trendStress = useFlag('trend_stress');
+  const analysis = useResource(
+    `player-props:${playerId}:${market ?? ''}:${window}:${split}${trendStress ? ':trend' : ''}${mode}`,
+    (signal) =>
+      getPlayerProps(
+        playerId,
+        trendStress ? { market, window, split, trendStress } : { market, window, split },
+        signal,
+        { provenance: explain.explaining },
+      ),
   );
   // Selectors stay on screen while a new view loads, so they are drawn from the last answer for this player.
   const [shown, setShown] = useState<PropAnalysis | undefined>(undefined);

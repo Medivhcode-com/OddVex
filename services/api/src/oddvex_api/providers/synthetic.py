@@ -398,6 +398,9 @@ class _EventCore:
     final_home: int
     final_away: int
     timeline: _Timeline | None = None
+    #: The game was level after regulation and went to overtime (F10). Leagues with a draw
+    #: never do here: the generator plays no extra time.
+    overtime: bool = False
 
     @property
     def home_share(self) -> float:
@@ -788,7 +791,8 @@ class SyntheticProvider:
         away_plays = self._play_counts(cfg, event_id, "a", away_mean)
         final_home = sum(n * points for n, (points, _) in zip(home_plays, cfg.scoring, strict=True))
         final_away = sum(n * points for n, (points, _) in zip(away_plays, cfg.scoring, strict=True))
-        if not cfg.has_draw and final_home == final_away:
+        overtime = not cfg.has_draw and final_home == final_away
+        if overtime:
             # Level after regulation: the next score wins it.
             if self._u("ot", event_id) < home_mean / (home_mean + away_mean):
                 final_home += cfg.overtime_points
@@ -811,6 +815,7 @@ class SyntheticProvider:
             away_plays=away_plays,
             final_home=final_home,
             final_away=final_away,
+            overtime=overtime,
         )
         if len(self._core_cache) > 5000:
             self._core_cache.clear()
@@ -1335,6 +1340,7 @@ class SyntheticProvider:
                     opponent_team_id=(core.away if is_home else core.home).id,
                     is_home=is_home,
                     stats={m: self._stat_value(player, m, core) for m in player.prop_markets},
+                    overtime=core.overtime,
                     **self._prov(f"log:{player.id}:{core.id}", now),
                 )
             )

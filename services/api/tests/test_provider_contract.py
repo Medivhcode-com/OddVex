@@ -211,3 +211,51 @@ def test_missing_fields_and_bad_values_are_rejected() -> None:
             "fixture",
             FETCHED,
         )
+
+
+# --------------------------------------------------------------- overtime marker (F10)
+def _one_game(**extra: Any) -> dict[str, Any]:
+    game = {"eventId": "e", "date": "2026-01-01T00:00:00Z", "opp": "t", "venue": "H"}
+    return {"playerId": "p", "games": [{**game, "statLine": {"PTS": 20}, **extra}]}
+
+
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        ({"overtime": True}, True),
+        ({"overtime": False}, False),
+        ({}, None),
+        ({"overtime": None}, None),
+    ],
+)
+def test_game_log_overtime_marker_normalizes(extra: dict[str, Any], expected: bool | None) -> None:
+    """``true``/``false`` map to the marker; absent or ``null`` is "not reported" (None),
+    never read as "no overtime"."""
+    (entry,) = normalize_game_log(_one_game(**extra), "fixture", FETCHED)
+    assert entry.overtime is expected
+
+
+@pytest.mark.parametrize("value", ["true", 1, 0, "yes", "no"])
+def test_game_log_overtime_marker_rejects_other_values(value: Any) -> None:
+    with pytest.raises(ProviderContractError, match="overtime") as raised:
+        normalize_game_log(_one_game(overtime=value), "fixture", FETCHED)
+    assert raised.value.reason == "unknown_value"
+
+
+def test_existing_game_log_fixture_reports_no_overtime() -> None:
+    entries = normalize_game_log(load("player_game_log.sample.json"), "fixture", FETCHED)
+    assert [e.overtime for e in entries] == [None, None, None]
+
+
+def test_trend_stress_fixture_normalizes() -> None:
+    """One seeded 40-game log per league; games 1 and 2 went past regulation."""
+    document = load("trend_stress_logs.sample.json")
+    fetched = datetime(2026, 3, 14, 19, 30, tzinfo=UTC)  # the logs end on 2026-03-13
+    assert [entry["league"] for entry in document["logs"]] == ["nba", "nfl", "mlb", "nhl", "soccer"]
+    for entry in document["logs"]:
+        games = normalize_game_log(entry["log"], "fixture", fetched)
+        assert len(games) == 40
+        assert [g.overtime for g in games] == [True, True] + [False] * 38
+        values = [g.stats[entry["market"]] for g in games]
+        assert sum(1 for v in values if v > entry["line"]) == 20
+        assert all(v != entry["line"] for v in values)

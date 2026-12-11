@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDateTime, formatStreak, shareOf, typographicMinus, formatSignedPercent, formatAge, formatAmerican, formatDecimal, formatLine, formatMoney, formatPercent, formatPrice, priceNote, titleCase } from "./format";
+import { formatDateTime, formatStreak, shareOf, typographicMinus, formatSignedPercent, formatAge, formatAmerican, formatDecimal, formatLine, formatMoney, formatPercent, formatPoints, formatPrice, priceNote, titleCase } from "./format";
 
 describe("formatAmerican", () => {
   it("signs positive prices and uses a true minus for negatives", () => {
@@ -145,5 +145,15 @@ describe("shareOf", () => {
 describe("formatDateTime", () => {
   it("shows the day, the time and the zone", () => {
     expect(formatDateTime("2026-11-16T19:14:24Z")).toBe("Nov 16, 2:14 PM EST");
+  });
+});
+
+describe("formatPoints", () => {
+  it("prints a fraction as percentage points with no float noise", () => {
+    expect(formatPoints(0.1)).toBe("10 percentage points");
+    expect(formatPoints(0.25)).toBe("25 percentage points");
+    expect(formatPoints(0.025)).toBe("2.5 percentage points");
+    expect(formatPoints(0.01)).toBe("1 percentage point");
+    expect(formatPoints(1 - 0.9)).toBe("10 percentage points");
   });
 });

@@ -352,6 +352,161 @@ _CONSENSUS_STRESS = {
     ),
 }
 
+# ------------------------------------------------------- trend stress (F10)
+_TREND_GRADED = "Graded on the hit rate's line; games exactly on the line are not counted."
+_TREND_MATERIAL = (
+    "Material = no recent game is left, or the recent rate moves by at least the material "
+    "change, or it no longer sits on the same side of the baseline rate."
+)
+_TREND_OT = "Empty when a game of the baseline has no overtime marker: the check is not made."
+
+
+def _trend_sample(which: str, games: str, without_ot: bool) -> dict[str, Text]:
+    """The count, sample and rate texts of one sample (recent or baseline), with or without
+    games past regulation."""
+    prefix = "ot_" if without_ot else ""
+    name = which.capitalize() + (" without overtime" if without_ot else "")
+    left_out = "Games past regulation are left out. " if without_ot else ""
+    second = _TREND_OT if without_ot else _TREND_GRADED
+    rule = " without the games past regulation" if without_ot else ""
+    return {
+        f"{prefix}{which}_over_count": _t(
+            f"{name}: games over",
+            f"How many of {games} finished above the line.",
+            second,
+            f"Over = the number of {games}{rule} with value > line.",
+        ),
+        f"{prefix}{which}_sample_size": _t(
+            f"{name}: games counted",
+            f"How many of {games} count toward this rate.",
+            second,
+            f"Sample = over + under of {games}{rule}.",
+        ),
+        f"{prefix}{which}_rate": _t(
+            f"{name}: hit rate",
+            f"The share of {games} that finished over the line. {left_out}".strip(),
+            "It describes past games. It is not the chance that the next game goes over.",
+            "Rate = over / sample, worked out exactly, rounded to 4 places.",
+        ),
+    }
+
+
+_TREND_STRESS = {
+    "as_of": _t(
+        "Time of the stress test",
+        "The time the trend stress test was worked out.",
+        "It is the time of the answer it belongs to.",
+        "As of = the time of the calculation.",
+    ),
+    "line": _t(
+        "Line used for the stress test",
+        "The line each past game is compared with.",
+        "It is always the line of the hit rate beside it.",
+        "Line = consensus line; else floor(median of the season's values) + 0.5.",
+    ),
+    **_trend_sample("recent", "the games in the window", False),
+    **_trend_sample("baseline", "every logged game in the split", False),
+    "baseline_ci_low": _t(
+        "Baseline range, low end",
+        "The low end of the 95% Wilson interval around the baseline hit rate.",
+        "A small sample gives a wide range. It is not a forecast.",
+        "Wilson interval with z = 1.96 on baseline over out of baseline sample, 4 places.",
+    ),
+    "baseline_ci_high": _t(
+        "Baseline range, high end",
+        "The high end of the 95% Wilson interval around the baseline hit rate.",
+        "A small sample gives a wide range. It is not a forecast.",
+        "Wilson interval with z = 1.96 on baseline over out of baseline sample, 4 places.",
+    ),
+    "shared_games": _t(
+        "Games in both",
+        "How many counted games are in both the window and the baseline.",
+        "The recent games are part of the baseline, so the two rates are not independent.",
+        "Shared = the number of counted games of the window that are also in the baseline.",
+    ),
+    "same_games": _t(
+        "Same games",
+        "Whether the window and the baseline hold exactly the same games.",
+        "Then the two rates are one sample and compare nothing.",
+        "Same = the games of the window equal the games of the baseline, in order.",
+    ),
+    "material_change": _t(
+        "Material change",
+        "How far the recent rate must move for a change to count as material.",
+        "It is a fixed setting of the method, the same for every player.",
+        "Material change = the documented constant of the method (TREND_MATERIAL_CHANGE).",
+    ),
+    "loo_flag": _t(
+        "One game changes the result",
+        "Whether dropping any one counted game of the baseline changes the result materially.",
+        "A dropped game leaves every sample it is in. Empty when no recent game is counted.",
+        "Flag = any single dropped game is material. " + _TREND_MATERIAL,
+    ),
+    "loo_rate_low": _t(
+        "Recent rate with one game dropped, low end",
+        "The lowest recent hit rate when one recent game is dropped.",
+        "Empty with one recent game or none. It is not the chance of the next game.",
+        "Low = min over the recent hits and misses of the recent rate with it dropped.",
+    ),
+    "loo_rate_high": _t(
+        "Recent rate with one game dropped, high end",
+        "The highest recent hit rate when one recent game is dropped.",
+        "Empty with one recent game or none. It is not the chance of the next game.",
+        "High = max over the recent hits and misses of the recent rate with it dropped.",
+    ),
+    "loo_baseline_rate_low": _t(
+        "Baseline rate with one game dropped, low end",
+        "The lowest baseline hit rate when any one counted game of the baseline is dropped.",
+        "Empty with one baseline game or none. It is not the chance of the next game.",
+        "Low = min over every dropped game of the baseline rate with it dropped.",
+    ),
+    "loo_baseline_rate_high": _t(
+        "Baseline rate with one game dropped, high end",
+        "The highest baseline hit rate when any one counted game of the baseline is dropped.",
+        "Empty with one baseline game or none. It is not the chance of the next game.",
+        "High = max over every dropped game of the baseline rate with it dropped.",
+    ),
+    "ot_reported": _t(
+        "Overtime reported",
+        "Whether every game of the baseline says if it went past regulation.",
+        "A game without that marker is never read as a game without overtime.",
+        "Reported = no game of the baseline lacks its overtime marker.",
+    ),
+    "ot_unknown_games": _t(
+        "Games without an overtime marker",
+        "How many games of the baseline do not say whether they went past regulation.",
+        "While any is left, the overtime check is not made.",
+        "Unknown = the number of baseline games whose overtime marker is not reported.",
+    ),
+    "ot_recent_games": _t(
+        "Recent games past regulation",
+        "How many games in the window went past regulation.",
+        _TREND_OT,
+        "Recent past regulation = the number of window games marked as overtime.",
+    ),
+    "ot_baseline_games": _t(
+        "Baseline games past regulation",
+        "How many logged games in the split went past regulation.",
+        _TREND_OT,
+        "Baseline past regulation = the number of baseline games marked as overtime.",
+    ),
+    **_trend_sample("recent", "the games in the window", True),
+    **_trend_sample("baseline", "every logged game in the split", True),
+    "ot_flag": _t(
+        "Overtime changes the result",
+        "Whether leaving out the games past regulation changes the result materially.",
+        _TREND_OT,
+        "Flag = the rates without overtime games are material. " + _TREND_MATERIAL,
+    ),
+    "verdict": _t(
+        "Verdict",
+        "One word for the stress test, from its two flags only.",
+        "It describes how much the past rate leans on a few games, not the next game.",
+        "Verdict = no_games, fragile_both, fragile_loo, fragile_ot, holds_ot_unknown or holds, "
+        "first that applies.",
+    ),
+}
+
 # --------------------------------------------------------------------- props
 _OFFER_ROWS = {
     "book_keys": _t("Sportsbook", "The sportsbook this offer is from.", _LABEL, "Book = as given."),
@@ -2150,6 +2305,8 @@ OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("dollars.calc_clv", 1): _DOLLARS_CLV,
     # F09.
     ("value.consensus_stress", 1): _CONSENSUS_STRESS,
+    # F10.
+    ("prop.trend_stress", 1): _TREND_STRESS,
 }
 
 #: The answer for a stored figure whose computation was not recorded (P0.2's markers).

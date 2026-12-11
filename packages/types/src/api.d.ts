@@ -1884,7 +1884,7 @@ export interface paths {
          * Prop research: offers by book, game log and historical hit rate
          * @description `market` defaults to the player's first prop market. The game log is filtered by `split`, then cut to the most recent `window` games, and graded against the consensus line. Hit rate is historical only; pushes are excluded from the sample.
          *
-         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no offers and no consensus line; the hit rate and game log are graded on the season median line (`line_source: season_median`). The answer carries `X-OddVex-Suppressed`.
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no offers and no consensus line; the hit rate, the game log and the trend stress test are graded on the season median line (`line_source: season_median`). The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["get_player_props"];
         put?: never;
@@ -7312,6 +7312,8 @@ export interface components {
              * @enum {string}
              */
             split: "all" | "home" | "away" | "vs_opponent";
+            /** @description The trend stress test (F10), present only with `trend_stress=true` while the `trend_stress` flag is on and the caller is entitled. */
+            trend_stress?: components["schemas"]["TrendStressOut"] | null;
             /**
              * Window
              * @enum {string}
@@ -9068,6 +9070,142 @@ export interface components {
              */
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
+        };
+        /** TrendBaselineOut */
+        TrendBaselineOut: {
+            /**
+             * Ci High
+             * @description Wilson 95% interval, upper bound.
+             */
+            ci_high?: number | null;
+            /**
+             * Ci Low
+             * @description Wilson 95% interval, lower bound.
+             */
+            ci_low?: number | null;
+            /** Over Count */
+            over_count: number;
+            /**
+             * Rate
+             * @description over_count / sample_size; null with no graded game. Historical frequency only.
+             */
+            rate?: number | null;
+            /**
+             * Sample Size
+             * @description Graded games (pushes excluded).
+             */
+            sample_size: number;
+        };
+        /** TrendLeaveOneOutOut */
+        TrendLeaveOneOutOut: {
+            /**
+             * Baseline Rate High
+             * @description Highest baseline rate with any one game dropped (one game fewer).
+             */
+            baseline_rate_high?: number | null;
+            /**
+             * Baseline Rate Low
+             * @description Lowest baseline rate with any one game dropped (one game fewer); null with one game or none.
+             */
+            baseline_rate_low?: number | null;
+            /**
+             * Flag
+             * @description Dropping any one game of the baseline (recent or older) changes the result materially; null with no graded recent game.
+             */
+            flag?: boolean | null;
+            /**
+             * Rate High
+             * @description Highest recent rate with one recent game dropped (one game fewer).
+             */
+            rate_high?: number | null;
+            /**
+             * Rate Low
+             * @description Lowest recent rate with one recent game dropped (one game fewer); null with one game or none.
+             */
+            rate_low?: number | null;
+        };
+        /** TrendOvertimeOut */
+        TrendOvertimeOut: {
+            /** @description The baseline without those games; null when not reported. */
+            baseline?: components["schemas"]["TrendSampleOut"] | null;
+            /**
+             * Baseline Games
+             * @description Games past regulation in the baseline; null when not reported.
+             */
+            baseline_games?: number | null;
+            /**
+             * Flag
+             * @description Leaving out games past regulation changes the result materially; null when not reported or with no graded recent game.
+             */
+            flag?: boolean | null;
+            /** @description The recent selection without those games; null when not reported. */
+            recent?: components["schemas"]["TrendSampleOut"] | null;
+            /**
+             * Recent Games
+             * @description Games past regulation in the recent selection; null when not reported.
+             */
+            recent_games?: number | null;
+            /**
+             * Reported
+             * @description Every game of the baseline says whether it went past regulation.
+             */
+            reported: boolean;
+            /**
+             * Unknown Games
+             * @description Games of the baseline whose provider does not say.
+             */
+            unknown_games: number;
+        };
+        /** TrendSampleOut */
+        TrendSampleOut: {
+            /** Over Count */
+            over_count: number;
+            /**
+             * Rate
+             * @description over_count / sample_size; null with no graded game. Historical frequency only.
+             */
+            rate?: number | null;
+            /**
+             * Sample Size
+             * @description Graded games (pushes excluded).
+             */
+            sample_size: number;
+        };
+        /** TrendStressOut */
+        TrendStressOut: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** @description Every logged game in the same split (the provider's log). */
+            baseline: components["schemas"]["TrendBaselineOut"];
+            leave_one_out: components["schemas"]["TrendLeaveOneOutOut"];
+            /**
+             * Material Change
+             * @description A fraction: 0.1 is 10 percentage points.
+             */
+            material_change: number;
+            overtime: components["schemas"]["TrendOvertimeOut"];
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** @description The analyzer's own window and split. */
+            recent: components["schemas"]["TrendSampleOut"];
+            /**
+             * Same Games
+             * @description The window covers the whole log: one sample, not two.
+             */
+            same_games: boolean;
+            /**
+             * Shared Games
+             * @description Graded games in both samples.
+             */
+            shared_games: number;
+            /**
+             * Verdict
+             * @description Chosen from the two flags by prop.trend_stress; clients map it to text.
+             * @enum {string}
+             */
+            verdict: "no_games" | "fragile_both" | "fragile_loo" | "fragile_ot" | "holds_ot_unknown" | "holds";
         };
         /** UnreadCountOut */
         UnreadCountOut: {
@@ -15120,6 +15258,8 @@ export interface operations {
                 provenance?: boolean;
                 /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
                 dollar_view?: boolean;
+                /** @description `true` adds a `trend_stress` member: the recent hit rate beside every logged game in the same split, the games they share, and whether dropping one game or leaving out games past regulation changes the result materially. Behind the `trend_stress` flag; while it is off, or when the caller is not entitled, the parameter is ignored. */
+                trend_stress?: boolean;
             };
             header?: never;
             path: {

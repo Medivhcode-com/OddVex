@@ -10,6 +10,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from .trend_support import EXPECTED as TREND_EXPECTED
+from .trend_support import pattern_rows
+
 NOW = "2026-03-14T19:30:00Z"
 FRESH = "2026-03-14T19:29:00Z"
 #: 901 s before NOW: stale before the game (threshold 900 s).
@@ -101,6 +104,37 @@ LOG = [
     ["e6", False, "t_b", 12.0],
 ]
 SHORT_LOG = [["e1", True, "t_b", 3.0], ["e2", False, "t_c", 8.0]]
+
+#: The trend stress test (F10): four offers on 24.5, so the consensus line is 24.5.
+TREND_OFFERS = [offer(book, 24.5, -110, -110) for book in ("a", "b", "c", "d")]
+PATTERN_ROWS = pattern_rows()
+PATTERN_NO_MARKERS = pattern_rows(markers=False)
+
+
+def trend(record: str, *, older: str = "", overtime: str = "") -> list[list[Any]]:
+    """A ``trend_log`` from text, newest first: ``O`` 30 (over 24.5), ``U`` 10, ``P`` 24.5
+    (a push); ``older`` follows the window's games; ``overtime`` marks each game ``*`` past
+    regulation, ``-`` not (the default), ``?`` not reported."""
+    values = {"O": 30.0, "U": 10.0, "P": 24.5}
+    games = record + older
+    marks = overtime.ljust(len(games), "-")
+    return [
+        [f"e{i}", i % 2 == 0, "t_a", values[c], {"*": True, "-": False, "?": None}[marks[i]]]
+        for i, c in enumerate(games)
+    ]
+
+
+def _trend_case(
+    log: list[list[Any]], window: str, *, split: str = "all", opponent: str | None = None
+) -> dict[str, Any]:
+    return {
+        "offers": TREND_OFFERS,
+        "clock": UP,
+        "trend_log": log,
+        "window": window,
+        "split": split,
+        "opponent": opponent,
+    }
 
 
 def bet(
@@ -1022,6 +1056,118 @@ CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
         (
             {"offers": OFFERS, "clock": UP, "recent_values": [18.5]},
             {"rate": None, "sample_size": 0},
+        ),
+    ],
+    "prop.trend_stress": [
+        # The seeded pattern of every league (F10), against 24.5: games 1 to 5 O* O* O U O,
+        # then 8 O and 7 U, then 8 O and 12 U. Recent 4/5 against 20/40; dropping a hit
+        # gives 3/4 (0.05), dropping a miss 4/4 (0.2): material. Without the two games past
+        # regulation 2/3 against 18/38: 0.1333 lower, material.
+        (
+            _trend_case(PATTERN_ROWS, "5"),
+            {**TREND_EXPECTED["window_5"][2], "line": 24.5, "material_change": 0.1},
+        ),
+        # Window 20: 12/20; drops give 11/19 and 12/19 and older drops leave 0.6 above
+        # 19/39 or 20/39; without overtime 10/18 against 18/38: nothing material.
+        (_trend_case(PATTERN_ROWS, "20"), TREND_EXPECTED["window_20"][2]),
+        # The same log with every marker false: the overtime check changes nothing.
+        (_trend_case(PATTERN_NO_MARKERS, "5"), TREND_EXPECTED["window_5_no_markers"][2]),
+        # The window is the whole log: one sample, level with itself (no side to keep).
+        (_trend_case(PATTERN_ROWS, "season"), TREND_EXPECTED["season"][2]),
+        # No offers: graded on the season median (22 and 26: 24, truncated, plus 0.5).
+        (
+            {**_trend_case(PATTERN_ROWS, "5"), "offers": []},
+            {"line": 24.5, "verdict": "fragile_both"},
+        ),
+        # No graded game.
+        (
+            _trend_case([], "10"),
+            {
+                "verdict": "no_games",
+                "recent_rate": None,
+                "baseline_ci_low": None,
+                "same_games": True,
+                "loo_flag": None,
+                "loo_baseline_rate_low": None,
+                "ot_reported": True,
+                "ot_recent_games": 0,
+                "ot_flag": None,
+            },
+        ),
+        # One graded game: dropping it leaves no recent game; no rate with one fewer.
+        (
+            _trend_case(trend("O"), "5"),
+            {"loo_flag": True, "loo_rate_low": None, "loo_rate_high": None},
+        ),
+        # Pushes leave the samples and the shared count.
+        (
+            _trend_case(trend("OPUOO", older="PU"), "5"),
+            {
+                "recent_over_count": 3,
+                "recent_sample_size": 4,
+                "baseline_sample_size": 5,
+                "shared_games": 4,
+            },
+        ),
+        # Two entries of one event are two games.
+        (
+            _trend_case(
+                [["x", True, "t_a", 30.0, False], ["x", False, "t_a", 10.0, False], *trend("OOO")],
+                "5",
+            ),
+            {"recent_sample_size": 5, "shared_games": 5},
+        ),
+        # 9 of 10: dropping the miss is a change of exactly 1/10: material.
+        (_trend_case(trend("OOOOOOOOOU"), "10"), {"loo_flag": True, "loo_rate_low": 0.8889}),
+        # 10 of 11: dropping the miss is 1/11, and recent equals baseline: nothing material.
+        (_trend_case(trend("OOOOOOOOOOU"), "20"), {"loo_flag": False, "verdict": "holds"}),
+        # Recent 6/10 against 23/40; dropping a hit gives 5/9 = 0.5556 against 22/39 =
+        # 0.5641: the trend is erased.
+        (
+            _trend_case(trend("OOOOOOUUUU", older="O" * 17 + "U" * 13), "10"),
+            {"recent_rate": 0.6, "baseline_rate": 0.575, "loo_flag": True},
+        ),
+        # One older game without a marker: the overtime check cannot be made.
+        (
+            _trend_case(trend("OOOOO", older="UUUUU", overtime="-------?"), "5"),
+            {
+                "ot_reported": False,
+                "ot_unknown_games": 1,
+                "ot_recent_rate": None,
+                "ot_flag": None,
+                "verdict": "holds_ot_unknown",
+            },
+        ),
+        # Home games only (even positions, all over).
+        (
+            _trend_case(trend("OUOUOUOUOU"), "5", split="home"),
+            {"recent_over_count": 5, "baseline_sample_size": 5, "same_games": True},
+        ),
+        # (a) Recent 12/20 against 12/21: only dropping the older miss (0.6 against 12/20)
+        # erases the trend.
+        (
+            _trend_case(trend("O" * 12 + "U" * 8, older="U"), "20"),
+            {
+                "loo_flag": True,
+                "loo_rate_low": 0.5789,
+                "loo_rate_high": 0.6316,
+                "loo_baseline_rate_low": 0.55,
+                "loo_baseline_rate_high": 0.6,
+                "verdict": "fragile_loo",
+            },
+        ),
+        # (b) Recent 6/10 against 15/27: a dropped game leaves both samples, so nothing is
+        # material (dropped from the recent sample only, 5/9 would equal 15/27).
+        (
+            _trend_case(trend("OOOOOOUUUU", older="O" * 9 + "U" * 8), "10"),
+            {
+                "loo_flag": False,
+                "loo_rate_low": 0.5556,
+                "loo_rate_high": 0.6667,
+                "loo_baseline_rate_low": 0.5385,
+                "loo_baseline_rate_high": 0.5769,
+                "verdict": "holds",
+            },
         ),
     ],
     "tracker.entered": [

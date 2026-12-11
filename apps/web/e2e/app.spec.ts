@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { adminSignIn, bodyShown, signUp } from "./helpers";
+import { adminSignIn, bodyShown, setFlag, signUp } from "./helpers";
 
 const API = "http://localhost:8210";
 const HELPLINE = "1-800-MY-RESET (1-800-697-3738)";
@@ -131,6 +131,44 @@ test.describe("research screens (signed out)", () => {
     await expect(page.getByText("A record, not a forecast")).toBeVisible();
     await page.getByRole("navigation", { name: "Games" }).getByRole("link", { name: "Last 20" }).click();
     await expect(page).toHaveURL(/window=20/);
+  });
+
+  test.describe("trend stress test (F10)", () => {
+    // The flag is switched off again in a hook, which runs with its own request context even when the test times out.
+    test.afterEach(async ({ request }) => {
+      await setFlag(request, "trend_stress", false);
+    });
+
+    test("trend stress test: absent while its flag is off, opened by keyboard and matching the API while it is on", async ({ page, request }) => {
+      const board = await (await request.get(`${API}/v1/props?league=nhl`)).json();
+      const { player, market } = board[0];
+      const path = `/app/props/${player.id}?market=${market}&window=5`;
+      await page.goto(path);
+      // toHaveCount(0) passes on a body that has not streamed in yet: read the screen once it is shown.
+      await bodyShown(page);
+      await expect(page.getByText("A record, not a forecast")).toBeVisible();
+      await expect(page.getByTestId("trend-stress")).toHaveCount(0);
+      await setFlag(request, "trend_stress", true);
+      const answer = await request.get(`${API}/v1/players/${player.id}/props`, { params: { market, window: "5", trend_stress: "true" } });
+      const stress = (await answer.json()).trend_stress;
+      expect(stress, "the API serves the member while the flag is on").toBeTruthy();
+      await page.goto(path);
+      const details = page.getByTestId("trend-stress");
+      await expect(details).toBeVisible();
+      await expect(details).not.toHaveAttribute("open", "");
+      await details.locator("summary").focus();
+      await page.keyboard.press("Enter");
+      await expect(details).toHaveAttribute("open", "");
+      const table = details.getByRole("table", { name: "Recent games beside all logged games" });
+      await expect(table.getByRole("row", { name: new RegExp(`^Recent ${stress.recent.over_count} ${stress.recent.sample_size} `) })).toBeVisible();
+      await expect(table.getByRole("row", { name: new RegExp(`^All logged games ${stress.baseline.over_count} ${stress.baseline.sample_size} `) })).toBeVisible();
+      await expect(details.getByText(`Recent: ${stress.recent.over_count} of ${stress.recent.sample_size} over`)).toBeVisible();
+      await expect(details.getByText(`${stress.shared_games} games are in both`)).toBeVisible();
+      await expect(details.getByText(/moves 10 percentage points or more/)).toBeVisible();
+      await expect(details.getByText("Past games only; this is not a prediction.", { exact: false })).toBeVisible();
+      const text = (await details.innerText()).toLowerCase();
+      for (const banned of ["bet now", "lock", "guaranteed", "can't lose", "risk-free", "sure thing", "win either way"]) expect(text).not.toContain(banned);
+    });
   });
 
   test("expected value calculator matches the documented example", async ({ page }) => {

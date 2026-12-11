@@ -13835,6 +13835,17 @@
             "title": "Split",
             "type": "string"
           },
+          "trend_stress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendStressOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The trend stress test (F10), present only with `trend_stress=true` while the `trend_stress` flag is on and the caller is entitled."
+          },
           "window": {
             "enum": [
               "5",
@@ -18238,6 +18249,428 @@
         ],
         "title": "TokenResponse",
         "type": "object"
+      },
+      "TrendBaselineOut": {
+        "properties": {
+          "ci_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Wilson 95% interval, upper bound.",
+            "title": "Ci High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "ci_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Wilson 95% interval, lower bound.",
+            "title": "Ci Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "over_count": {
+            "title": "Over Count",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "over_count / sample_size; null with no graded game. Historical frequency only.",
+            "title": "Rate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "sample_size": {
+            "description": "Graded games (pushes excluded).",
+            "title": "Sample Size",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          }
+        },
+        "required": [
+          "over_count",
+          "sample_size"
+        ],
+        "title": "TrendBaselineOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One baseline per member."
+      },
+      "TrendLeaveOneOutOut": {
+        "properties": {
+          "baseline_rate_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Highest baseline rate with any one game dropped (one game fewer).",
+            "title": "Baseline Rate High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "baseline_rate_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lowest baseline rate with any one game dropped (one game fewer); null with one game or none.",
+            "title": "Baseline Rate Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dropping any one game of the baseline (recent or older) changes the result materially; null with no graded recent game.",
+            "title": "Flag"
+          },
+          "rate_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Highest recent rate with one recent game dropped (one game fewer).",
+            "title": "Rate High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "rate_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lowest recent rate with one recent game dropped (one game fewer); null with one game or none.",
+            "title": "Rate Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          }
+        },
+        "title": "TrendLeaveOneOutOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "flag"
+        ]
+      },
+      "TrendOvertimeOut": {
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendSampleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The baseline without those games; null when not reported."
+          },
+          "baseline_games": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games past regulation in the baseline; null when not reported.",
+            "title": "Baseline Games",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "flag": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Leaving out games past regulation changes the result materially; null when not reported or with no graded recent game.",
+            "title": "Flag"
+          },
+          "recent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrendSampleOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The recent selection without those games; null when not reported."
+          },
+          "recent_games": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Games past regulation in the recent selection; null when not reported.",
+            "title": "Recent Games",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "reported": {
+            "description": "Every game of the baseline says whether it went past regulation.",
+            "title": "Reported",
+            "type": "boolean"
+          },
+          "unknown_games": {
+            "description": "Games of the baseline whose provider does not say.",
+            "title": "Unknown Games",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          }
+        },
+        "required": [
+          "reported",
+          "unknown_games"
+        ],
+        "title": "TrendOvertimeOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "reported",
+          "flag"
+        ]
+      },
+      "TrendSampleOut": {
+        "properties": {
+          "over_count": {
+            "title": "Over Count",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "over_count / sample_size; null with no graded game. Historical frequency only.",
+            "title": "Rate",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "sample_size": {
+            "description": "Graded games (pushes excluded).",
+            "title": "Sample Size",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          }
+        },
+        "required": [
+          "over_count",
+          "sample_size"
+        ],
+        "title": "TrendSampleOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One sample per member."
+      },
+      "TrendStressOut": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/TrendBaselineOut",
+            "description": "Every logged game in the same split (the provider's log)."
+          },
+          "leave_one_out": {
+            "$ref": "#/components/schemas/TrendLeaveOneOutOut"
+          },
+          "material_change": {
+            "description": "A fraction: 0.1 is 10 percentage points.",
+            "title": "Material Change",
+            "type": "number",
+            "x-oddvex-number": {
+              "kind": "setting",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "overtime": {
+            "$ref": "#/components/schemas/TrendOvertimeOut"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recent": {
+            "$ref": "#/components/schemas/TrendSampleOut",
+            "description": "The analyzer's own window and split."
+          },
+          "same_games": {
+            "description": "The window covers the whole log: one sample, not two.",
+            "title": "Same Games",
+            "type": "boolean"
+          },
+          "shared_games": {
+            "description": "Graded games in both samples.",
+            "title": "Shared Games",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "prop.trend_stress"
+              ]
+            }
+          },
+          "verdict": {
+            "description": "Chosen from the two flags by prop.trend_stress; clients map it to text.",
+            "enum": [
+              "no_games",
+              "fragile_both",
+              "fragile_loo",
+              "fragile_ot",
+              "holds_ot_unknown",
+              "holds"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "verdict",
+          "recent",
+          "baseline",
+          "shared_games",
+          "same_games",
+          "material_change",
+          "leave_one_out",
+          "overtime"
+        ],
+        "title": "TrendStressOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "as_of",
+          "same_games",
+          "verdict"
+        ]
       },
       "UnreadCountOut": {
         "properties": {
@@ -27576,7 +28009,7 @@
     },
     "/v1/players/{player_id}/props": {
       "get": {
-        "description": "`market` defaults to the player's first prop market. The game log is filtered by `split`, then cut to the most recent `window` games, and graded against the consensus line. Hit rate is historical only; pushes are excluded from the sample.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no offers and no consensus line; the hit rate and game log are graded on the season median line (`line_source: season_median`). The answer carries `X-OddVex-Suppressed`.",
+        "description": "`market` defaults to the player's first prop market. The game log is filtered by `split`, then cut to the most recent `window` games, and graded against the consensus line. Hit rate is historical only; pushes are excluded from the sample.\n\n**Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, no offers and no consensus line; the hit rate, the game log and the trend stress test are graded on the season median line (`line_source: season_median`). The answer carries `X-OddVex-Suppressed`.",
         "operationId": "get_player_props",
         "parameters": [
           {
@@ -27656,6 +28089,18 @@
             "required": false,
             "schema": {
               "title": "Dollar View",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "`true` adds a `trend_stress` member: the recent hit rate beside every logged game in the same split, the games they share, and whether dropping one game or leaving out games past regulation changes the result materially. Behind the `trend_stress` flag; while it is off, or when the caller is not entitled, the parameter is ignored.",
+            "in": "query",
+            "name": "trend_stress",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `trend_stress` member: the recent hit rate beside every logged game in the same split, the games they share, and whether dropping one game or leaving out games past regulation changes the result materially. Behind the `trend_stress` flag; while it is off, or when the caller is not entitled, the parameter is ignored.",
+              "title": "Trend Stress",
               "type": "boolean"
             }
           }
