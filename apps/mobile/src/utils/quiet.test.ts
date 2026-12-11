@@ -104,6 +104,7 @@ describe('the Quiet Mode rules', () => {
         '(tabs)/(tools)/value',
         '(tabs)/(tools)/parlay',
         '(tabs)/(tracker)/check',
+        '(tabs)/(games)/search',
       ].sort(),
     );
     for (const route of Object.values(QUIET_ROUTES)) if (route.kind === 'kept') expect(route.reason.trim()).not.toBe('');

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement, type ReactElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OddsFormatProvider } from "@/components/app/odds-format";
-import { unexplainedDigits } from "@/lib/explain";
+import { explainHref, unexplainedDigits } from "@/lib/explain";
 import type { Profile } from "@/lib/profile";
 
 vi.mock("server-only", () => ({}));
@@ -295,6 +295,34 @@ describe("the value screen in explanation mode", () => {
     expectCovered(html, 2 * 2 * 6);
     expect(ids(html).some((id) => id.startsWith("value-card:e1:spread:home:-3.5|edge"))).toBe(true);
     expect(answers.queries.find((q) => q.path === "/v1/value")?.query).toMatchObject({ provenance: true });
+  });
+});
+
+describe("the value screen's figure links", () => {
+  it("name the figures that explanation mode explains, one for one", async () => {
+    // As the API answers: provenance only when asked for it.
+    answers.byPath.set("/v1/value", (query: { provenance?: boolean }) => ({
+      as_of: "2026-03-14T19:30:00Z",
+      caveat: "Prices move.",
+      data_mode: "synthetic",
+      method: "Edge is the consensus probability times the decimal price, minus 1.",
+      min_edge: 0,
+      rows: [valueRow(0), valueRow(1)].map((row) => (query.provenance ? row : { ...row, provenance: null })),
+    }));
+    const { default: ValuePage } = await import("@/app/app/value/page");
+    const taggedIds = (html: string, tag: string) =>
+      [...html.matchAll(new RegExp(`<${tag} [^>]*data-explain-id="([^"]+)"`, "g"))].map((m) => m[1].replaceAll("&amp;", "&").replaceAll("&quot;", '"'));
+    // Without explanations every figure is a link to `?explain=<its id>` on this screen.
+    const plain = await render(ValuePage({ searchParams: Promise.resolve({}) }));
+    const links = taggedIds(plain, "a");
+    expect(links.length).toBeGreaterThanOrEqual(2 * 2 * 6);
+    expect(links).toEqual(ids(plain));
+    const hrefs = [...plain.matchAll(/<a [^>]*data-explain-id="[^"]+"[^>]*>/g)].map((m) => m[0].match(/ href="([^"]*)"/)![1].replaceAll("&amp;", "&"));
+    expect(hrefs).toEqual(links.map((id) => explainHref("/app/value", id)));
+    // Following the first link: the same figures, each a button that opens its explanation.
+    const explained = await render(ValuePage({ searchParams: Promise.resolve({ explain: links[0] }) }));
+    expect(taggedIds(explained, "button")).toEqual(links);
+    expect(taggedIds(explained, "a")).toEqual([]);
   });
 });
 

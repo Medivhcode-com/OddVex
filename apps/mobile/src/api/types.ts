@@ -167,3 +167,8 @@ export const MARKETS: readonly { value: Market; label: string }[] = [
 // Records pack (F05).
 export type RecordsOverview = Schemas['RecordsOverviewOut'];
 export type TaxYearReport = Schemas['TaxYearReportOut'];
+
+/** Market search (F13): the answer to a phrase, and a choice's pins to send back with the same phrase. */
+export type SearchResult = Schemas['SearchResultOut'];
+export type SearchChoice = Schemas['SearchChoiceOut'];
+export type SearchRefine = Schemas['SearchRefineOut'];

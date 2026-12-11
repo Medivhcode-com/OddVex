@@ -10,6 +10,8 @@ import {
   explainErrorMessage,
   explainHref,
   explainId,
+  FIGURE_GONE,
+  figurePresence,
   readExplainParam,
   unexplainedDigits,
   valuesAt,
@@ -72,6 +74,69 @@ describe("messages", () => {
     expect(text).not.toContain("2026-03-14T19:30:00Z");
     const banner = renderToStaticMarkup(createElement(ExplainBanner, { asOf: "2026-03-14T19:30:00Z", base: "/app/odds" }));
     expect(banner).toContain('<time dateTime="2026-03-14T19:30:00Z">Mar 14, 3:30 PM EDT</time>');
+  });
+
+  it("says a figure is gone only once the page has settled with no figure carrying the id", () => {
+    const presence = figurePresence();
+    const heard: boolean[] = [];
+    const stop = presence.subscribe(() => heard.push(presence.missing()));
+    // The server and the first render in the browser: nothing is settled, nothing is missing.
+    expect(presence.missing()).toBe(false);
+    presence.settle();
+    expect(presence.missing()).toBe(true);
+    // A figure that mounts later takes the notice away; its leaving does not bring it back.
+    const remove = presence.add();
+    expect(presence.missing()).toBe(false);
+    remove();
+    remove();
+    expect(presence.missing()).toBe(false);
+    presence.settle();
+    expect(presence.missing()).toBe(false);
+    expect(heard).toEqual([true, false]);
+    // A listener that unsubscribed hears nothing more.
+    const again = figurePresence();
+    const late: boolean[] = [];
+    again.subscribe(() => late.push(again.missing()))();
+    again.settle();
+    expect(again.missing()).toBe(true);
+    expect(late).toEqual([]);
+    stop();
+  });
+
+  it("counts the figures mounted when the page settles, not the ones that leave after", () => {
+    // Mounted then, and still mounted: nothing is missing.
+    const kept = figurePresence();
+    const first = kept.add();
+    kept.add();
+    first();
+    kept.settle();
+    expect(kept.missing()).toBe(false);
+    // Mounted then, gone after (the odds format changed, say): still not missing.
+    const left = figurePresence();
+    const only = left.add();
+    left.settle();
+    only();
+    expect(left.missing()).toBe(false);
+    // Mounted and gone again before the page settled: missing.
+    const before = figurePresence();
+    before.add()();
+    before.settle();
+    expect(before.missing()).toBe(true);
+  });
+
+  it("never renders the gone notice on the server, even for an id no figure has", () => {
+    const base = "/app/value?explain=value-card%3Aevt_gone%3Amoneyline%3Ahome%7Cedge";
+    const html = renderToStaticMarkup(
+      createElement(
+        ExplainRoot,
+        { enabled: true, open: "value-card:evt_gone:moneyline:home|edge", base } as ComponentProps<typeof ExplainRoot>,
+        createElement(ExplainBanner, { asOf: null, base }),
+      ),
+    );
+    expect(html).toContain('role="status"');
+    expect(html).toContain("Explanations are on.");
+    expect(html).not.toContain(FIGURE_GONE);
+    expect(FIGURE_GONE).toBe("That figure is no longer on this screen.");
   });
 
   it("takes the earliest data time of a screen's records for the banner", () => {

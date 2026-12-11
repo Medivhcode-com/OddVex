@@ -36,6 +36,7 @@ jest.mock('@/screens/prop-analyzer', () => jest.requireActual<typeof import('@/t
 jest.mock('@/screens/props', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/props')));
 jest.mock('@/screens/records', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/records')));
 jest.mock('@/screens/scorecards', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/scorecards')));
+jest.mock('@/screens/search', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/search')));
 jest.mock('@/screens/settings', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/settings')));
 jest.mock('@/screens/sync-inbox', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/sync-inbox')));
 jest.mock('@/screens/tools', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/tools')));
@@ -83,7 +84,7 @@ describe('the Quiet Mode route list', () => {
   });
 
   it('wraps every hidden route in the gate, and no kept route', () => {
-    expect(hidden.length).toBe(8);
+    expect(hidden.length).toBe(9);
     for (const { file, key } of hidden) expect([key, readFileSync(file, 'utf8').includes('<QuietGate>')]).toEqual([key, true]);
     for (const { file, key } of kept) expect([key, readFileSync(file, 'utf8').includes('QuietGate')]).toEqual([key, false]);
   });

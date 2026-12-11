@@ -76,6 +76,8 @@ export const QUIET_ROUTES: Readonly<Record<string, QuietRoute>> = {
   '(tabs)/(tools)/parlay': HIDDEN,
   // F01 Check My Bet: each leg's fair price and the best price available now.
   '(tabs)/(tracker)/check': HIDDEN,
+  // F13 market search: it exists to open current market pages (OQ-110).
+  '(tabs)/(games)/search': HIDDEN,
   '(tabs)/(games)/assistant': kept('Support stays reachable: market questions get the paused reply, and the market examples are left out.'),
   '(tabs)/(games)/notifications': kept('Your own inbox and alert rules; during a break the API withholds every current price on them.'),
   '(tabs)/(games)/community/guidelines': kept(COMMUNITY_KEPT),

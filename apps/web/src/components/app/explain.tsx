@@ -10,7 +10,8 @@
  * - Market screens: without provenance in hand the figure is a link to the same page with
  *   `?explain=<id>`. The page then fetches its data with `provenance=true`, wraps each carrier
  *   in an `ExplainScope`, shows the `ExplainBanner` and leaves out live refresh; the figure with
- *   that id opens on mount.
+ *   that id opens on mount. When no figure on the page has that id (its numbers moved between the
+ *   two loads), the banner says so (`ExplainMissing`).
  * - The tracker: the server rebuilds the figure (`POST /v1/bets/explain`); no reload.
  * - Calculators: the first tap sends the same request again with `provenance=true`.
  */
@@ -25,8 +26,11 @@ import {
   explainErrorMessage,
   explainHref,
   explainId,
+  FIGURE_GONE,
+  figurePresence,
   type Explanation,
   type ExplainSource,
+  type FigurePresence,
   type Provenance,
   type WhyRule,
 } from "@/lib/explain";
@@ -38,8 +42,10 @@ type Root = {
   open: string | null;
   /** The page's own path and query, for the links of explanation mode. */
   base: string;
+  /** Whether a figure with the id in `?explain=` is on the page. */
+  presence: FigurePresence;
 };
-const RootContext = createContext<Root>({ enabled: false, open: null, base: "/" });
+const RootContext = createContext<Root>({ enabled: false, open: null, base: "/", presence: figurePresence() });
 
 /** A calculator answer: the request that produced it, sent again with `provenance=true`. */
 export type CalcSource = { kind: "calc"; endpoint: string; body: unknown };
@@ -48,7 +54,18 @@ type Scope = { carrier: string; source: Source | null };
 const ScopeContext = createContext<Scope | null>(null);
 
 export function ExplainRoot({ enabled, open, base, children }: { enabled: boolean; open: string | null; base: string; children: ReactNode }) {
-  return <RootContext.Provider value={{ enabled, open, base }}>{children}</RootContext.Provider>;
+  // One check per id. The page stays mounted when only its query changes (a filter link drops `explain`, Back brings
+  // it back), so a new id gets a new check, adjusted while rendering as React recommends for a changed prop.
+  const [held, setHeld] = useState(() => ({ open, presence: figurePresence() }));
+  let presence = held.presence;
+  if (held.open !== open) {
+    const next = { open, presence: figurePresence() };
+    setHeld(next);
+    presence = next.presence;
+  }
+  // React runs effects children first: by the time this one runs, every figure for this id has added itself.
+  useEffect(() => presence.settle(), [presence]);
+  return <RootContext.Provider value={{ enabled, open, base, presence }}>{children}</RootContext.Provider>;
 }
 
 /**
@@ -97,7 +114,10 @@ export function Explainable({ path, shown, label, text, children, className, idS
   const [choice, setOpened] = useState<boolean | null>(null);
   const id = scope ? explainId(scope.carrier, path) + idSuffix : null;
   const ready = Boolean(scope?.source);
-  const opened = choice ?? (root.enabled && id !== null && root.open === id && ready);
+  const named = root.enabled && id !== null && root.open === id;
+  const opened = choice ?? (named && ready);
+  const { presence } = root;
+  useEffect(() => (named ? presence.add() : undefined), [named, presence]);
 
   if (!root.enabled || !scope || id === null) {
     return <span className={className}>{children}</span>;
@@ -212,15 +232,22 @@ export function ExplainBanner({ asOf, base }: { asOf: string | null; base: strin
           Done
         </a>
       </p>
+      <ExplainMissing />
     </div>
   );
 }
 
-/** Shown in explanation mode when the figure in `?explain=` is not on the page. */
-export function ExplainMissing({ ids }: { ids: readonly string[] }) {
+/**
+ * Shown in explanation mode, inside the banner, when no figure on the page has the id in `?explain=`: the screen read
+ * its data again with provenance and the figure is not in that answer. Known only once the page has mounted in the
+ * browser, so the server and hydration render nothing; the banner is a status region, so the text is announced.
+ */
+export function ExplainMissing() {
   const root = useContext(RootContext);
-  if (!root.enabled || root.open === null || root.open === "1" || ids.includes(root.open)) return null;
-  return <p className="mb-4 text-sm text-muted">That figure is no longer on this screen.</p>;
+  const { presence } = root;
+  const missing = useSyncExternalStore(presence.subscribe, presence.missing, () => false);
+  if (!root.enabled || root.open === null || root.open === "1" || !missing) return null;
+  return <p className="basis-full">{FIGURE_GONE}</p>;
 }
 
 async function fetchExplanation(source: Source, path: string, shown: unknown): Promise<Explanation> {

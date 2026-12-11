@@ -2338,6 +2338,7 @@ EXPECTED_OPERATIONS = {
     ("GET", "/v1/scorecards"): "list_scorecards",
     ("GET", "/v1/scorecards/{signal}/series/{series_id}"): "get_scorecard_series",
     ("GET", "/v1/scorecards/{signal}/series/{series_id}/records"): "list_scorecard_records",
+    ("POST", "/v1/search/markets"): "search_markets",
 }
 
 

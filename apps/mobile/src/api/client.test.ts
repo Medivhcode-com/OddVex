@@ -647,3 +647,33 @@ describe('getPlayerProps', () => {
     ]);
   });
 });
+
+describe('searchMarkets', () => {
+  beforeEach(() => setAuthToken(null));
+  afterEach(() => setAuthToken(null));
+
+  it('posts the phrase and the pins as a JSON body, two team ids kept as a list, and never puts them in the URL', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ status: 'choose', choices: [] }));
+
+    await client.searchMarkets({ q: 'Riverton Lakeside spread', player_id: null, team_id: ['team_a', 'team_b'], event_id: null });
+    await client.searchMarkets({ q: 'tidewell points' });
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe(`${API_URL}/v1/search/markets`);
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body)).toEqual({ q: 'Riverton Lakeside spread', player_id: null, team_id: ['team_a', 'team_b'], event_id: null });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ q: 'tidewell points', player_id: null, team_id: [], event_id: null });
+    for (const [sentUrl] of fetchMock.mock.calls) expect(String(sentUrl)).not.toContain('?');
+  });
+
+  it('sends the token only when there is one', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ status: 'choose', choices: [] }));
+
+    await client.searchMarkets({ q: 'tidewell' });
+    setAuthToken('token-1');
+    await client.searchMarkets({ q: 'tidewell' });
+
+    expect(fetchMock.mock.calls[0][1].headers.authorization).toBeUndefined();
+    expect(fetchMock.mock.calls[1][1].headers.authorization).toBe('Bearer token-1');
+  });
+});

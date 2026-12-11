@@ -55,6 +55,8 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 10
     rate_limit_assistant_per_minute: int = 20
+    #: Market searches (F13) per minute from one address.
+    rate_limit_market_search_per_minute: int = Field(default=30, ge=1)
     rate_limit_window_seconds: int = 60
 
     #: Per-account limits. They are keyed on the email address (or user id) and share one

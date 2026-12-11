@@ -21,12 +21,17 @@ test.afterAll(async ({ request }) => {
   await setFlag(request, "calculation_provenance", false);
 });
 
+/** What explanation mode says when no figure on the page has the id in `?explain=` (F07). */
+const GONE = "That figure is no longer on this screen.";
+
 /** The explanation dialog: open, loaded, styled like the page body and not like the cell it explains. */
 async function expectDialogLooksRight(page: Page) {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveCount(1);
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText("Data as of")).toBeVisible();
+  // The dialog shows once the page has hydrated, and so has the check for the figure: no notice that it is gone.
+  await expect(page.getByText(GONE)).toHaveCount(0);
 
   const look = await dialog.evaluate((element) => {
     const body = getComputedStyle(document.body);
@@ -118,14 +123,16 @@ async function expectClosesAndReturnsFocus(page: Page, figure: Locator) {
 
 /**
  * A market screen: the first explainable figure in a table cell is a link to `?explain=<id>`; following it opens the
- * screen in explanation mode with that figure's dialog. Returns the figure (now a button) for the close checks.
+ * same screen in explanation mode with that figure's dialog. Returns the figure (now a button) for the close checks.
  */
 async function openFromCell(page: Page, cell: Locator) {
   const link = cell.locator("a[data-explain-id]").filter({ visible: true }).first();
   await expect(link).toBeVisible();
   const id = (await link.getAttribute("data-explain-id"))!;
+  const screen = new URL(page.url()).pathname;
   await link.click();
-  await expect(page).toHaveURL(/[?&]explain=/);
+  // The same screen with this figure's id: a notice that follows is then about this figure on this screen.
+  await expect(page).toHaveURL((url) => url.pathname === screen && url.searchParams.get("explain") === id);
   await expect(page.getByText("Explanations are on.")).toBeVisible();
   return page.locator(`button[data-explain-id="${id.replace(/"/g, '\\"')}"]`).filter({ visible: true });
 }
@@ -167,15 +174,94 @@ test.describe("Tap to Explain: the dialog", () => {
   });
 
   test("from the value screen", async ({ page }) => {
-    await page.goto("/app/value");
+    // Synthetic value rows come and go within seconds: each book's quote is re-timed every 15 seconds and priced at
+    // that time, so best prices and the consensus move. Without explanations the screen may show rows the API cached up
+    // to 10 seconds earlier, and explanation mode reads the provider again, so the figure followed can be gone by then.
+    // The banner then says so and nothing opens. The test checks that, and then explains a figure that is on the screen
+    // in explanation mode: its record is on the page, so its dialog needs no second read of the screen's data. When no
+    // row qualifies, the test reads the screen again for up to a minute, and is skipped only if none does.
+    test.setTimeout(120_000);
     const panel = page.getByRole("region", { name: "Prices above the consensus" });
     const empty = panel.getByText("Nothing qualifies right now");
-    const figures = panel.locator("a[data-explain-id]").filter({ visible: true });
-    await expect(empty.or(figures.first())).toBeVisible();
-    test.skip(await empty.isVisible(), "Synthetic value rows come and go; none qualifies on this slate.");
-    const figure = await openFromCell(page, panel);
+    const dialog = page.getByRole("dialog");
+    const links = panel.locator("a[data-explain-id]").filter({ visible: true });
+    const buttons = panel.locator("button[data-explain-id]").filter({ visible: true });
+
+    await page.goto("/app/value");
+    await expect(empty.or(links.first())).toBeVisible();
+    let figure: Locator | null = null;
+    if (await links.first().isVisible()) {
+      const followed = await openFromCell(page, panel);
+      await expect(dialog.or(page.getByText(GONE))).toBeVisible();
+      if (await dialog.isVisible()) {
+        figure = followed;
+      } else {
+        await expect(followed).toHaveCount(0);
+        await expect(dialog).toHaveCount(0);
+      }
+    }
+    if (figure === null) {
+      const until = Date.now() + 60_000;
+      for (;;) {
+        await page.goto("/app/value?explain=1");
+        await expect(empty.or(buttons.first())).toBeVisible();
+        if (await buttons.first().isVisible()) break;
+        test.skip(Date.now() > until, "Synthetic value rows come and go; none qualified for a minute.");
+        await page.waitForTimeout(5_000);
+      }
+      figure = buttons.first();
+      await figure.click();
+    }
     await expectDialogLooksRight(page);
     await expectClosesAndReturnsFocus(page, figure);
+  });
+
+  test("a figure that is no longer on the screen: the banner says so and opens nothing", async ({ page }) => {
+    // An id no figure has, as after a row leaves the value screen or a line moves between the two loads.
+    const id = encodeURIComponent("value-card:evt_gone:moneyline:home|edge");
+    for (const path of ["/app/value", "/app/odds"]) {
+      await page.goto(`${path}?explain=${id}`);
+      const banner = page.getByRole("status").filter({ hasText: "Explanations are on." });
+      await expect(banner).toBeVisible();
+      // Inside the banner, a status region: it is announced.
+      await expect(banner.getByText(GONE)).toBeVisible();
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    // Refresh opens explanation mode for no figure in particular: nothing is missing. A figure's dialog opens only
+    // once the page has hydrated, after the check, so the notice would be there by then.
+    await page.goto("/app/odds?explain=1");
+    await expect(page.getByText("Explanations are on.")).toBeVisible();
+    const figure = page.getByRole("main").locator("button[data-explain-id]").filter({ visible: true }).first();
+    await figure.click();
+    await expectDialogLooksRight(page);
+    await expectClosesAndReturnsFocus(page, figure);
+  });
+
+  test("Back into explanation mode: no notice for a figure that is on the screen", async ({ page }) => {
+    await page.goto("/app/odds");
+    const figure = await openFromCell(page, page.getByRole("main"));
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // From here on, count every time the notice is put on the page: a wrong one would be there for a frame only.
+    await page.evaluate((text) => {
+      const seen = window as unknown as { goneShown: number };
+      seen.goneShown = 0;
+      new MutationObserver((records) => {
+        for (const record of records) for (const node of record.addedNodes) if ((node.textContent ?? "").includes(text)) seen.goneShown += 1;
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, GONE);
+    // A market filter is a link that leaves explanation mode without loading a new page; Back returns the same way,
+    // so the page and its check stay mounted while the id in `?explain=` changes.
+    await page.getByRole("navigation", { name: "Market" }).locator("a:not([aria-current])").first().click();
+    await expect(page).not.toHaveURL(/[?&]explain=/);
+    await expect(page.getByText("Explanations are on.")).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(/[?&]explain=/);
+    await expect(page.getByText("Explanations are on.")).toBeVisible();
+    await expect(figure).toBeVisible();
+    // Still the same page: a new one would have no count.
+    expect(await page.evaluate(() => (window as unknown as { goneShown?: number }).goneShown)).toBe(0);
   });
 
   test("from the tracker's summary and breakdown table", async ({ page }) => {

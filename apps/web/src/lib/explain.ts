@@ -106,6 +106,68 @@ export function bannerText(asOf: string | null): string {
 }
 
 /**
+ * Said in explanation mode when no figure on the page has the id in `?explain=`. The screen read
+ * its data again with provenance, and the figure the reader followed is not in that answer: a
+ * price moved or went stale, or a row no longer qualifies.
+ */
+export const FIGURE_GONE = "That figure is no longer on this screen.";
+
+/**
+ * Whether the figure named in `?explain=` was on the page when it opened. Each figure with that
+ * id adds itself while it is mounted. The page's root settles once everything inside it has
+ * mounted (React runs effects children first), and `missing()` is true when no figure had added
+ * itself by then. So the server and the first render in the browser never say a figure is
+ * missing. A figure that mounts later takes the notice away; one that leaves later (the reader
+ * switched the odds format, say) does not bring it back: the notice answers the link followed.
+ */
+export type FigurePresence = {
+  /** A figure with the id has mounted; the function returned removes it again. */
+  add: () => () => void;
+  /** Everything inside the root has mounted. */
+  settle: () => void;
+  subscribe: (listener: () => void) => () => void;
+  missing: () => boolean;
+};
+
+export function figurePresence(): FigurePresence {
+  let present = 0;
+  let settled = false;
+  let gone = false;
+  const listeners = new Set<() => void>();
+  const changed = () => {
+    for (const listener of listeners) listener();
+  };
+  return {
+    add: () => {
+      present += 1;
+      if (gone) {
+        gone = false;
+        changed();
+      }
+      let removed = false;
+      return () => {
+        if (removed) return;
+        removed = true;
+        present -= 1;
+      };
+    },
+    settle: () => {
+      if (settled) return;
+      settled = true;
+      gone = present === 0;
+      if (gone) changed();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    missing: () => gone,
+  };
+}
+
+/**
  * The banner's data time for a screen of several records (one board per game, one record
  * per row): the earliest of their `as_of`, so every figure on the screen is at least as
  * recent as the time shown. Null when none has one.
