@@ -9,6 +9,7 @@ import { Price } from '@/components/price';
 import { Num, Txt } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { useOddsFormat } from '@/providers/odds-format';
+import { useClearMode } from '@/providers/profile';
 import { fontSize, radius, space } from '@/theme';
 import { dollarLines, dollarSentence } from '@/utils/dollars';
 import { formatLine, formatPercent, formatPrice } from '@/utils/format';
@@ -48,6 +49,7 @@ function PriceCell({
   const { format } = useOddsFormat();
   // With explanations on, each figure is its own button, so the cell is not read as one element.
   const grouped = !useExplainOn();
+  const clear = useClearMode();
 
   if (!outcome) {
     return (
@@ -102,7 +104,15 @@ function PriceCell({
           <Price price={outcome.price} tone={tone} />
         </Explainable>
       </View>
-      {best ? (
+      {best && clear ? (
+        // F08 Clear Mode: the best price spelled out, with a check mark, in the text colour.
+        <View style={styles.bestLine}>
+          <Mark shape="check" color={theme.text} />
+          <Txt variant="caption" weight="semibold">
+            Best price
+          </Txt>
+        </View>
+      ) : best ? (
         <Txt variant="caption" tone="accent" weight="semibold">
           Best
         </Txt>
@@ -291,5 +301,6 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
   },
   booksUsed: { flexDirection: 'row', gap: space[1] },
+  bestLine: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
   priceLine: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: space[1] + 2 },
 });

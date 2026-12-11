@@ -381,6 +381,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "tax_estimate",
         "dollar_view",
         "tap_to_explain",
+        "clear_mode",
     ]
     community = listed[0]
     assert community == {

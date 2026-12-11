@@ -1,14 +1,26 @@
 import clsx from "clsx";
+import { AnnouncedRow } from "@/components/app/clear-mode";
 import { Freshness, UndatedFreshness } from "@/components/app/freshness";
 import { DollarAmounts, DollarBasis } from "@/components/app/dollar-amounts";
 import { Explainable, ExplainablePrice, ExplainablePriceNote, ExplainExempt } from "@/components/app/explain";
 import { formatLine, formatPercent } from "@/lib/format";
-import type { OddsComparison, Outcome } from "@/lib/types";
+import type { BookRowParts } from "@/lib/clear-mode";
+import type { BookRow, OddsComparison, Outcome } from "@/lib/types";
 
 function lineText(market: string, outcome: Outcome) {
   if (outcome.line === null || outcome.line === undefined) return null;
   if (market === "spread") return formatLine(outcome.line, { signed: true });
   return `${outcome.key.startsWith("over") ? "O" : outcome.key.startsWith("under") ? "U" : ""} ${formatLine(outcome.line)}`.trim();
+}
+
+/** F08: what a book row's spoken update says (Clear Mode only): the same fields the row shows. */
+function bookParts(odds: OddsComparison, book: BookRow, columns: { key: string; name: string }[]): BookRowParts {
+  const outcomes: BookRowParts["outcomes"] = [];
+  for (const column of columns) {
+    const outcome = book.outcomes.find((o) => o.key === column.key);
+    if (outcome) outcomes.push({ name: column.name, line: lineText(odds.market, outcome), price: outcome.price, best: outcome.is_best });
+  }
+  return { kind: "book", book: book.sportsbook.name, status: book.status, stale: book.is_stale, outcomes };
 }
 
 /**
@@ -53,7 +65,15 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
           {odds.books.map((book, bookIndex) => {
             const hold = holds.get(book.sportsbook.key);
             return (
-              <tr key={book.sportsbook.key} className="border-t border-line">
+              <AnnouncedRow
+                as="tr"
+                key={book.sportsbook.key}
+                rowKey={`odds:${odds.event.id}:${odds.market}:${book.sportsbook.key}`}
+                parts={bookParts(odds, book, columns)}
+                focusable
+                clearProps={{ "data-stale": book.status === "open" && book.is_stale ? "" : undefined }}
+                className="border-t border-line"
+              >
                 <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-3 text-left font-medium sm:px-5">
                   {book.sportsbook.name}
                   <span className="mt-0.5 block font-normal">
@@ -119,7 +139,7 @@ export function OddsTable({ odds }: { odds: OddsComparison }) {
                     </Explainable>
                   )}
                 </td>
-              </tr>
+              </AnnouncedRow>
             );
           })}
         </tbody>

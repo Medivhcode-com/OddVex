@@ -78,3 +78,21 @@ class ProfileSettingsUpdate(schemas.ProfileSettingsUpdate):
         # the same fields from it.
         schemas.ProfileSettingsUpdate.model_validate(data, from_attributes=True)
         return handler(data)  # type: ignore[no-any-return]
+
+
+class _DollarViewBodyBeforeClear(schemas.ProfileSettingsUpdateBeforeClear):
+    """The body as it was before F08 while the ``dollar_view`` flag is on: the pre-F08
+    ``display_mode`` (``standard`` only) with ``dollar_view`` accepted, in the same field
+    order as :class:`ProfileSettingsUpdate`. No route declares it."""
+
+    dollar_view: StrictBool = Field(default=False, json_schema_extra=schemas._no_default)
+
+
+def body_before_clear() -> type[schemas.ProfileSettingsUpdateBeforeClear]:
+    """The schema a ``PATCH`` body had before F08 (Clear Mode), for this request: with
+    ``dollar_view`` only while :func:`dollar_view_field` found the flag on, as
+    :class:`ProfileSettingsUpdate` validates it. Used by
+    ``display.errors_before_clear``; reads nothing."""
+    if _FIELD_ALLOWED.get():
+        return _DollarViewBodyBeforeClear
+    return schemas.ProfileSettingsUpdateBeforeClear

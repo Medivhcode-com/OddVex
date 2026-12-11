@@ -13,7 +13,6 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from oddvex_api.profile import service
-from oddvex_api.profile.catalog import DISPLAY_MODES
 from oddvex_api.profile.reader import suppression_state
 from oddvex_api.profile.update import ProfileSettingsUpdate  # the published body (F06)
 
@@ -25,13 +24,16 @@ from .profile_support import sync as sync  # the fixture
 #: that is changed to differs from the default, so a route that answered the defaults
 #: could not pass. The last two rows put the unit size back and clear it. The odds
 #: format starts as null (not chosen); a choice cannot be undone, so the second
-#: direction finds it at `american` (see AFTER_FIRST_PASS).
+#: direction finds it at `american` (see AFTER_FIRST_PASS). The display mode goes to
+#: F08's `clear` and back to `standard` (the fixture switches the `clear_mode` flag on).
 CHANGES: list[tuple[str, Any, Any]] = [
     ("state", "unknown", "NJ"),
     ("books_held", [], ["northline", "summit"]),
     ("odds_format", None, "implied_probability"),
     ("unit_size", None, 25.5),
     ("unit_size", 25.5, None),
+    ("display_mode", "standard", "clear"),
+    ("display_mode", "clear", "standard"),
     ("state", "NJ", "unknown"),
     # F06 Dollar View (its flag is on in the test below).
     ("dollar_view", False, True),
@@ -65,14 +67,10 @@ def test_a_change_made_in_one_session_is_what_the_other_session_reads(sync: Sync
 
 
 def test_every_profile_field_is_covered_by_the_sync_test() -> None:
-    """A field added to the request body, or a second display mode, fails here until the
-    test above changes it on one side and reads it on the other."""
+    """A field added to the request body fails here until the test above changes it on
+    one side and reads it on the other."""
     covered = {field for field, _, _ in CHANGES}
     for name in ProfileSettingsUpdate.model_fields:
-        if name == "display_mode":
-            # One value only, so there is no change to make yet.
-            assert len(DISPLAY_MODES) == 1, "add display_mode to CHANGES"
-            continue
         assert name in covered, f"{name} is not in CHANGES"
 
 

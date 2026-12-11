@@ -60,7 +60,8 @@ describe("getProfile", () => {
   });
 
   it("reads a value a later build added as the default (for the odds format: not chosen)", async () => {
-    calls.api.mockResolvedValueOnce({ ...DOC, display_mode: "clear", odds_format: "fractional" });
+    // F08 made `clear` a known display mode; `large_print` stands for a value this build does not know.
+    calls.api.mockResolvedValueOnce({ ...DOC, display_mode: "large_print", odds_format: "fractional" });
     expect(await getProfile(true, "user-4")).toEqual({ state: "ready", profile: { ...DOC, display_mode: "standard", odds_format: null } });
   });
 });

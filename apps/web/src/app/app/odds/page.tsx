@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AnnouncedRow } from "@/components/app/clear-mode";
 import { StatusBadge } from "@/components/app/event-bits";
+import { BestLabel } from "@/components/app/odds-format";
 import { AutoRefresh } from "@/components/app/auto-refresh";
 import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
 import { ExplainablePrice, Explainable, ExplainBanner, ExplainExempt, ExplainRoot, ExplainScope } from "@/components/app/explain";
@@ -12,11 +14,31 @@ import { explainMode } from "@/lib/explain-page";
 import { flagOn, getFlags } from "@/lib/flags";
 import { formatLine, formatPercent } from "@/lib/format";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
+import type { BoardCardParts } from "@/lib/clear-mode";
 import type { EventSummary, OddsComparison } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Odds" };
 
 const MAX_EVENTS = 12;
+
+function bestLine(line: number | null | undefined, market: string): string {
+  return line === null || line === undefined ? "" : ` ${formatLine(line, { signed: market === "spread" })}`;
+}
+
+/** F08: what a board card's spoken update says (Clear Mode only): each outcome's best price and book, as shown. */
+function cardParts(event: EventSummary, board: OddsComparison | null, market: string): BoardCardParts {
+  const names = new Map(board?.consensus.outcomes.map((o) => [o.key, o.name]) ?? []);
+  return {
+    kind: "board",
+    event: `${event.away_team.name} at ${event.home_team.name}`,
+    outcomes: (board?.best ?? []).map((best) => ({
+      name: names.get(best.outcome_key) ?? best.outcome_key,
+      line: bestLine(best.line, market).trim() || null,
+      price: best.price,
+      book: board?.books.find((b) => b.sportsbook.key === best.sportsbook_key)?.sportsbook.name ?? best.sportsbook_key,
+    })),
+  };
+}
 
 export default async function OddsPage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; explain?: string }> }) {
   const params = await searchParams;
@@ -71,7 +93,7 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
             const open = board?.books.filter((b) => b.status === "open" && !b.is_stale).length ?? 0;
             const carrier = `odds:${event.id}:${market}`;
             return (
-              <li key={event.id}>
+              <AnnouncedRow as="li" key={event.id} rowKey={`board:${event.id}:${market}`} parts={cardParts(event, board, market)}>
                 <ExplainScope carrier={carrier} source={board?.provenance ? { kind: "record", provenance: board.provenance } : null}>
                 <Panel as="article" className="p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -90,8 +112,7 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                         {board.best.map((best, bestIndex) => {
                           const outcome = consensus.get(best.outcome_key);
                           const book = board.books.find((b) => b.sportsbook.key === best.sportsbook_key);
-                          const line =
-                            best.line === null || best.line === undefined ? "" : ` ${formatLine(best.line, { signed: market === "spread" })}`;
+                          const line = bestLine(best.line, market);
                           return (
                             <div key={best.outcome_key} className="rounded-cell bg-accent-soft px-3 py-2.5 shadow-[inset_2px_0_0_var(--ov-accent)]">
                               <dt className="truncate text-sm">
@@ -110,7 +131,9 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                                     label={`Best price, ${outcome?.name ?? best.outcome_key}`}
                                     className="text-lg font-medium text-accent"
                                   />
-                                  <span className="ml-2 text-xs text-muted">Best, {book?.sportsbook.name ?? best.sportsbook_key}</span>
+                                  <span className="ml-2 text-xs text-muted">
+                                    <BestLabel standardText="Best" />, {book?.sportsbook.name ?? best.sportsbook_key}
+                                  </span>
                                 </span>
                                 {outcome ? (
                                   <span className="num text-sm text-muted" title="No-vig consensus probability">
@@ -144,7 +167,7 @@ export default async function OddsPage({ searchParams }: { searchParams: Promise
                   )}
                 </Panel>
                 </ExplainScope>
-              </li>
+              </AnnouncedRow>
             );
           })}
         </ul>

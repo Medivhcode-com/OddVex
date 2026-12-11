@@ -174,6 +174,14 @@ _SPECS = (
         "`calculation_provenance`; reads as off while that flag is off.",
         requires=("calculation_provenance",),
     ),
+    FlagSpec(
+        "clear_mode",
+        False,
+        "Clear Mode (F08): the high-contrast display mode with labelled best and stale "
+        "prices and throttled spoken updates, chosen in profile settings (needs "
+        "profile_settings on). Free on every plan. While off, a stored Clear Mode reads "
+        "as standard.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

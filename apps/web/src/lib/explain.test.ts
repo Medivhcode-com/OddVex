@@ -97,6 +97,8 @@ const price = (american: number, decimal: number) => ({ american, decimal, fract
 
 function odds(): OddsComparison {
   return {
+    // F08: the table names each book row by its event (Clear Mode's spoken updates).
+    event: { id: "e1" },
     market: "spread",
     books: [
       {

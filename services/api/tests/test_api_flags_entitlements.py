@@ -47,6 +47,7 @@ DEFAULTS = {
     "tax_estimate": False,
     "dollar_view": False,
     "tap_to_explain": False,
+    "clear_mode": False,
 }
 
 
@@ -175,6 +176,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "records_pack": {"enabled": True, "limit": None},
             "dollar_view": {"enabled": True, "limit": None},
             "tap_to_explain": {"enabled": True, "limit": None},
+            "clear_mode": {"enabled": True, "limit": None},
         },
     }
 

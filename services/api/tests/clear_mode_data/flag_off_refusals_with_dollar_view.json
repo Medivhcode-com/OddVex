@@ -1,0 +1,317 @@
+{
+  "captured_from": "e722086 (main with F01 to F07, before F08), clear_mode flag off, profile_settings on",
+  "answers": [
+    {
+      "dollar_view_flag": true,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": true
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": true,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": "yes"
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            },
+            {
+              "loc": [
+                "body",
+                "dollar_view"
+              ],
+              "message": "Input should be a valid boolean",
+              "type": "bool_type"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": true,
+      "body": {
+        "display_mode": "dark",
+        "dollar_view": true
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": true,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": true,
+        "unit_size": -1
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "unit_size"
+              ],
+              "message": "Input should be greater than 0",
+              "type": "greater_than"
+            },
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": true,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": false,
+        "books_held": [
+          "nope"
+        ]
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": false,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": true
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            },
+            {
+              "loc": [
+                "body",
+                "dollar_view"
+              ],
+              "message": "Extra inputs are not permitted",
+              "type": "extra_forbidden"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": false,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": "yes"
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            },
+            {
+              "loc": [
+                "body",
+                "dollar_view"
+              ],
+              "message": "Extra inputs are not permitted",
+              "type": "extra_forbidden"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": false,
+      "body": {
+        "display_mode": "dark",
+        "dollar_view": true
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            },
+            {
+              "loc": [
+                "body",
+                "dollar_view"
+              ],
+              "message": "Extra inputs are not permitted",
+              "type": "extra_forbidden"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": false,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": true,
+        "unit_size": -1
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "unit_size"
+              ],
+              "message": "Input should be greater than 0",
+              "type": "greater_than"
+            },
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            },
+            {
+              "loc": [
+                "body",
+                "dollar_view"
+              ],
+              "message": "Extra inputs are not permitted",
+              "type": "extra_forbidden"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "dollar_view_flag": false,
+      "body": {
+        "display_mode": "clear",
+        "dollar_view": false,
+        "books_held": [
+          "nope"
+        ]
+      },
+      "status": 422,
+      "json": {
+        "error": {
+          "code": "validation_error",
+          "message": "Request validation failed",
+          "details": [
+            {
+              "loc": [
+                "body",
+                "display_mode"
+              ],
+              "message": "Input should be 'standard'",
+              "type": "literal_error"
+            },
+            {
+              "loc": [
+                "body",
+                "dollar_view"
+              ],
+              "message": "Extra inputs are not permitted",
+              "type": "extra_forbidden"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

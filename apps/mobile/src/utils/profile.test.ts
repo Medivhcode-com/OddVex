@@ -32,8 +32,11 @@ describe('accountOddsFormat', () => {
 });
 
 describe('normaliseProfile', () => {
+  it('keeps Clear Mode (F08), which the server answers only while it is available', () => {
+    expect(normaliseProfile(at(3, { display_mode: 'clear' })).display_mode).toBe('clear');
+  });
   it('reads a value a later build added as the default', () => {
-    const later = { ...at(2), odds_format: 'fractional', display_mode: 'clear', plan_mode: 'paused' } as unknown as Profile;
+    const later = { ...at(2), odds_format: 'fractional', display_mode: 'large_print', plan_mode: 'paused' } as unknown as Profile;
     expect(normaliseProfile(later)).toEqual({ ...at(2), odds_format: null, display_mode: 'standard', plan_mode: 'off' });
   });
   it('keeps every value this build knows, quiet and plan state included', () => {

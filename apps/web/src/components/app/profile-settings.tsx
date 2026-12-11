@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { PROFILE_NOT_LOADED, useProfileSettings } from "@/components/app/odds-format";
 import { Button, Field, SelectField } from "@/components/ui/primitives";
+import { CLEAR_MODE_LABEL, CLEAR_MODE_NOT_AVAILABLE, CLEAR_MODE_NOTE, showClearModeSwitch } from "@/lib/clear-mode";
 import { formatMoney } from "@/lib/format";
 import { profileChanges, type Profile, type ProfileOptions, type ProfileUpdate } from "@/lib/profile";
 
@@ -21,14 +22,26 @@ type Edits = { state?: Profile["state"]; books_held?: string[]; unit_size?: stri
  * held now (`profileChanges`), never the whole form: a form left open while another device changed something else
  * cannot put that back. The odds format is the toggle above, which saves at once.
  */
-export function ProfileSettingsForm({ options }: { options: ProfileOptions | null }) {
+export function ProfileSettingsForm({ options, offerClear = false }: { options: ProfileOptions | null; offerClear?: boolean }) {
   const { profile, update, saveError } = useProfileSettings();
   const [edits, setEdits] = useState<Edits>({});
   const [status, setStatus] = useState<string | null>(null);
   const [unitError, setUnitError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!profile || !options) return <p className="p-4 text-sm text-muted sm:p-5">{PROFILE_NOT_LOADED}</p>;
+  // F08: decided before the options are needed, so a profile in Clear Mode can always leave it, even when the options
+  // or the entitlements could not be read (the switch sends only `display_mode`).
+  const clearSwitch = profile && showClearModeSwitch(offerClear, profile.display_mode) ? <ClearModeSwitch /> : null;
+
+  if (!profile || !options) {
+    if (!clearSwitch) return <p className="p-4 text-sm text-muted sm:p-5">{PROFILE_NOT_LOADED}</p>;
+    return (
+      <div className="space-y-5 p-4 sm:p-5">
+        {clearSwitch}
+        <p className="text-sm text-muted">{PROFILE_NOT_LOADED}</p>
+      </div>
+    );
+  }
 
   const state = edits.state ?? profile.state;
   const books = edits.books_held ?? profile.books_held;
@@ -71,6 +84,7 @@ export function ProfileSettingsForm({ options }: { options: ProfileOptions | nul
 
   return (
     <form onSubmit={save} className="space-y-5 p-4 sm:p-5">
+      {clearSwitch}
       <div>
         <SelectField
           id="profile-state"
@@ -130,5 +144,43 @@ export function ProfileSettingsForm({ options }: { options: ProfileOptions | nul
         </p>
       </div>
     </form>
+  );
+}
+
+/**
+ * F08: the Clear Mode switch. Offered when the server's options list `clear` and the entitlements document says the
+ * account may use `clear_mode` (the page decides), and always while the profile is in Clear Mode, so it can be left
+ * (`showClearModeSwitch`), including when the options could not be read (the rest of the panel then is not shown). It saves at once and sends only `display_mode`. A refusal (the flag went off, or the plan
+ * does not include it) shows a plain message and the switch goes back.
+ */
+function ClearModeSwitch() {
+  const { profile, update } = useProfileSettings();
+  const noteId = useId();
+  const [busy, setBusy] = useState(false);
+  if (!profile) return null;
+  const on = profile.display_mode === "clear";
+  async function toggle(next: boolean) {
+    setBusy(true);
+    await update({ display_mode: next ? "clear" : "standard" }, CLEAR_MODE_NOT_AVAILABLE);
+    setBusy(false);
+  }
+  return (
+    <div>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={on}
+          disabled={busy}
+          aria-describedby={noteId}
+          onChange={(event) => void toggle(event.target.checked)}
+          className="size-5 accent-[var(--ov-accent)]"
+        />
+        <span className="font-medium">{CLEAR_MODE_LABEL}</span>
+      </label>
+      <p id={noteId} className="mt-1 text-sm text-muted">
+        {CLEAR_MODE_NOTE} Saved to your account at once.
+      </p>
+    </div>
   );
 }

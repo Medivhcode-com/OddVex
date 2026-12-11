@@ -22,10 +22,41 @@ export const IMPLIED_NOTE = "Implied % is 1 divided by the decimal price. It inc
 export const UNIT_SIZE_NOTE = 'Your usual stake, in US dollars. It is not a limit, and OddVex never places a bet.';
 export const DOLLAR_VIEW_NOTE =
   'Shows every price on the odds, value, prop, tracker and calculator screens as dollars risked and won per $100, and the expected cost against a fair price. The fair price is a consensus estimate of the sportsbooks, or the figures you enter, not a prediction.';
+/**
+ * F08 Clear Mode: the switch has the web's label. The note says what Clear Mode does in this app: prices change only
+ * when the user refreshes, so this app speaks no updates (the web's note names the screens that do).
+ */
+export const CLEAR_MODE_LABEL = 'Clear Mode';
+export const CLEAR_MODE_NOTE = 'Higher contrast, and best and stale prices spelled out. Prices here change only when you refresh, so nothing is spoken by itself.';
+export const CLEAR_MODE_NOT_AVAILABLE = 'Clear Mode is not available right now.';
 
 function stateName(options: ProfileOptions | undefined, code: ProfileState): string {
   if (code === 'unknown') return 'Not set';
   return options?.states.find((state) => state.code === code)?.name ?? code;
+}
+
+/**
+ * F08 Clear Mode's switch. Turning it on needs the server to list `clear` (the caller checks) and the entitlements
+ * document to say yes. While the profile is in Clear Mode the switch is always shown, so a user can leave it even when
+ * the entitlements or the options could not be read: the server answers `clear` only while Clear Mode is available.
+ */
+function ClearModeSwitch({ userId, on }: { userId: string; on: boolean }) {
+  const profile = useProfile();
+  // The same cache key as the account panel, so the document is read once.
+  const entitlements = useResource(`entitlements:${userId}`, getEntitlements);
+  if (!on && !mayUse(entitlements.data, 'clear_mode')) return null;
+  return (
+    <View>
+      <SwitchRow
+        label={CLEAR_MODE_LABEL}
+        value={on}
+        onChange={(next) => profile.update({ display_mode: next ? 'clear' : 'standard' }, CLEAR_MODE_NOT_AVAILABLE)}
+      />
+      <Txt variant="caption" tone="muted">
+        {CLEAR_MODE_NOTE}
+      </Txt>
+    </View>
+  );
 }
 
 /**
@@ -79,6 +110,10 @@ export function ProfileSettingsForm({ userId }: { userId: string }) {
 
   return (
     <View style={styles.block}>
+      {/* F08: when the server lists Clear Mode (the switch also needs the plan to include it), or the profile is in it. */}
+      {options.data?.display_modes.includes('clear') || doc.display_mode === 'clear' ? (
+        <ClearModeSwitch userId={userId} on={doc.display_mode === 'clear'} />
+      ) : null}
       <View style={styles.block}>
         <Txt variant="secondary" weight="medium">
           State: {stateName(options.data, doc.state)}

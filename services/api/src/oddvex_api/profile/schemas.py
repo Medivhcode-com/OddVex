@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -32,6 +32,11 @@ _ODDS_NOTE = (
     "`american`, `decimal` or `implied_probability`. Implied probability is 1 divided by "
     "the decimal price; it includes the sportsbook's margin, so it is not the chance of "
     "winning. Every price in the API already carries all three; nothing is converted here."
+)
+_DISPLAY_NOTE = (
+    "`standard`, or `clear` (Clear Mode: high contrast, labelled best and stale prices, "
+    "throttled spoken updates). `clear` is accepted and answered only while Clear Mode "
+    "is available."
 )
 _BOOKS_NOTE = (
     f"Sportsbook keys of the data provider, at most {MAX_BOOKS_HELD}, in the provider's order."
@@ -78,7 +83,7 @@ class ProfileSettingsOut(BaseModel):
     unit_size: float | None = Field(
         description="The user's usual stake in US dollars. Null when not set. Not a limit."
     )
-    display_mode: DisplayModeName = Field(description="`standard` is the only mode for now.")
+    display_mode: DisplayModeName = Field(description=_DISPLAY_NOTE)
     quiet: QuietOut
     plan_mode: PlanMode = Field(
         description="Whether Plan Mode is switched on. Read-only on this route."
@@ -141,7 +146,7 @@ class ProfileSettingsUpdate(BaseModel):
     )
     display_mode: DisplayModeName = Field(
         default=DEFAULT_DISPLAY_MODE,
-        description="`standard` is the only mode for now.",
+        description=_DISPLAY_NOTE,
         json_schema_extra=_no_default,
     )
 
@@ -155,6 +160,16 @@ class ProfileSettingsUpdate(BaseModel):
         """The fields the body carried, with their values. Nothing else is to be read
         from this object."""
         return {name: getattr(self, name) for name in sorted(self.model_fields_set)}
+
+
+class ProfileSettingsUpdateBeforeClear(ProfileSettingsUpdate):
+    """The body as it was before F08: ``display_mode`` is ``standard`` only. No route
+    declares it, so it is not in the OpenAPI document. While the ``clear_mode`` flag is
+    off, a ``PATCH`` body that names ``display_mode`` and fails validation is refused
+    with this model's errors (``display.errors_before_clear``), so the answer is the one
+    given before F08, byte for byte."""
+
+    display_mode: Literal["standard"] = Field(default=DEFAULT_DISPLAY_MODE)  # type: ignore[assignment]
 
 
 class StateOptionOut(BaseModel):

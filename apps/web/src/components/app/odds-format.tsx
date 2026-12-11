@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { clientApi, ClientApiError } from "@/lib/client-api";
 import { dollarViewOf, setBrowserDollarView } from "@/lib/dollar-view";
 import { formatPrice, priceNote, type OddsFormat } from "@/lib/format";
-import { accountOddsFormat, activeOddsFormat, cookieFormat, newerProfile, normaliseProfile, type Profile, type ProfileLoad, type ProfileUpdate } from "@/lib/profile";
+import { accountOddsFormat, activeOddsFormat, cookieFormat, displayModeOf, newerProfile, normaliseProfile, type DisplayMode, type Profile, type ProfileLoad, type ProfileUpdate } from "@/lib/profile";
 
 const COOKIE = "ov_odds";
 export const PROFILE_NOT_LOADED = "Profile settings could not be loaded. Try again.";
@@ -24,8 +24,11 @@ export type ProfileValue = {
   active: boolean;
   /** What the page shows: the server's document with the changes still on their way laid over it. */
   profile: Profile | null;
-  /** Sends only the fields given. Resolves true when the server took them. */
-  update: (change: ProfileUpdate) => Promise<boolean>;
+  /**
+   * Sends only the fields given. Resolves true when the server took them. `refused` replaces the server's message
+   * when it refuses the change (422 or 403), for a control whose refusal has a plain meaning (F08's Clear Mode switch).
+   */
+  update: (change: ProfileUpdate, refused?: string) => Promise<boolean>;
   /** Takes a document a page read on the server, by the same rule as every other read (`newerProfile`). */
   adopt: (doc: Profile) => void;
   saveError: string | null;
@@ -101,7 +104,7 @@ export function OddsFormatProvider({
   }, [accountFormat]);
 
   const update = useCallback(
-    async (change: ProfileUpdate) => {
+    async (change: ProfileUpdate, refused?: string) => {
       const token = ++seq.current;
       const keys = Object.keys(change) as (keyof ProfileUpdate)[];
       setSaveError(null);
@@ -122,7 +125,9 @@ export function OddsFormatProvider({
         return true;
       } catch (caught) {
         settle();
-        setSaveError(caught instanceof ClientApiError && caught.status === 422 ? caught.message : PROFILE_NOT_SAVED);
+        const status = caught instanceof ClientApiError ? caught.status : 0;
+        if (refused !== undefined && (status === 422 || status === 403)) setSaveError(refused);
+        else setSaveError(caught instanceof ClientApiError && caught.status === 422 ? caught.message : PROFILE_NOT_SAVED);
         return false;
       }
     },
@@ -181,6 +186,14 @@ export function useProfileSettings() {
 }
 
 /**
+ * F08: `clear` only when the profile document the page shows says so (the server answers `clear` only while Clear
+ * Mode is available); `standard` otherwise, outside the provider and while the profile flag is off included.
+ */
+export function useDisplayMode(): DisplayMode {
+  return displayModeOf(useContext(ProfileContext).profile);
+}
+
+/**
  * Hands a document a page read on the server to the provider. The Settings page renders it, so opening Settings, by an
  * in-app link too, reads the profile: the app shell's layout is not rendered again on an in-app navigation.
  */
@@ -199,10 +212,36 @@ export function Price({ price, className }: { price: { american: number; decimal
   return <span className={clsx("num", className)}>{formatPrice(price, format)}</span>;
 }
 
-/** The line under a price in an odds table: "Best", or the implied probability unless the price already shows it. */
+/**
+ * The line under a price in an odds table: "Best", or the implied probability unless the price already shows it. In
+ * F08's Clear Mode the best price is spelled out as "Best price" with a check icon.
+ */
 export function PriceNote({ price, best }: { price: { implied_probability: number }; best: boolean }) {
   const { format } = useOddsFormat();
-  return <>{priceNote(price, format, best)}</>;
+  const text = priceNote(price, format, best);
+  return best ? <BestLabel standardText={text} /> : <>{text}</>;
+}
+
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <path d="M2.5 6.5 5 9l4.5-6" />
+    </svg>
+  );
+}
+
+/**
+ * F08: a best price, spelled out. In Clear Mode a check icon and `clearText` ("Best price" by default) in the text
+ * colour, marked `data-best`; in standard mode `standardText` exactly as before.
+ */
+export function BestLabel({ standardText, clearText = "Best price", className }: { standardText: ReactNode; clearText?: ReactNode; className?: string }) {
+  if (useDisplayMode() !== "clear") return <>{standardText}</>;
+  return (
+    <span data-best="" className={clsx("items-center gap-1 text-ink", className ?? "inline-flex")}>
+      <CheckIcon />
+      {clearText}
+    </span>
+  );
 }
 
 // American and Decimal keep the lower-case text (shown capitalised) they had before P0.4, so with the flag off the

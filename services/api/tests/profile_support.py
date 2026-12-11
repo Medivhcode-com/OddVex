@@ -71,6 +71,10 @@ def sync(make_app: AppFactory) -> Iterator[Sync]:
     with TestClient(first) as a, TestClient(second) as b:
         account = register(a, EMAIL)
         enable_profile(first)
+        # F08: Clear Mode on too, so the display mode has a second value to sync.
+        with first.state.session_factory() as db:
+            flags.set_flag(db, "clear_mode", True)
+            db.commit()
         yield Sync(
             a=a,
             b=b,

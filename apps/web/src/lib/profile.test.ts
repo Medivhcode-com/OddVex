@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accountOddsFormat, activeOddsFormat, cookieFormat, newerProfile, normaliseProfile, profileChanges, type Profile, type ProfileLoad } from "./profile";
+import { accountOddsFormat, activeOddsFormat, cookieFormat, displayModeOf, newerProfile, normaliseProfile, profileChanges, type Profile, type ProfileLoad } from "./profile";
 
 const NOTHING_SET: Profile = {
   version: 0,
@@ -29,8 +29,11 @@ describe("newerProfile", () => {
 
 describe("normaliseProfile", () => {
   it("reads a value a later build added as the default", () => {
-    const later = { ...at(2), odds_format: "fractional", display_mode: "clear", plan_mode: "paused" } as unknown as Profile;
+    const later = { ...at(2), odds_format: "fractional", display_mode: "large_print", plan_mode: "paused" } as unknown as Profile;
     expect(normaliseProfile(later)).toEqual({ ...at(2), odds_format: null, display_mode: "standard", plan_mode: "off" });
+  });
+  it("keeps Clear Mode (F08), which the server answers only while it is available", () => {
+    expect(normaliseProfile(at(3, { display_mode: "clear" })).display_mode).toBe("clear");
   });
   it("keeps quiet and plan state as the server sent them", () => {
     const doc = at(5, { plan_mode: "on", quiet: { on: true, source: "user", since: "s", until: null } });
@@ -91,11 +94,22 @@ describe("profileChanges", () => {
     expect(profileChanges(held, { state: "PA", unit_size: 25 })).toEqual({ state: "PA" });
     expect(profileChanges(held, { books_held: ["kestrel"] })).toEqual({ books_held: ["kestrel"] });
     expect(profileChanges(held, { unit_size: null })).toEqual({ unit_size: null });
+    expect(profileChanges(held, { display_mode: "clear" })).toEqual({ display_mode: "clear" });
+    expect(profileChanges(held, { display_mode: "standard" })).toEqual({});
   });
   it("compares with the document held now: an edit equal to what another device already saved is not sent", () => {
     // The phone set NJ and two books after this form opened; the web user picked NJ too and typed a unit size.
     // (That an untouched field is never sent at all is the form's Edits model, proved in e2e/profile.spec.ts.)
     const fresh = at(6, { state: "NJ", books_held: ["northline", "summit"] });
     expect(profileChanges(fresh, { state: "NJ", books_held: ["summit", "northline"], unit_size: 25 })).toEqual({ unit_size: 25 });
+  });
+});
+
+describe("displayModeOf", () => {
+  it("is clear only when the document the page shows says clear", () => {
+    expect(displayModeOf(null)).toBe("standard");
+    expect(displayModeOf(at(1))).toBe("standard");
+    expect(displayModeOf(at(2, { display_mode: "clear" }))).toBe("clear");
+    expect(displayModeOf({ ...at(2), display_mode: "large_print" } as unknown as Profile)).toBe("standard");
   });
 });

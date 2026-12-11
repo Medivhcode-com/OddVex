@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { ConsensusRow, OddsRow, lineText } from '@/components/odds-row';
 import { OddsFormatContext } from '@/providers/odds-format';
 import { columns, moneyline, now, openBook, outcome, price, staleBook, suspendedBook, unavailableBook } from '@/test/fixtures';
+import { CLEAR_PROFILE, fakeProfile, WithProfile } from '@/test/profile';
 
 describe('OddsRow', () => {
   it('labels the best price with the word "Best" and shows freshness and hold', async () => {
@@ -44,6 +45,32 @@ describe('OddsRow', () => {
     const marks = screen.getByText('Stale').parent?.children ?? [];
     const diamond = marks.find((child) => typeof child !== 'string' && StyleSheet.flatten(child.props.style)?.transform);
     expect(diamond && typeof diamond !== 'string' && StyleSheet.flatten(diamond.props.style).transform).toEqual([{ rotate: '45deg' }]);
+  });
+
+  it('F08 Clear Mode: spells out "Best price" with a check mark in the text colour, and nothing else changes', async () => {
+    await render(
+      <WithProfile value={fakeProfile(CLEAR_PROFILE)}>
+        <OddsRow book={openBook} market="moneyline" columns={columns} hold={0.042} now={now} />
+      </WithProfile>,
+    );
+
+    expect(screen.queryByText('Best')).toBeNull();
+    expect(screen.getAllByText('Best price')).toHaveLength(1);
+    const line = screen.getByText('Best price').parent;
+    expect(line?.children.some((child) => typeof child !== 'string' && child.type === 'View')).toBe(true);
+    expect(screen.getByLabelText('Iron Valley Forge, +118, best price, implied probability 45.9%')).toBeOnTheScreen();
+    expect(screen.getByText('42s ago')).toBeOnTheScreen();
+  });
+
+  it('F08 Clear Mode: a stale book still says Stale and has no best price', async () => {
+    await render(
+      <WithProfile value={fakeProfile(CLEAR_PROFILE)}>
+        <OddsRow book={staleBook} market="moneyline" columns={columns} hold={0.0444} now={now} />
+      </WithProfile>,
+    );
+
+    expect(screen.getByText('Stale, 9 min ago')).toBeOnTheScreen();
+    expect(screen.queryByText('Best price')).toBeNull();
   });
 
   it('spells out a stale book and gives it no "Best" label', async () => {

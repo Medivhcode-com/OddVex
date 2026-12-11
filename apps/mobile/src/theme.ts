@@ -24,7 +24,11 @@ export type ThemeColors = {
   errorSoft: string;
 };
 
-export const colors: { dark: ThemeColors; light: ThemeColors } = {
+/**
+ * `clearDark` and `clearLight` are F08's Clear Mode palettes (the same values as the web's `[data-display="clear"]`
+ * tokens): every text colour reaches 7:1 on every background and tint, borders 3:1 (src/theme.test.ts checks them).
+ */
+export const colors: { dark: ThemeColors; light: ThemeColors; clearDark: ThemeColors; clearLight: ThemeColors } = {
   dark: {
     bg: '#090D16',
     surface: '#121A29',
@@ -58,6 +62,40 @@ export const colors: { dark: ThemeColors; light: ThemeColors } = {
     warnSoft: 'rgba(143, 90, 0, 0.10)',
     error: '#BD2F40',
     errorSoft: 'rgba(189, 47, 64, 0.08)',
+  },
+  clearDark: {
+    bg: '#000000',
+    surface: '#0B0F17',
+    raised: '#161D2A',
+    border: '#6F7F96',
+    borderStrong: '#93A1B6',
+    text: '#FFFFFF',
+    muted: '#C8D2DF',
+    accent: '#62F0C5',
+    accentInk: '#00140D',
+    accentSoft: 'rgba(98, 240, 197, 0.12)',
+    second: '#C7D0FF',
+    warn: '#FFD27A',
+    warnSoft: 'rgba(255, 210, 122, 0.12)',
+    error: '#FFBCC2',
+    errorSoft: 'rgba(255, 188, 194, 0.12)',
+  },
+  clearLight: {
+    bg: '#FFFFFF',
+    surface: '#FFFFFF',
+    raised: '#EEF1F6',
+    border: '#768296',
+    borderStrong: '#566175',
+    text: '#000000',
+    muted: '#353F50',
+    accent: '#004A33',
+    accentInk: '#FFFFFF',
+    accentSoft: 'rgba(0, 74, 51, 0.08)',
+    second: '#28339A',
+    warn: '#573700',
+    warnSoft: 'rgba(138, 90, 0, 0.10)',
+    error: '#86121F',
+    errorSoft: 'rgba(134, 18, 31, 0.08)',
   },
 };
 

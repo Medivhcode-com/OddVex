@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
+import { ShellFrame } from "@/components/app/clear-mode";
 import { BottomNav, SideNav } from "@/components/app/nav";
 import { OddsFormatProvider, OddsFormatToggle } from "@/components/app/odds-format";
 import { ResponsibleGamblingLine } from "@/components/ui/helpline";
@@ -44,7 +45,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     // Keyed by the account, so a document held for one account is never compared with the next one's.
     <OddsFormatProvider key={user?.id ?? "signed-out"} cookie={cookie} flagOn={profileFlag} load={profile}>
-      <div className="lg:grid lg:grid-cols-[15rem_1fr]">
+      {/* F08: carries data-display="clear" and the one live region in Clear Mode; otherwise the same div as before. */}
+      <ShellFrame className="lg:grid lg:grid-cols-[15rem_1fr]">
         <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-surface px-3 py-5 lg:flex">
           <Link href="/app" aria-label="OddVex home" className="mb-6 px-3">
             <Logo />
@@ -139,7 +141,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <ResponsibleGamblingLine more className="border-t border-line pt-4" data-testid="shell-help-footer" />
           </footer>
         </div>
-      </div>
+      </ShellFrame>
       <BottomNav admin={user?.role === "admin"} flags={flags} />
     </OddsFormatProvider>
   );
