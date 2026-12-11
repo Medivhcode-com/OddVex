@@ -8,7 +8,7 @@ import { StakeReminderNotice } from "@/components/app/notification-settings";
 import { SyncPanel } from "@/components/app/sync-panel";
 import type { Schemas } from "@oddvex/types";
 import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
-import { Price } from "@/components/app/odds-format";
+import { Explainable, ExplainablePrice, ExplainExempt, ExplainRoot, ExplainScope } from "@/components/app/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { ProfitChart } from "@/components/ui/charts";
 import { ResponsibleGamblingLine } from "@/components/ui/helpline";
@@ -28,7 +28,16 @@ const RESULT_TONE: Record<string, "accent" | "error" | "neutral" | "warn"> = {
   won: "accent", half_won: "accent", lost: "error", half_lost: "error", push: "neutral", void: "neutral", cashout: "warn",
 };
 
-function BreakdownTable({ title, rows, label }: { title: string; rows: Breakdown[]; label: (key: string) => string }) {
+/** A tracker figure: rebuilt by the server from the account when explained (`POST /v1/bets/explain`). */
+function Figure({ path, shown, label, text, idSuffix }: { path: string; shown: unknown; label: string; text: string; idSuffix?: string }) {
+  return (
+    <Explainable path={path} shown={shown} label={label} text={text} idSuffix={idSuffix}>
+      {text}
+    </Explainable>
+  );
+}
+
+function BreakdownTable({ title, rows, label, field }: { title: string; rows: Breakdown[]; label: (key: string) => string; field: string }) {
   return (
     <Panel>
       <PanelHeader title={title} />
@@ -46,12 +55,18 @@ function BreakdownTable({ title, rows, label }: { title: string; rows: Breakdown
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row, index) => (
               <tr key={row.key} className="border-t border-line">
                 <th scope="row" className="px-4 py-2.5 text-left font-medium sm:px-5">{label(row.key)}</th>
-                <td className="num px-2 py-2.5 text-right text-muted">{row.bets}</td>
-                <td className={`num px-2 py-2.5 text-right ${row.profit > 0 ? "text-accent" : row.profit < 0 ? "text-error" : ""}`}>{formatMoney(row.profit, { signed: true })}</td>
-                <td className="num px-4 py-2.5 text-right text-muted sm:px-5">{formatPercent(row.roi)}</td>
+                <td className="num px-2 py-2.5 text-right text-muted">
+                  <Figure path={`${field}[${index}].bets`} shown={row.bets} label={`${label(row.key)} bets`} text={String(row.bets)} />
+                </td>
+                <td className={`num px-2 py-2.5 text-right ${row.profit > 0 ? "text-accent" : row.profit < 0 ? "text-error" : ""}`}>
+                  <Figure path={`${field}[${index}].profit`} shown={row.profit} label={`${label(row.key)} profit`} text={formatMoney(row.profit, { signed: true })} />
+                </td>
+                <td className="num px-4 py-2.5 text-right text-muted sm:px-5">
+                  <Figure path={`${field}[${index}].roi`} shown={row.roi} label={`${label(row.key)} ROI`} text={formatPercent(row.roi)} />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -66,21 +81,24 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
   const league = bet.legs[0]?.league;
   return (
     <li className="border-t border-line px-4 py-3.5 first:border-t-0 sm:px-5">
+      <ExplainScope carrier={`bet:${bet.id}`} source={{ kind: "bet", betId: bet.id }}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <p className="font-medium">{title}</p>
           {bet.legs.length > 1 ? (
             <ul className="mt-1 space-y-0.5 text-sm text-muted">
-              {bet.legs.map((leg) => (
+              {bet.legs.map((leg, index) => (
                 <li key={leg.id}>
-                  {leg.selection} <Price price={leg.price} />
+                  {leg.selection} <ExplainablePrice path={`legs[${index}].price`} price={leg.price} label={`${leg.selection} price`} />
                   <DollarAmounts dollars={leg.dollars} />
                 </li>
               ))}
             </ul>
           ) : null}
           <p className="mt-1 text-sm text-muted">
-            {[bet.legs.length === 1 ? bet.legs[0].event_label : null, league ? leagueLabel(leagues, league) : null, bet.sportsbook, formatDay(bet.placed_at)].filter(Boolean).join(", ")}
+            {[bet.legs.length === 1 ? bet.legs[0].event_label : null, league ? leagueLabel(leagues, league) : null, bet.sportsbook].filter(Boolean).join(", ")}
+            {", "}
+            <time dateTime={bet.placed_at}>{formatDay(bet.placed_at)}</time>
             {bet.source === "sync" ? <Badge className="ml-2">Synced</Badge> : null}
           </p>
           {bet.notes ? <p className="mt-1 text-sm text-muted">Note: {bet.notes}</p> : null}
@@ -89,29 +107,29 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
           <div>
             <dt className="text-xs text-muted">Odds</dt>
             <dd>
-              <Price price={bet.combined_price} className="font-medium" />
+              <ExplainablePrice path="combined_price" price={bet.combined_price} label="Odds" className="font-medium" />
               <DollarAmounts dollars={bet.combined_price_dollars} className="max-w-48" />
             </dd>
           </div>
           <div>
             <dt className="text-xs text-muted">Stake</dt>
-            <dd className="num">{formatMoney(bet.stake)}</dd>
+            <dd className="num"><Figure path="stake" shown={bet.stake} label="Stake" text={formatMoney(bet.stake)} /></dd>
           </div>
           {bet.clv !== null && bet.clv !== undefined ? (
             <div>
               <dt className="text-xs text-muted">CLV</dt>
-              <dd className="num">{formatSignedPercent(bet.clv)}</dd>
+              <dd className="num"><Figure path="clv" shown={bet.clv} label="Closing line value" text={formatSignedPercent(bet.clv)} /></dd>
             </div>
           ) : null}
           {bet.status === "pending" ? (
             <div>
               <dt className="text-xs text-muted">To return</dt>
-              <dd className="num">{formatMoney(bet.potential_payout)}</dd>
+              <dd className="num"><Figure path="potential_payout" shown={bet.potential_payout} label="To return" text={formatMoney(bet.potential_payout)} /></dd>
             </div>
           ) : (
             <div>
               <dt className="text-xs text-muted">Profit</dt>
-              <dd className={`num font-medium ${(bet.profit ?? 0) > 0 ? "text-accent" : (bet.profit ?? 0) < 0 ? "text-error" : ""}`}>{formatMoney(bet.profit ?? 0, { signed: true })}</dd>
+              <dd className={`num font-medium ${(bet.profit ?? 0) > 0 ? "text-accent" : (bet.profit ?? 0) < 0 ? "text-error" : ""}`}>{bet.profit === null || bet.profit === undefined ? formatMoney(0, { signed: true }) : <Figure path="profit" shown={bet.profit} label="Profit" text={formatMoney(bet.profit, { signed: true })} />}</dd>
             </div>
           )}
         </dl>
@@ -124,6 +142,7 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
         </span>
         <BetActions key={`${bet.id}-${bet.status}-${bet.updated_at}`} bet={bet} label={title} />
       </div>
+      </ExplainScope>
     </li>
   );
 }
@@ -187,8 +206,14 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   if (settled.length === 0 && paging.page > 1) redirect(trackerHref(paging.page - 1));
   const timeline = summary.timeline.map((point) => ({ t: new Date(point.date).getTime(), v: point.cumulative_profit }));
 
+  const explainOn = flagOn(await getFlags(), "tap_to_explain");
+  const money = (path: string, value: number, label: string, signed = false) => (
+    <Figure path={path} shown={value} label={label} text={formatMoney(value, { signed })} />
+  );
+
   return (
-    <>
+    <ExplainRoot enabled={explainOn} open={null} base="/app/tracker">
+      <ExplainScope carrier="summary" source={{ kind: "summary" }}>
       <PageHeader
         title="Bet tracker"
         description="Results you enter yourself are self-reported. Past results don't predict future ones."
@@ -224,19 +249,66 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         }
       />
       <div className="space-y-5">
-        {reminder ? <StakeReminderNotice reminder={reminder} /> : null}
+        {reminder ? (
+          <ExplainExempt reason="outside" item="F23">
+            <StakeReminderNotice reminder={reminder} />
+          </ExplainExempt>
+        ) : null}
         <DollarCaption answer={[open, settled]} />
         <Panel aria-labelledby="perf-heading">
-          <PanelHeader id="perf-heading" title="Performance" description={`${totals.settled_count} settled ${totals.settled_count === 1 ? "bet" : "bets"}`} />
+          <PanelHeader
+            id="perf-heading"
+            title="Performance"
+            description={
+              <>
+                <Figure path="totals.settled_count" shown={totals.settled_count} label="Settled bets" text={String(totals.settled_count)} /> settled{" "}
+                {totals.settled_count === 1 ? "bet" : "bets"}
+              </>
+            }
+          />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:p-5 md:grid-cols-5">
-            <Stat label="Profit" value={formatMoney(totals.profit, { signed: true })} tone={totals.profit > 0 ? "accent" : totals.profit < 0 ? "error" : undefined} />
-            <Stat label="ROI" value={formatPercent(totals.roi)} hint={`${formatMoney(totals.staked)} staked`} />
-            <Stat label="Record" value={`${totals.wins}-${totals.losses}-${totals.pushes}`} hint="Won, lost, push" />
-            <Stat label="Closing line value" value={formatSignedPercent(totals.avg_clv)} hint="Average, where a closing price was recorded" />
-            <Stat label="Open bets" value={totals.pending_count} hint={`${formatMoney(totals.pending_exposure)} at risk`} />
+            <Stat label="Profit" value={money("totals.profit", totals.profit, "Profit", true)} tone={totals.profit > 0 ? "accent" : totals.profit < 0 ? "error" : undefined} />
+            <Stat
+              label="ROI"
+              value={<Figure path="totals.roi" shown={totals.roi} label="ROI" text={formatPercent(totals.roi)} />}
+              hint={<>{money("totals.staked", totals.staked, "Staked")} staked</>}
+            />
+            <Stat
+              label="Record"
+              value={
+                <>
+                  <Figure path="totals.wins" shown={totals.wins} label="Won" text={String(totals.wins)} />-
+                  <Figure path="totals.losses" shown={totals.losses} label="Lost" text={String(totals.losses)} />-
+                  <Figure path="totals.pushes" shown={totals.pushes} label="Push" text={String(totals.pushes)} />
+                </>
+              }
+              hint="Won, lost, push"
+            />
+            <Stat
+              label="Closing line value"
+              value={<Figure path="totals.avg_clv" shown={totals.avg_clv} label="Closing line value" text={formatSignedPercent(totals.avg_clv)} />}
+              hint="Average, where a closing price was recorded"
+            />
+            <Stat
+              label="Open bets"
+              value={<Figure path="totals.pending_count" shown={totals.pending_count} label="Open bets" text={String(totals.pending_count)} />}
+              hint={<>{money("totals.pending_exposure", totals.pending_exposure, "At risk")} at risk</>}
+            />
           </dl>
           <div className="border-t border-line p-3 sm:p-5">
             <ProfitChart points={timeline} summary={`Cumulative profit over time, currently ${formatMoney(totals.profit, { signed: true })}`} />
+            {explainOn && summary.timeline.length ? (
+              <p className="mt-2 text-xs">
+                <Explainable
+                  path="timeline[*].cumulative_profit"
+                  shown={summary.timeline.map((point) => point.cumulative_profit)}
+                  label="Cumulative profit over time"
+                  text=""
+                >
+                  Explain this line
+                </Explainable>
+              </p>
+            ) : null}
           </div>
         </Panel>
 
@@ -248,15 +320,22 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         </Panel>
 
         <Panel aria-labelledby="open-heading">
-          <PanelHeader id="open-heading" title="Open bets" description={`${totals.pending_count} open`} action={open.length ? <AutoSettleButton /> : undefined} />
+          <PanelHeader
+            id="open-heading"
+            title="Open bets"
+            description={
+              <>
+                <Figure path="totals.pending_count" shown={totals.pending_count} label="Open bets" text={String(totals.pending_count)} idSuffix=":heading" /> open
+              </>
+            } action={open.length ? <AutoSettleButton /> : undefined} />
           {open.length === 0 ? <EmptyState title="No open bets">Bets you log appear here until you settle them.</EmptyState> : <ul>{open.map((bet) => <BetRow key={bet.id} bet={bet} leagues={leagues} />)}</ul>}
         </Panel>
 
         <div className="grid gap-5 lg:grid-cols-2">
-          <BreakdownTable title="By sport" rows={summary.by_sport} label={(key) => leagueLabel(leagues, key)} />
-          <BreakdownTable title="By market" rows={summary.by_market} label={titleCase} />
-          <BreakdownTable title="By sportsbook" rows={summary.by_sportsbook} label={(key) => key} />
-          <BreakdownTable title="By bet type" rows={summary.by_bet_type} label={(key) => (key === "sgp" ? "Same-game parlay" : titleCase(key))} />
+          <BreakdownTable title="By sport" field="by_sport" rows={summary.by_sport} label={(key) => leagueLabel(leagues, key)} />
+          <BreakdownTable title="By market" field="by_market" rows={summary.by_market} label={titleCase} />
+          <BreakdownTable title="By sportsbook" field="by_sportsbook" rows={summary.by_sportsbook} label={(key) => key} />
+          <BreakdownTable title="By bet type" field="by_bet_type" rows={summary.by_bet_type} label={(key) => (key === "sgp" ? "Same-game parlay" : titleCase(key))} />
         </div>
 
         <Panel aria-labelledby="sync-heading">
@@ -266,7 +345,11 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         </Panel>
 
         <Panel id="settled" aria-labelledby="settled-heading" className="scroll-mt-20">
-          <PanelHeader id="settled-heading" title="Settled bets" description={settledDescription(paging, settled.length, totals.settled_count)} />
+          <PanelHeader
+            id="settled-heading"
+            title="Settled bets"
+            description={<ExplainExempt reason="count">{settledDescription(paging, settled.length, totals.settled_count)}</ExplainExempt>}
+          />
           {settled.length === 0 ? (
             <EmptyState title="Nothing settled yet">Settle an open bet to start building your record.</EmptyState>
           ) : (
@@ -285,9 +368,11 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
               ) : (
                 <span />
               )}
-              <span className="text-sm text-muted">
-                Page {paging.page} of {paging.pages}
-              </span>
+              <ExplainExempt reason="count">
+                <span className="text-sm text-muted">
+                  Page {paging.page} of {paging.pages}
+                </span>
+              </ExplainExempt>
               {paging.page < paging.pages ? (
                 <Link href={trackerHref(paging.page + 1, "settled")} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">
                   Older bets
@@ -299,6 +384,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
           ) : null}
         </Panel>
       </div>
-    </>
+      </ExplainScope>
+    </ExplainRoot>
   );
 }

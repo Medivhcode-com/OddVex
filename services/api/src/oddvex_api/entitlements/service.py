@@ -315,6 +315,24 @@ class Entitlements:
             ),
         )
 
+    def require_open(self, feature: str, *, league: str | None = None) -> Access:
+        """For a part open to visitors (F07's public explanations): the answer, or ``403
+        plan_required`` for a visitor and an account alike when it is not enabled. A visitor
+        gets the free column, as with :meth:`check`."""
+        access = self.check(feature, league=league)
+        if access.enabled:
+            return access
+        raise ApiError(
+            403,
+            "plan_required",
+            "Your plan does not include this feature",
+            details={
+                "feature": feature,
+                "plan": self._plan,
+                "required_plan": required_plan(feature),
+            },
+        )
+
     def require(self, feature: str, *, league: str | None = None) -> Access:
         """The answer for a signed-in account that may use ``feature``, or a refusal:
         ``401 not_authenticated`` for every visitor, even where the free column is

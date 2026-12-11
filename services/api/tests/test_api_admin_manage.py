@@ -380,6 +380,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "records_pack",
         "tax_estimate",
         "dollar_view",
+        "tap_to_explain",
     ]
     community = listed[0]
     assert community == {
@@ -389,6 +390,7 @@ def test_admin_flags_list_and_set(admin_client: TestClient) -> None:
         "default": False,
         "overridden": False,
         "updated_at": None,
+        "reads_off_because": None,
     }
     assert all(f["description"] and not f["overridden"] for f in listed)
     by_key = {f["key"]: f for f in listed}

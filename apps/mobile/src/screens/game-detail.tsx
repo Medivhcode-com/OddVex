@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
 import { getEvent, getEventOdds } from '@/api/client';
+import type { Provenance } from '@/api/explain';
 import { MARKETS, type EventSummary, type Market, type OddsComparison } from '@/api/types';
 import { AlertForm } from '@/components/alert-form';
 import { Segmented } from '@/components/choice';
+import { ExplainBanner, ExplainExempt, ExplainRoot, ExplainScope, Explainable, useExplainState } from '@/components/explain';
 import { EventStatus } from '@/components/game-card';
 import { carriesDollars, DollarCaption } from '@/components/dollar-amounts';
 import { ConsensusRow, OddsRow, type OddsColumn } from '@/components/odds-row';
@@ -47,7 +49,11 @@ function Scoreboard({ event }: { event: EventSummary }) {
                 {role}
               </Txt>
             </View>
-            {score !== undefined ? <Num size={fontSize.title}>{score}</Num> : null}
+            {score !== undefined ? (
+              <Explainable path={`score.${role.toLowerCase()}`} shown={score} label={`${team.name} score`} text={String(score)}>
+                <Num size={fontSize.title}>{score}</Num>
+              </Explainable>
+            ) : null}
           </View>
         ))}
       </View>
@@ -64,21 +70,25 @@ function OddsBoard({ odds, now }: { odds: OddsComparison; now: Date }) {
       </Txt>
     );
   }
-  const holds = new Map(odds.holds.map((hold) => [hold.sportsbook_key, hold.hold]));
+  const holds = new Map(odds.holds.map((hold, index) => [hold.sportsbook_key, { hold: hold.hold, index }]));
   const open = odds.books.filter((book) => book.status === 'open').length;
   return (
     <View>
-      <Txt variant="caption" tone="muted" style={styles.summary}>
-        {open} of {odds.books.length} sportsbooks open. Prices as of {formatAge(odds.as_of, now)}.
-      </Txt>
+      <ExplainExempt reason="count">
+        <Txt variant="caption" tone="muted" style={styles.summary}>
+          {open} of {odds.books.length} sportsbooks open. Prices as of {formatAge(odds.as_of, now)}.
+        </Txt>
+      </ExplainExempt>
       <DollarCaption shown={carriesDollars(odds.books) || carriesDollars(odds.consensus)} />
-      {odds.books.map((book) => (
+      {odds.books.map((book, bookIndex) => (
         <OddsRow
           key={book.sportsbook.key}
           book={book}
           market={odds.market}
           columns={columns}
-          hold={holds.get(book.sportsbook.key)}
+          hold={holds.get(book.sportsbook.key)?.hold}
+          holdIndex={holds.get(book.sportsbook.key)?.index}
+          bookIndex={bookIndex}
           now={now}
         />
       ))}
@@ -157,8 +167,15 @@ export function GameDetailScreen({ eventId, initialMarket }: { eventId: string; 
   const theme = useTheme();
   const now = useNow();
   const [market, setMarket] = useState<Market>(() => startingMarket(initialMarket));
-  const event = useResource(`event:${eventId}`, (signal) => getEvent(eventId, signal));
-  const odds = useResource(`odds:${eventId}:${market}`, (signal) => getEventOdds(eventId, market, signal));
+  const explain = useExplainState();
+  // Explanation mode reloads the screen's own requests with `provenance=true` (a new key), so the numbers on screen
+  // are the numbers explained.
+  const mode = explain.explaining ? `:explain:${explain.revision}` : '';
+  const provenance = { provenance: explain.explaining };
+  const event = useResource(`event:${eventId}${mode}`, (signal) => getEvent(eventId, signal, provenance));
+  const odds = useResource(`odds:${eventId}:${market}${mode}`, (signal) => getEventOdds(eventId, market, signal, provenance));
+  const record = (value: { provenance?: Provenance | null } | undefined) =>
+    explain.explaining && value?.provenance ? ({ kind: 'record', provenance: value.provenance } as const) : null;
   // Today (F04): remembered on this device for its "Pick up where you left off" card, only while its flag is on.
   useRememberResearch(event.data ? `event:${eventId}` : null);
 
@@ -185,7 +202,15 @@ export function GameDetailScreen({ eventId, initialMarket }: { eventId: string; 
         options={{ title: summary ? `${summary.away_team.abbreviation} at ${summary.home_team.abbreviation}` : 'Game' }}
       />
 
-      {summary ? <Scoreboard event={summary} /> : null}
+      <ExplainRoot state={explain}>
+      <ExplainBanner asOf={odds.data?.as_of} />
+      {summary ? (
+        <ExplainScope
+          carrier={event.data ? `event:${eventId}` : `odds:${eventId}:${market}/event:${eventId}`}
+          source={record(event.data ?? odds.data?.event)}>
+          <Scoreboard event={summary} />
+        </ExplainScope>
+      ) : null}
       {summary ? <Following event={summary} /> : null}
       {summary?.status === 'final' ? (
         <Notice tone="neutral" title="This game is over" text="Its markets are closed, so there are no current prices." />
@@ -201,7 +226,9 @@ export function GameDetailScreen({ eventId, initialMarket }: { eventId: string; 
         <>
           {odds.error !== undefined ? <Notice text="Couldn't refresh. Showing the last prices loaded." /> : null}
           <Panel>
-            <OddsBoard odds={odds.data} now={now} />
+            <ExplainScope carrier={`odds:${eventId}:${market}`} source={record(odds.data)}>
+              <OddsBoard odds={odds.data} now={now} />
+            </ExplainScope>
           </Panel>
           <Txt variant="caption" tone="muted">
             Stale and suspended prices are excluded from the best price and from the consensus. Hold is the
@@ -213,6 +240,7 @@ export function GameDetailScreen({ eventId, initialMarket }: { eventId: string; 
           {summary ? <SetAlert event={summary} odds={odds.data} /> : null}
         </>
       ) : null}
+      </ExplainRoot>
     </ScrollView>
   );
 }

@@ -24,6 +24,9 @@ class FlagSpec:
     #: Why the settings this feature needs cannot work together, or ``None``. While it
     #: names a problem the flag reads as off, whatever its default or stored state.
     settings_problem: Callable[[Settings], str | None] | None = None
+    #: Other flags this feature needs. While any of them is off the flag reads as off,
+    #: whatever its default or stored state (F07; F11 reuses it).
+    requires: tuple[str, ...] = ()
 
     def default_for(self, production: bool) -> bool:
         if production and self.default_in_production is not None:
@@ -161,6 +164,15 @@ _SPECS = (
         "prop, tracker and calculator screens as dollars risked, dollars won and the "
         "expected cost per $100 against a consensus estimate. While off, the profile has "
         "no such setting and `dollar_view=true` is ignored.",
+    ),
+    FlagSpec(
+        "tap_to_explain",
+        False,
+        "Tap to Explain: every number on the odds, value, prop and tracker screens and the "
+        "calculators opens its method, formula, inputs, data time and source books; value "
+        "rows and notifications get a 'why is this here' link. Needs "
+        "`calculation_provenance`; reads as off while that flag is off.",
+        requires=("calculation_provenance",),
     ),
 )
 

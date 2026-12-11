@@ -833,6 +833,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bets/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain one figure of your bets
+         * @description Explains a figure of one of your bets (`source: bet` with `bet_id`), of the bet summary or of the analytics. The server rebuilds that answer from your account with the builder of the route that shows it, and the answer is 409 `explanation_mismatch` when the figure there differs from `shown` (your account changed since the screen loaded). At most 100 rows per input are listed. With `include_record` the answer's `record` is the figure's whole record and is not capped: for the summary or the analytics it holds one fact per bet, megabytes for a large account (the clients never ask for it). The body limit fits a whole plotted series of an account at the bet limit as `shown`. Behind the `tap_to_explain` flag; rate limited per address.
+         */
+        post: operations["explain_bet_figure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bets/summary": {
         parameters: {
             query?: never;
@@ -1377,6 +1397,48 @@ export interface paths {
          *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, the event as usual; no books, no consensus, no holds, no best prices. The answer carries `X-OddVex-Suppressed`.
          */
         get: operations["get_event_odds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Explain one figure from its provenance
+         * @description Send the `provenance` member of the object holding a figure, exactly as this API returned it with `provenance=true` (its `carrier` and `tag` included), the figure's `path` and the value the screen shows. The answer gives the method, version, two plain lines, the formula, the recorded inputs written verbatim, the data time and the source books. Its figure is the record re-run, and the answer is 409 `explanation_mismatch` unless it equals `shown` exactly. A record the API left untagged because it is too large to post back is 422 `record_too_large`. Public; behind the `tap_to_explain` flag (which needs `calculation_provenance`); rate limited per address; at most 128 KiB of body.
+         *
+         *     **Quiet Mode** (flag `suppression_hook`): while the signed-in viewer is suppressed, explanations of your own records and of calculator answers as usual; an explanation whose inputs hold current market data (book quotes, prop offers, line history) answers 409 `suppressed`. The answer carries `X-OddVex-Suppressed`.
+         */
+        post: operations["explain_number"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/explain/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The 'why is this here' rules
+         * @description The reviewed static text behind each 'why is this here' link: `value.row` and `notification.<kind>`. Behind the `tap_to_explain` flag.
+         */
+        get: operations["list_why_rules"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2499,6 +2561,11 @@ export interface components {
              */
             overridden: boolean;
             /**
+             * Reads Off Because
+             * @description Set when `enabled` is true but the flag reads as off for everyone because a flag it needs is off, for example `Reads as off: needs calculation_provenance`.
+             */
+            reads_off_because?: string | null;
+            /**
              * Updated At
              * @description When the stored value last changed. Null without one.
              */
@@ -3482,6 +3549,36 @@ export interface components {
             /** Stake */
             stake?: number | null;
         };
+        /** BetExplainRequest */
+        BetExplainRequest: {
+            /**
+             * Bet Id
+             * @description The bet, when `source` is `bet`.
+             */
+            bet_id?: string | null;
+            /**
+             * Include Record
+             * @description Also return the explanation's own record (the part of the provenance it uses).
+             * @default false
+             */
+            include_record: boolean;
+            /**
+             * Path
+             * @description The figure's path in the object that holds it, with list levels as indexes, for example `holds[1].hold`; the last list level may be `*` for one plotted series.
+             */
+            path: string;
+            /**
+             * Shown
+             * @description The value the screen shows, exactly as the API returned it.
+             */
+            shown: unknown;
+            /**
+             * Source
+             * @description Which of your tracker answers holds the figure.
+             * @enum {string}
+             */
+            source: "bet" | "summary" | "analytics";
+        };
         /** BetLegIn */
         BetLegIn: {
             /**
@@ -3874,6 +3971,16 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "suspended" | "unavailable";
+        };
+        /** BookOut */
+        BookOut: {
+            /** Key */
+            key: string;
+            /**
+             * Name
+             * @description The book's display name; null for one not listed.
+             */
+            name: string | null;
         };
         /** BookPriceOut */
         BookPriceOut: {
@@ -4664,6 +4771,111 @@ export interface components {
              * @description Period / clock text for live events, "Final" for finished ones.
              */
             status_detail?: string | null;
+        };
+        /** ExplainRequest */
+        ExplainRequest: {
+            /**
+             * Include Record
+             * @description Also return the explanation's own record (the part of the provenance it uses).
+             * @default false
+             */
+            include_record: boolean;
+            /**
+             * Path
+             * @description The figure's path in the object that holds it, with list levels as indexes, for example `holds[1].hold`; the last list level may be `*` for one plotted series.
+             */
+            path: string;
+            /** @description The `provenance` member of the object holding the figure, as received, with its `carrier` and `tag`. */
+            provenance: components["schemas"]["ProvenanceOut"];
+            /**
+             * Shown
+             * @description The value the screen shows, exactly as the API returned it.
+             */
+            shown: unknown;
+        };
+        /**
+         * ExplanationOut
+         * @description How one figure was worked out, generated from its provenance. Every number in it
+         *     is a recorded input written verbatim or the figure itself.
+         */
+        ExplanationOut: {
+            /** Arguments */
+            arguments: components["schemas"]["RowOut"][];
+            /**
+             * As Of
+             * Format: date-time
+             * @description The data time: the clock of the figure's calls.
+             */
+            as_of: string;
+            /**
+             * Data Mode
+             * @description Reported by the active data provider.
+             */
+            data_mode: string;
+            /** Formula */
+            formula: string | null;
+            /** Inputs */
+            inputs: components["schemas"]["InputOut"][];
+            /**
+             * Method
+             * @description Method id; null for a figure without a record.
+             */
+            method: string | null;
+            /** Name */
+            name: string;
+            /** Output */
+            output: string | null;
+            /** Path */
+            path: string;
+            /** @description The explanation's own record; only with `include_record`. */
+            record: components["schemas"]["ProvenanceOut"] | null;
+            /**
+             * Source Books
+             * @description Every book whose data the calculation used.
+             */
+            source_books: components["schemas"]["BookOut"][];
+            /**
+             * Steps
+             * @description Earlier calls whose output this one used.
+             */
+            steps: components["schemas"]["StepOut"][];
+            /**
+             * Stored At
+             * @description When a stored figure was computed and written.
+             */
+            stored_at: string | null;
+            /**
+             * Subjects
+             * @description What the figure belongs to.
+             */
+            subjects: components["schemas"]["SubjectOut"][];
+            /**
+             * Summary
+             * @description Two plain lines.
+             */
+            summary: string[];
+            /**
+             * Unrecorded
+             * @description Set for a stored figure whose computation was not recorded.
+             */
+            unrecorded: ("method_not_recorded" | "stored_value_differs") | null;
+            /**
+             * Value
+             * @description The figure, re-run from its record (or read from the sealed answer).
+             */
+            value: components["schemas"]["PriceOut"] | {
+                [key: string]: unknown;
+            } | unknown[] | boolean | number | string | null;
+            /**
+             * Value Text
+             * @description The figure written verbatim.
+             */
+            value_text: string | null;
+            /**
+             * Version
+             * @description The method version the figure's call records.
+             */
+            version: number | null;
         };
         /** ExportAuditEntryOut */
         ExportAuditEntryOut: {
@@ -5615,6 +5827,23 @@ export interface components {
              * @description One plain sentence about what this side recorded.
              */
             summary: string;
+        };
+        /** InputOut */
+        InputOut: {
+            /** Label */
+            label: string;
+            /**
+             * More
+             * @description Items of this input not listed (at most 100 rows are).
+             */
+            more: number;
+            /**
+             * Name
+             * @description The input's name in the record.
+             */
+            name: string;
+            /** Rows */
+            rows: components["schemas"]["RowOut"][];
         };
         /** LastResearchCardOut */
         LastResearchCardOut: {
@@ -7497,6 +7726,11 @@ export interface components {
             as_of: string;
             /** Calls */
             calls: components["schemas"]["ProvenanceCallOut"][];
+            /**
+             * Carrier
+             * @description The name of the object's schema, set with `tag` on provenance this API issued (F07). Send both back unchanged to `POST /v1/explain`.
+             */
+            carrier?: string | null;
             /** Fields */
             fields: {
                 [key: string]: components["schemas"]["ProvenanceFieldOut"];
@@ -7508,6 +7742,11 @@ export interface components {
             inputs: {
                 [key: string]: unknown;
             };
+            /**
+             * Tag
+             * @description A check that this API issued the provenance, unchanged (F07). Absent while `tap_to_explain` is off, and on a provenance over 120 KiB (the `POST /v1/explain` body limit less an 8 KiB margin).
+             */
+            tag?: string | null;
         };
         /** ProviderHealthOut */
         ProviderHealthOut: {
@@ -7890,6 +8129,16 @@ export interface components {
              * @enum {string}
              */
             target_type: "pick" | "comment" | "profile";
+        };
+        /** RowOut */
+        RowOut: {
+            /** Label */
+            label: string;
+            /**
+             * Value
+             * @description The recorded value as text, written verbatim.
+             */
+            value: string;
         };
         /** ScoreOut */
         ScoreOut: {
@@ -8366,6 +8615,25 @@ export interface components {
              */
             status: "captured" | "not_captured" | "archive_pruned";
         };
+        /** StepOut */
+        StepOut: {
+            /** Arguments */
+            arguments: components["schemas"]["RowOut"][];
+            /** Formula */
+            formula: string;
+            /** Method */
+            method: string;
+            /** Name */
+            name: string;
+            /** Output */
+            output: string;
+            /** Stored At */
+            stored_at?: string | null;
+            /** Summary */
+            summary: string[];
+            /** Version */
+            version: number;
+        };
         /**
          * StoredRecordsOut
          * @description The records stored with a bet's numbers (P0.2), copied verbatim from its row.
@@ -8385,6 +8653,16 @@ export interface components {
             settle?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** SubjectOut */
+        SubjectOut: {
+            /**
+             * Path
+             * @description What the figure belongs to: a label's pattern.
+             */
+            path: string;
+            /** Value */
+            value: string | number | boolean | null;
         };
         /** SuspendUserRequest */
         SuspendUserRequest: {
@@ -8907,6 +9185,28 @@ export interface components {
         WatchlistOut: {
             /** Items */
             items: components["schemas"]["WatchlistItemOut"][];
+        };
+        /** WhyCatalogOut */
+        WhyCatalogOut: {
+            /** Rules */
+            rules: components["schemas"]["WhyRuleOut"][];
+        };
+        /** WhyRuleOut */
+        WhyRuleOut: {
+            /**
+             * Key
+             * @example value.row
+             */
+            key: string;
+            /**
+             * Summary
+             * @description Two plain lines.
+             */
+            summary: string[];
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
         };
         /** WinRateIntervalOut */
         WinRateIntervalOut: {
@@ -11491,6 +11791,84 @@ export interface operations {
             };
         };
     };
+    explain_bet_figure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationOut"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Your plan does not include this feature */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `explanation_mismatch`: the figure does not match its record; `suppressed`: the record holds current market data and Quiet Mode is on. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` or `provenance_busy` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_bet_summary: {
         parameters: {
             query?: {
@@ -13431,6 +13809,106 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    explain_number: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    /** @description Present when the suppression hook (P0.6, flag `suppression_hook`) withheld market content from this answer because the signed-in viewer is in Quiet Mode: `user` for their own Quiet Mode, `plan` for a quiet that Plan Mode started. Absent otherwise. */
+                    "X-OddVex-Suppressed"?: "user" | "plan";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationOut"];
+                };
+            };
+            /** @description Your plan does not include this feature */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `explanation_mismatch`: the figure does not match its record; `suppressed`: the record holds current market data and Quiet Mode is on. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `rate_limited` or `provenance_busy` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_why_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhyCatalogOut"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

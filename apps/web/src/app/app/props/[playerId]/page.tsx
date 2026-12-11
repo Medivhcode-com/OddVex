@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
+import { Suspense } from "react";
 import clsx from "clsx";
 import { Freshness } from "@/components/app/freshness";
 import { RememberResearch } from "@/components/app/remember-research";
@@ -8,7 +9,9 @@ import { WatchButton } from "@/components/app/watch-button";
 import { currentUser } from "@/lib/session";
 import { getWatchlist, watchId } from "@/lib/watchlist";
 import { DollarAmounts, DollarBasis, DollarCaption } from "@/components/app/dollar-amounts";
-import { Price, PriceNote } from "@/components/app/odds-format";
+import { Explainable, ExplainablePrice, ExplainablePriceNote, ExplainBanner, ExplainExempt, ExplainRoot, ExplainScope } from "@/components/app/explain";
+import { explainMode } from "@/lib/explain-page";
+import { valuesAt } from "@/lib/explain";
 import { GameLogBars } from "@/components/ui/charts";
 import { Notice, Panel, PanelHeader, Segmented, Stat } from "@/components/ui/primitives";
 import { apiOrNull, withQuery } from "@/lib/api";
@@ -18,7 +21,7 @@ import { pick } from "@/lib/leagues";
 import type { Dollars } from "@/lib/dollar-view";
 import type { PriceT, PropAnalysis } from "@/lib/types";
 
-type Props = { params: Promise<{ playerId: string }>; searchParams: Promise<{ market?: string; window?: string; split?: string }> };
+type Props = { params: Promise<{ playerId: string }>; searchParams: Promise<{ market?: string; window?: string; split?: string; explain?: string }> };
 
 const WINDOWS = ["5", "10", "20", "season"] as const;
 const SPLITS = ["all", "home", "away", "vs_opponent"] as const;
@@ -33,12 +36,29 @@ function avg(value: number | null | undefined) {
   return value === null || value === undefined ? "n/a" : value.toFixed(1);
 }
 
-function PriceCell({ price, best, dollars }: { price?: PriceT | null; best: boolean; dollars?: Dollars | null }) {
+function Avg({ path, value, label }: { path: string; value: number | null | undefined; label: string }) {
+  if (value === null || value === undefined) return <>n/a</>;
+  return (
+    <Explainable path={path} shown={value} label={label} text={avg(value)}>
+      {avg(value)}
+    </Explainable>
+  );
+}
+
+function Count({ path, value, label }: { path: string; value: number; label: string }) {
+  return (
+    <Explainable path={path} shown={value} label={label} text={String(value)}>
+      {value}
+    </Explainable>
+  );
+}
+
+function PriceCell({ price, best, path, label, dollars }: { price?: PriceT | null; best: boolean; path: string; label: string; dollars?: Dollars | null }) {
   if (!price) return <span className="text-xs text-muted">Not offered</span>;
   return (
     <span className={clsx("inline-flex min-w-16 flex-col items-end rounded-cell px-2 py-1", best && "bg-accent-soft text-accent shadow-[inset_2px_0_0_var(--ov-accent)]")}>
-      <Price price={price} className="font-medium" />
-      <span className="text-[0.6875rem] leading-4"><PriceNote price={price} best={best} /></span>
+      <ExplainablePrice path={path} price={price} label={label} className="font-medium" />
+      <span className="text-[0.6875rem] leading-4"><ExplainablePriceNote path={path} price={price} best={best} label={`${label}, implied probability`} /></span>
       <DollarAmounts dollars={dollars} showBasis={false} className="text-right" />
     </span>
   );
@@ -47,9 +67,10 @@ function PriceCell({ price, best, dollars }: { price?: PriceT | null; best: bool
 export default async function PropAnalyzerPage({ params, searchParams }: Props) {
   const playerId = encodeURIComponent((await params).playerId);
   const query = await searchParams;
+  const mode = await explainMode(`/app/props/${playerId}`, query);
   const window = pick(query.window, WINDOWS, "10");
   const split = pick(query.split, SPLITS, "all");
-  const data = await apiOrNull<PropAnalysis>(`/v1/players/${playerId}/props`, { query: { market: query.market, window, split } });
+  const data = await apiOrNull<PropAnalysis>(`/v1/players/${playerId}/props`, { query: { market: query.market, window, split, ...mode.query } });
   if (!data) notFound();
   // The page still renders when the account cannot be read; a redirect that ends a dead session must get through.
   const user = await currentUser().catch((error) => {
@@ -67,9 +88,18 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
   const log = [...data.game_log].sort((a, b) => a.date.localeCompare(b.date));
   const chartGames = log.slice(-20);
 
+  const carrier = `playerprops:${data.player.id}:${market}`;
+  const fmtRate = (value: number | null | undefined) => formatPercent(value, 0);
+
   return (
     <>
+      {/* Today (F04) remembers this page once it hydrates. Kept out of the Suspense boundary so it hydrates
+          with the shell and does not wait for every Tap to Explain (F07) figure below it. */}
       {remember && user ? <RememberResearch userId={user.id} research={`player:${data.player.id}`} /> : null}
+      <Suspense>
+    <ExplainRoot enabled={mode.enabled} open={mode.open} base={mode.base}>
+      <ExplainScope carrier={carrier} source={data.provenance ? { kind: "record", provenance: data.provenance } : null}>
+      {mode.explaining ? <ExplainBanner asOf={data.provenance?.as_of ?? null} base={mode.base} /> : null}
       <Link href={`/app/props?league=${data.player.league}`} className="text-sm text-muted underline underline-offset-4 hover:text-ink">
         All props
       </Link>
@@ -79,7 +109,11 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
           {data.player.team.name}
           {data.player.position ? `, ${data.player.position}` : ""}
           {data.opponent ? `. Next: ${data.opponent.name}` : ""}
-          {data.next_event ? `, ${formatDay(data.next_event.start_time)}` : ""}
+          {data.next_event ? (
+            <>
+              , <time dateTime={data.next_event.start_time}>{formatDay(data.next_event.start_time)}</time>
+            </>
+          ) : null}
         </p>
         <div className="mt-3">
           <WatchButton kind="player" refId={data.player.id} name={data.player.name} itemId={watchId(watchlist, "player", data.player.id)} signedIn={Boolean(user)} returnTo={`/app/props/${playerId}`} />
@@ -97,21 +131,73 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
           <PanelHeader
             id="hit-heading"
             title={`${titleCase(market)} against the line`}
-            description={line === null || line === undefined ? "No line is posted, so there is nothing to measure against." : `Consensus line ${formatLine(line)}`}
+            description={
+              line === null || line === undefined ? (
+                "No line is posted, so there is nothing to measure against."
+              ) : (
+                <>
+                  Consensus line{" "}
+                  <Explainable path="consensus_line" shown={line} label="Consensus line" text={formatLine(line)}>
+                    {formatLine(line)}
+                  </Explainable>
+                </>
+              )
+            }
           />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 border-b border-line p-4 sm:p-5 md:grid-cols-4">
             <Stat
               label="Over rate"
-              value={formatPercent(hit.rate, 0)}
-              hint={`${hit.over_count} of ${hit.sample_size} games${hit.pushes ? `, ${hit.pushes} push${hit.pushes > 1 ? "es" : ""} excluded` : ""}`}
+              value={
+                hit.rate === null || hit.rate === undefined ? (
+                  fmtRate(hit.rate)
+                ) : (
+                  <Explainable path="hit_rate.rate" shown={hit.rate} label="Over rate" text={fmtRate(hit.rate)}>
+                    {fmtRate(hit.rate)}
+                  </Explainable>
+                )
+              }
+              hint={
+                <>
+                  <Count path="hit_rate.over_count" value={hit.over_count} label="Games over the line" /> of{" "}
+                  <Count path="hit_rate.sample_size" value={hit.sample_size} label="Games counted" /> games
+                  {hit.pushes ? (
+                    <>
+                      , <Count path="hit_rate.pushes" value={hit.pushes} label="Pushes" /> push{hit.pushes > 1 ? "es" : ""} excluded
+                    </>
+                  ) : null}
+                </>
+              }
             />
             <Stat
-              label="95% range"
-              value={hit.ci_low === null || hit.ci_low === undefined || hit.ci_high === null || hit.ci_high === undefined ? "n/a" : `${formatPercent(hit.ci_low, 0)} to ${formatPercent(hit.ci_high, 0)}`}
+              label={<ExplainExempt reason="echo">95% range</ExplainExempt>}
+              value={
+                hit.ci_low === null || hit.ci_low === undefined || hit.ci_high === null || hit.ci_high === undefined ? (
+                  "n/a"
+                ) : (
+                  <>
+                    <Explainable path="hit_rate.ci_low" shown={hit.ci_low} label="Range, low end" text={fmtRate(hit.ci_low)}>
+                      {fmtRate(hit.ci_low)}
+                    </Explainable>{" "}
+                    to{" "}
+                    <Explainable path="hit_rate.ci_high" shown={hit.ci_high} label="Range, high end" text={fmtRate(hit.ci_high)}>
+                      {fmtRate(hit.ci_high)}
+                    </Explainable>
+                  </>
+                )
+              }
               hint="Wilson interval. Wider means less evidence."
             />
-            <Stat label="Average, this view" value={avg(data.averages.window)} />
-            <Stat label="Season average" value={avg(data.averages.season)} hint={`Home ${avg(data.averages.home)}, away ${avg(data.averages.away)}`} />
+            <Stat label="Average, this view" value={<Avg path="averages.window" value={data.averages.window} label="Average, this view" />} />
+            <Stat
+              label="Season average"
+              value={<Avg path="averages.season" value={data.averages.season} label="Season average" />}
+              hint={
+                <>
+                  Home <Avg path="averages.home" value={data.averages.home} label="Home average" />, away{" "}
+                  <Avg path="averages.away" value={data.averages.away} label="Away average" />
+                </>
+              }
+            />
           </dl>
           <div className="p-3 sm:p-5">
             {line === null || line === undefined ? (
@@ -127,6 +213,13 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
                 }))}
               />
             )}
+            {mode.enabled && data.game_log.length ? (
+              <p className="mt-2 text-xs">
+                <Explainable path="game_log[*].value" shown={valuesAt(data, "game_log[*].value")} label={`${data.player.name} game log`} text="">
+                  Explain these bars
+                </Explainable>
+              </p>
+            ) : null}
           </div>
           <div className="border-t border-line p-4 sm:p-5">
             <Notice title="A record, not a forecast">{data.caveat}</Notice>
@@ -149,7 +242,7 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
                 </tr>
               </thead>
               <tbody>
-                {data.offers.map((offer) => (
+                {data.offers.map((offer, index) => (
                   <tr key={offer.sportsbook.key} className="border-t border-line">
                     <th scope="row" className="px-4 py-3 text-left font-medium sm:px-5">
                       {offer.sportsbook.name}
@@ -167,12 +260,16 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
                       </td>
                     ) : (
                       <>
-                        <td className="num px-2 py-3 text-right font-medium">{formatLine(offer.line)}</td>
+                        <td className="num px-2 py-3 text-right font-medium">
+                          <Explainable path={`offers[${index}].line`} shown={offer.line} label={`${offer.sportsbook.name} line`} text={formatLine(offer.line)}>
+                            {formatLine(offer.line)}
+                          </Explainable>
+                        </td>
                         <td className={clsx("px-2 py-2 text-right", offer.is_stale && "text-muted")}>
-                          <PriceCell price={offer.over} best={offer.is_best_over} dollars={offer.over_dollars} />
+                          <PriceCell price={offer.over} best={offer.is_best_over} path={`offers[${index}].over`} label={`${offer.sportsbook.name} over`} dollars={offer.over_dollars} />
                         </td>
                         <td className={clsx("px-4 py-2 text-right sm:px-5", offer.is_stale && "text-muted")}>
-                          <PriceCell price={offer.under} best={offer.is_best_under} dollars={offer.under_dollars} />
+                          <PriceCell price={offer.under} best={offer.is_best_under} path={`offers[${index}].under`} label={`${offer.sportsbook.name} under`} dollars={offer.under_dollars} />
                         </td>
                       </>
                     )}
@@ -184,7 +281,7 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
         </Panel>
 
         <Panel aria-labelledby="log-heading">
-          <PanelHeader id="log-heading" title="Game log" description={`${log.length} games in this view, most recent first`} />
+          <PanelHeader id="log-heading" title="Game log" description={<ExplainExempt reason="count">{`${log.length} games in this view, most recent first`}</ExplainExempt>} />
           <div className="max-h-96 overflow-auto" tabIndex={0} role="region" aria-label="Game log, scrollable">
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">Game log</caption>
@@ -199,11 +296,17 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
               <tbody>
                 {[...log].reverse().map((game) => (
                   <tr key={`${game.date}-${game.opponent.id}`} className="border-t border-line">
-                    <td className="px-4 py-2.5 text-muted sm:px-5">{formatDay(game.date)}</td>
+                    <td className="px-4 py-2.5 text-muted sm:px-5">
+                      <time dateTime={game.date}>{formatDay(game.date)}</time>
+                    </td>
                     <td className="px-2 py-2.5">
                       {game.is_home ? "vs" : "at"} {game.opponent.name}
                     </td>
-                    <td className="num px-2 py-2.5 text-right font-medium">{game.value}</td>
+                    <td className="num px-2 py-2.5 text-right font-medium">
+                      <Explainable path={`game_log[${data.game_log.indexOf(game)}].value`} shown={game.value} label={`${formatDay(game.date)} ${titleCase(market)}`} text={String(game.value)}>
+                        {game.value}
+                      </Explainable>
+                    </td>
                     <td className={clsx("px-4 py-2.5 text-right capitalize sm:px-5", game.result === "over" ? "text-accent" : "text-muted")}>
                       {game.result === "over" ? "▲ Over" : game.result === "under" ? "▽ Under" : "Push"}
                     </td>
@@ -214,6 +317,9 @@ export default async function PropAnalyzerPage({ params, searchParams }: Props) 
           </div>
         </Panel>
       </div>
+      </ExplainScope>
+    </ExplainRoot>
+      </Suspense>
     </>
   );
 }

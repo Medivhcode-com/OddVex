@@ -594,6 +594,13 @@ class AdminFlagOut(BaseModel):
     updated_at: datetime | None = Field(
         default=None, description="When the stored value last changed. Null without one."
     )
+    reads_off_because: str | None = Field(
+        default=None,
+        description=(
+            "Set when `enabled` is true but the flag reads as off for everyone because a "
+            "flag it needs is off, for example `Reads as off: needs calculation_provenance`."
+        ),
+    )
 
 
 class AdminFlagListOut(BaseModel):
@@ -604,16 +611,20 @@ class SetFlagRequest(BaseModel):
     enabled: bool
 
 
-def _flag_out(key: str, row: FeatureFlag | None, settings: Settings) -> AdminFlagOut:
+def _flag_out(
+    key: str, row: FeatureFlag | None, settings: Settings, states: dict[str, bool]
+) -> AdminFlagOut:
     spec = KNOWN_FLAGS[key]
     default = flags.default_of(key, settings)
+    enabled = default if row is None else row.enabled
     return AdminFlagOut(
         key=key,
         description=spec.description,
-        enabled=default if row is None else row.enabled,
+        enabled=enabled,
         default=default,
         overridden=row is not None,
         updated_at=row.updated_at if row is not None else None,
+        reads_off_because=flags.reads_off_because(key, enabled, states),
     )
 
 
@@ -626,8 +637,9 @@ def _flag_out(key: str, row: FeatureFlag | None, settings: Settings) -> AdminFla
 )
 def admin_list_flags(admin: AdminDep, db: DbDep, settings: SettingsDep) -> AdminFlagListOut:
     stored = {row.key: row for row in db.scalars(select(FeatureFlag))}
+    states = flags.flag_states(db, settings)
     return AdminFlagListOut(
-        items=[_flag_out(key, stored.get(key), settings) for key in KNOWN_FLAGS]
+        items=[_flag_out(key, stored.get(key), settings, states) for key in KNOWN_FLAGS]
     )
 
 
@@ -666,7 +678,7 @@ def admin_set_flag(
         details={"before": {"enabled": before}, "after": {"enabled": body.enabled}},
     )
     db.commit()
-    return _flag_out(key, row, settings)
+    return _flag_out(key, row, settings, flags.flag_states(db, settings))
 
 
 # ---------------------------------------------------------------------- audit

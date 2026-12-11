@@ -20,7 +20,8 @@ export function HelplineLink({ className }: { className?: string }) {
  */
 export function ResponsibleGamblingLine({ className, more = false, ...props }: { className?: string; more?: boolean; "data-testid"?: string }) {
   return (
-    <p className={clsx("text-xs leading-relaxed text-muted", className)} {...props}>
+    // The age limit and the helpline number are fixed text, not figures (F07: exempt as `identifier`).
+    <p className={clsx("text-xs leading-relaxed text-muted", className)} data-explain-exempt="identifier" {...props}>
       {RESPONSIBLE_GAMBLING_LEAD} <HelplineLink className="text-ink underline" />.
       {more ? (
         <>

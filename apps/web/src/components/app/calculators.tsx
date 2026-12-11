@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { DollarAmounts, DollarBasis } from "@/components/app/dollar-amounts";
+import { Explainable, ExplainScope } from "@/components/app/explain";
 import { Button, Field, Notice, Panel, PanelHeader, SelectField, Stat } from "@/components/ui/primitives";
 import type { Dollars } from "@/lib/dollar-view";
 import { clientApi, ClientApiError } from "@/lib/client-api";
@@ -14,6 +15,8 @@ const signedPct = (fraction: number) => `${fraction > 0 ? "+" : fraction < 0 ? "
 
 function useCalc<T>(path: string) {
   const [result, setResult] = useState<T | null>(null);
+  /** The request behind `result`: the first explanation sends it again with `provenance=true` (F07). */
+  const [sent, setSent] = useState<unknown>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function run(body: unknown) {
@@ -21,14 +24,34 @@ function useCalc<T>(path: string) {
     setError(null);
     try {
       setResult(await clientApi<T>(path, { body }));
+      setSent(body);
     } catch (caught) {
       setResult(null);
+      setSent(null);
       setError(caught instanceof ClientApiError ? caught.message : "The calculation failed. Check the values and try again.");
     } finally {
       setBusy(false);
     }
   }
-  return { result, error, busy, run };
+  return { result, error, busy, run, sent, path };
+}
+
+/** The answer of one calculator as an explainable carrier (`calc:<path>`). */
+function CalcScope({ calc, children }: { calc: { path: string; sent: unknown }; children: ReactNode }) {
+  return (
+    <ExplainScope carrier={`calc:${calc.path.split("/").pop()}`} source={calc.sent === null ? null : { kind: "calc", endpoint: calc.path, body: calc.sent }}>
+      {children}
+    </ExplainScope>
+  );
+}
+
+/** A calculator figure: its path in the answer, the value the API sent, and the text shown. */
+function Figure({ path, shown, label, text }: { path: string; shown: unknown; label: string; text: string }) {
+  return (
+    <Explainable path={path} shown={shown} label={label} text={text}>
+      {text}
+    </Explainable>
+  );
 }
 
 function FormatSelect({ id, value, onChange }: { id: string; value: Format; onChange: (f: Format) => void }) {
@@ -73,10 +96,10 @@ function Calc({ id, title, description, form, error, children }: { id: string; t
 function PriceStats({ price }: { price: PriceT }) {
   return (
     <>
-      <Stat label="American" value={formatAmerican(price.american)} />
-      <Stat label="Decimal" value={price.decimal.toFixed(3)} />
-      <Stat label="Fractional" value={price.fractional} />
-      <Stat label="Implied probability" value={formatPercent(price.implied_probability, 2)} />
+      <Stat label="American" value={<Figure path="price" shown={price} label="American odds" text={formatAmerican(price.american)} />} />
+      <Stat label="Decimal" value={<Figure path="price" shown={price} label="Decimal odds" text={price.decimal.toFixed(3)} />} />
+      <Stat label="Fractional" value={<Figure path="price" shown={price} label="Fractional odds" text={price.fractional} />} />
+      <Stat label="Implied probability" value={<Figure path="price" shown={price} label="Implied probability" text={formatPercent(price.implied_probability, 2)} />} />
     </>
   );
 }
@@ -100,11 +123,11 @@ export function ConvertCalculator() {
       }
     >
       {calc.result ? (
-        <>
+        <CalcScope calc={calc}>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4"><PriceStats price={calc.result.price} /></dl>
           <DollarAmounts dollars={calc.result.dollars} className="text-sm" />
           <Working steps={calc.result.steps} />
-        </>
+        </CalcScope>
       ) : null}
     </Calc>
   );
@@ -141,7 +164,7 @@ export function NoVigCalculator() {
       }
     >
       {calc.result ? (
-        <>
+        <CalcScope calc={calc}>
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table, scrolls sideways">
             <table className="w-full min-w-[26rem] border-collapse text-sm">
               <caption className="sr-only">No-vig result</caption>
@@ -159,13 +182,17 @@ export function NoVigCalculator() {
                   <tr key={i} className="border-t border-line">
                     <th scope="row" className="py-2.5 text-left font-medium">{outcome.label}</th>
                     <td className="num px-2 py-2.5 text-right">
-                      {formatAmerican(outcome.price.american)}
+                      <Figure path={`outcomes[${i}].price`} shown={outcome.price} label={`${outcome.label} price`} text={formatAmerican(outcome.price.american)} />
                       <DollarAmounts dollars={outcome.dollars} showBasis={false} />
                     </td>
-                    <td className="num px-2 py-2.5 text-right text-muted">{formatPercent(outcome.implied_probability, 2)}</td>
-                    <td className="num px-2 py-2.5 text-right font-medium">{formatPercent(outcome.no_vig_probability, 2)}</td>
+                    <td className="num px-2 py-2.5 text-right text-muted">
+                      <Figure path={`outcomes[${i}].implied_probability`} shown={outcome.implied_probability} label={`${outcome.label} implied`} text={formatPercent(outcome.implied_probability, 2)} />
+                    </td>
+                    <td className="num px-2 py-2.5 text-right font-medium">
+                      <Figure path={`outcomes[${i}].no_vig_probability`} shown={outcome.no_vig_probability} label={`${outcome.label} no-vig`} text={formatPercent(outcome.no_vig_probability, 2)} />
+                    </td>
                     <td className="num py-2.5 text-right">
-                      {formatAmerican(outcome.fair_price.american)}
+                      <Figure path={`outcomes[${i}].fair_price`} shown={outcome.fair_price} label={`${outcome.label} fair price`} text={formatAmerican(outcome.fair_price.american)} />
                       <DollarAmounts dollars={outcome.fair_price_dollars} fairPrice showBasis={false} />
                     </td>
                   </tr>
@@ -175,11 +202,11 @@ export function NoVigCalculator() {
           </div>
           <DollarBasis dollars={calc.result.outcomes[0]?.dollars} />
           <dl className="grid grid-cols-2 gap-4">
-            <Stat label="Overround" value={formatPercent(calc.result.overround, 2)} hint="Implied probabilities minus 100%" />
-            <Stat label="Hold" value={formatPercent(calc.result.hold, 2)} hint="The book's theoretical margin" />
+            <Stat label="Overround" value={<Figure path="overround" shown={calc.result.overround} label="Overround" text={formatPercent(calc.result.overround, 2)} />} hint="Implied probabilities minus 100%" />
+            <Stat label="Hold" value={<Figure path="hold" shown={calc.result.hold} label="Hold" text={formatPercent(calc.result.hold, 2)} />} hint="The book's theoretical margin" />
           </dl>
           <Working steps={calc.result.steps} />
-        </>
+        </CalcScope>
       ) : null}
     </Calc>
   );
@@ -220,17 +247,30 @@ export function EvCalculator() {
       }
     >
       {calc.result && !localError ? (
-        <>
+        <CalcScope calc={calc}>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            <Stat label="Expected value" value={signedPct(calc.result.ev_per_unit)} tone={calc.result.ev_per_unit > 0 ? "accent" : calc.result.ev_per_unit < 0 ? "error" : undefined} hint="Per dollar staked" />
-            <Stat label="Expected profit" value={formatMoney(calc.result.expected_profit, { signed: true })} hint={`On a ${formatMoney(calc.result.stake)} stake`} />
-            <Stat label="Break-even" value={formatPercent(calc.result.breakeven_probability, 2)} hint="Win rate needed at this price" />
-            <Stat label="Edge" value={signedPct(calc.result.edge)} hint="Your probability minus break-even" />
+            <Stat
+              label="Expected value"
+              value={<Figure path="ev_per_unit" shown={calc.result.ev_per_unit} label="Expected value" text={signedPct(calc.result.ev_per_unit)} />}
+              tone={calc.result.ev_per_unit > 0 ? "accent" : calc.result.ev_per_unit < 0 ? "error" : undefined}
+              hint="Per dollar staked"
+            />
+            <Stat
+              label="Expected profit"
+              value={<Figure path="expected_profit" shown={calc.result.expected_profit} label="Expected profit" text={formatMoney(calc.result.expected_profit, { signed: true })} />}
+              hint={<>On a <Figure path="stake" shown={calc.result.stake} label="Stake" text={formatMoney(calc.result.stake)} /> stake</>}
+            />
+            <Stat
+              label="Break-even"
+              value={<Figure path="breakeven_probability" shown={calc.result.breakeven_probability} label="Break-even" text={formatPercent(calc.result.breakeven_probability, 2)} />}
+              hint="Win rate needed at this price"
+            />
+            <Stat label="Edge" value={<Figure path="edge" shown={calc.result.edge} label="Edge" text={signedPct(calc.result.edge)} />} hint="Your probability minus break-even" />
           </dl>
           <DollarAmounts dollars={calc.result.dollars} className="text-sm" />
           <Notice tone="warn" title="Only as good as the probability you entered">{calc.result.caveat}</Notice>
           <Working steps={calc.result.steps} />
-        </>
+        </CalcScope>
       ) : null}
     </Calc>
   );
@@ -267,11 +307,31 @@ export function ClvCalculator() {
       }
     >
       {calc.result ? (
-        <>
+        <CalcScope calc={calc}>
           <dl className="grid grid-cols-2 gap-4 md:grid-cols-3">
-            <Stat label="Closing line value" value={signedPct(calc.result.clv)} tone={calc.result.clv > 0 ? "accent" : calc.result.clv < 0 ? "error" : undefined} hint={calc.result.beat_close ? "You beat the close" : "The close was as good or better"} />
-            <Stat label="Closing no-vig probability" value={formatPercent(calc.result.closing_no_vig_probability, 2)} hint="Needs the other side's closing price" />
-            <Stat label="Probability gained" value={calc.result.no_vig_probability_delta === null || calc.result.no_vig_probability_delta === undefined ? "n/a" : signedPct(calc.result.no_vig_probability_delta)} hint="Closing no-vig minus your break-even" />
+            <Stat label="Closing line value" value={<Figure path="clv" shown={calc.result.clv} label="Closing line value" text={signedPct(calc.result.clv)} />} tone={calc.result.clv > 0 ? "accent" : calc.result.clv < 0 ? "error" : undefined} hint={calc.result.beat_close ? "You beat the close" : "The close was as good or better"} />
+            <Stat
+              label="Closing no-vig probability"
+              value={
+                calc.result.closing_no_vig_probability === null || calc.result.closing_no_vig_probability === undefined ? (
+                  formatPercent(calc.result.closing_no_vig_probability, 2)
+                ) : (
+                  <Figure path="closing_no_vig_probability" shown={calc.result.closing_no_vig_probability} label="Closing no-vig probability" text={formatPercent(calc.result.closing_no_vig_probability, 2)} />
+                )
+              }
+              hint="Needs the other side's closing price"
+            />
+            <Stat
+              label="Probability gained"
+              value={
+                calc.result.no_vig_probability_delta === null || calc.result.no_vig_probability_delta === undefined ? (
+                  "n/a"
+                ) : (
+                  <Figure path="no_vig_probability_delta" shown={calc.result.no_vig_probability_delta} label="Probability gained" text={signedPct(calc.result.no_vig_probability_delta)} />
+                )
+              }
+              hint="Closing no-vig minus your break-even"
+            />
           </dl>
           {calc.result.dollars ? (
             <dl className="grid grid-cols-2 gap-4 text-sm">
@@ -286,7 +346,7 @@ export function ClvCalculator() {
             </dl>
           ) : null}
           <Working steps={calc.result.steps} />
-        </>
+        </CalcScope>
       ) : null}
     </Calc>
   );

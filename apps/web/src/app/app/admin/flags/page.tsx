@@ -33,6 +33,7 @@ export default async function AdminFlagsPage() {
                     </p>
                   </div>
                   <p className="max-w-prose text-sm text-muted">{flag.description}</p>
+                  {flag.reads_off_because ? <p className="max-w-prose text-sm font-medium">{flag.reads_off_because}.</p> : null}
                   {warning ? <p className="max-w-prose text-sm text-warn">Needs review before it is turned on. {warning}</p> : null}
                   {flag.updated_at ? (
                     <p className="text-xs text-muted">

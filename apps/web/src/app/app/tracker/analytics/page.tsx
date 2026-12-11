@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import type { Schemas } from "@oddvex/types";
-import { Price } from "@/components/app/odds-format";
+import { Explainable, ExplainablePrice, ExplainExempt, ExplainRoot, ExplainScope } from "@/components/app/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { Meter } from "@/components/ui/charts";
 import { ButtonLink, EmptyState, Notice, Panel, PanelHeader, Stat } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
-import { requireFlag } from "@/lib/flags";
+import { flagOn, getFlags, requireFlag } from "@/lib/flags";
 import { formatMoney, formatPercent, formatSignedPercent, formatStreak, shareOf, typographicMinus } from "@/lib/format";
 import { currentUser } from "@/lib/session";
 
@@ -22,12 +22,21 @@ function profitClass(profit: number) {
 }
 
 /** The count with a bar for its share of the total. The number carries the meaning; the bar repeats it. */
-function CountWithBar({ count, total, label }: { count: number; total: number; label: string }) {
+function CountWithBar({ count, total, label, path }: { count: number; total: number; label: string; path: string }) {
   return (
     <span className="flex items-center justify-end gap-2">
       <Meter value={shareOf(count, total)} label={`${label}: ${count} of ${total} bets`} className="w-16 shrink-0 sm:w-24" />
-      <span className="num w-8 text-right">{count}</span>
+      <Figure path={path} shown={count} label={`${label} bets`} text={String(count)} className="num w-8 text-right" />
     </span>
+  );
+}
+
+/** An analytics figure: rebuilt by the server from the account when explained. */
+function Figure({ path, shown, label, text, className, idSuffix }: { path: string; shown: unknown; label: string; text: string; className?: string; idSuffix?: string }) {
+  return (
+    <Explainable path={path} shown={shown} label={label} text={text} className={className} idSuffix={idSuffix}>
+      {text}
+    </Explainable>
   );
 }
 
@@ -39,7 +48,7 @@ function ScrollTable({ children, minWidth = "min-w-[38rem]" }: { children: React
   );
 }
 
-function GroupTable({ id, title, description, groupLabel, rows, total, figures = false }: { id: string; title: string; description: string; groupLabel: string; rows: GroupRow[]; total: number; figures?: boolean }) {
+function GroupTable({ id, field, title, description, groupLabel, rows, total, figures = false }: { id: string; field: string; title: string; description: string; groupLabel: string; rows: GroupRow[]; total: number; figures?: boolean }) {
   return (
     <Panel aria-labelledby={id}>
       <PanelHeader id={id} title={title} description={description} />
@@ -59,16 +68,23 @@ function GroupTable({ id, title, description, groupLabel, rows, total, figures =
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => {
+            {rows.map((row, index) => {
               const label = typographicMinus(row.label);
+              const at = `${field}[${index}]`;
               return (
                 <tr key={row.key} className="border-t border-line">
-                  <th scope="row" className={`${figures ? "num " : ""}whitespace-nowrap px-4 py-2.5 text-left font-medium sm:px-5`}>{label}</th>
-                  <td className="px-2 py-2.5"><CountWithBar count={row.bets} total={total} label={label} /></td>
-                  <td className="num px-2 py-2.5 text-right text-muted">{formatMoney(row.staked)}</td>
-                  <td className={`num px-2 py-2.5 text-right ${profitClass(row.profit)}`}>{formatMoney(row.profit, { signed: true })}</td>
-                  <td className="num px-2 py-2.5 text-right text-muted">{formatPercent(row.roi)}</td>
-                  <td className="num px-4 py-2.5 text-right text-muted sm:px-5">{formatPercent(row.win_rate)}</td>
+                  <th scope="row" className={`${figures ? "num " : ""}whitespace-nowrap px-4 py-2.5 text-left font-medium sm:px-5`}>
+                    <ExplainExempt reason="identifier">{label}</ExplainExempt>
+                  </th>
+                  <td className="px-2 py-2.5"><CountWithBar count={row.bets} total={total} label={label} path={`${at}.bets`} /></td>
+                  <td className="num px-2 py-2.5 text-right text-muted"><Figure path={`${at}.staked`} shown={row.staked} label={`${label} staked`} text={formatMoney(row.staked)} /></td>
+                  <td className={`num px-2 py-2.5 text-right ${profitClass(row.profit)}`}>
+                    <Figure path={`${at}.profit`} shown={row.profit} label={`${label} profit`} text={formatMoney(row.profit, { signed: true })} />
+                  </td>
+                  <td className="num px-2 py-2.5 text-right text-muted"><Figure path={`${at}.roi`} shown={row.roi} label={`${label} ROI`} text={formatPercent(row.roi)} /></td>
+                  <td className="num px-4 py-2.5 text-right text-muted sm:px-5">
+                    <Figure path={`${at}.win_rate`} shown={row.win_rate} label={`${label} win rate`} text={formatPercent(row.win_rate)} />
+                  </td>
                 </tr>
               );
             })}
@@ -126,38 +142,79 @@ export default async function TrackerAnalyticsPage() {
   const total = data.settled_count;
   const clv = data.clv;
 
+  const explainOn = flagOn(await getFlags(), "tap_to_explain");
+
   return (
-    <>
+    <ExplainRoot enabled={explainOn} open={null} base="/app/tracker/analytics">
+      <ExplainScope carrier="analytics" source={{ kind: "analytics" }}>
       <PageHeader title="Tracker analytics" description={DESCRIPTION} actions={back} />
       <div className="space-y-5">
         {data.sample_note ? (
           <Notice tone="warn" title="Small sample">
-            {data.sample_note}
+            <ExplainExempt reason="count">{data.sample_note}</ExplainExempt>
           </Notice>
         ) : null}
 
         <Panel aria-labelledby="analytics-overview">
-          <PanelHeader id="analytics-overview" title="Overview" description={`${total} settled ${total === 1 ? "bet" : "bets"}`} />
+          <PanelHeader
+            id="analytics-overview"
+            title="Overview"
+            description={
+              <>
+                <Figure path="settled_count" shown={total} label="Settled bets" text={String(total)} idSuffix=":heading" /> settled {total === 1 ? "bet" : "bets"}
+              </>
+            }
+          />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:p-5 md:grid-cols-3">
-            <Stat label="Average stake" value={data.average_stake === null || data.average_stake === undefined ? "n/a" : formatMoney(data.average_stake)} hint="Void bets left out" />
-            <Stat label="Average odds" value={data.average_odds ? <Price price={data.average_odds} /> : "n/a"} hint="Mean of decimal odds, not weighted by stake" />
-            <Stat label="Settled bets" value={total} />
+            <Stat
+              label="Average stake"
+              value={
+                data.average_stake === null || data.average_stake === undefined ? (
+                  "n/a"
+                ) : (
+                  <Figure path="average_stake" shown={data.average_stake} label="Average stake" text={formatMoney(data.average_stake)} />
+                )
+              }
+              hint="Void bets left out"
+            />
+            <Stat
+              label="Average odds"
+              value={data.average_odds ? <ExplainablePrice path="average_odds" price={data.average_odds} label="Average odds" /> : "n/a"}
+              hint="Mean of decimal odds, not weighted by stake"
+            />
+            <Stat label="Settled bets" value={<Figure path="settled_count" shown={total} label="Settled bets" text={String(total)} />} />
           </dl>
         </Panel>
 
         <Panel aria-labelledby="analytics-streaks">
           <PanelHeader id="analytics-streaks" title="Streaks" description="Consecutive wins or losses in the order bets settled. A push or a void neither extends nor ends a run." />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:p-5 md:grid-cols-3">
-            <Stat label="Current run" value={formatStreak(data.current_streak.kind, data.current_streak.length)} />
-            <Stat label="Longest run of wins" value={data.longest_win_streak} />
-            <Stat label="Longest run of losses" value={data.longest_loss_streak} />
+            <Stat
+              label="Current run"
+              value={
+                <Figure
+                  path="current_streak.length"
+                  shown={data.current_streak.length}
+                  label="Current run"
+                  text={formatStreak(data.current_streak.kind, data.current_streak.length)}
+                />
+              }
+            />
+            <Stat
+              label="Longest run of wins"
+              value={<Figure path="longest_win_streak" shown={data.longest_win_streak} label="Longest run of wins" text={String(data.longest_win_streak)} />}
+            />
+            <Stat
+              label="Longest run of losses"
+              value={<Figure path="longest_loss_streak" shown={data.longest_loss_streak} label="Longest run of losses" text={String(data.longest_loss_streak)} />}
+            />
           </dl>
           {data.streak_note ? <p className="border-t border-line px-4 py-2.5 text-sm text-muted sm:px-5">{data.streak_note}</p> : null}
         </Panel>
 
-        <GroupTable id="analytics-bands" title="By odds band" description="Grouped by the price of the bet. A parlay uses its combined price." groupLabel="American odds" rows={data.by_odds_band} total={total} figures />
-        <GroupTable id="analytics-weekdays" title="By weekday" description="The day the bet was placed, in UTC." groupLabel="Day" rows={data.by_weekday} total={total} />
-        <GroupTable id="analytics-months" title="By month" description="The month the bet was settled, in UTC." groupLabel="Month" rows={data.by_month} total={total} />
+        <GroupTable id="analytics-bands" title="By odds band" description="Grouped by the price of the bet. A parlay uses its combined price." groupLabel="American odds" field="by_odds_band" rows={data.by_odds_band} total={total} figures />
+        <GroupTable id="analytics-weekdays" title="By weekday" description="The day the bet was placed, in UTC." groupLabel="Day" field="by_weekday" rows={data.by_weekday} total={total} />
+        <GroupTable id="analytics-months" title="By month" description="The month the bet was settled, in UTC." groupLabel="Month" field="by_month" rows={data.by_month} total={total} />
 
         <Panel aria-labelledby="analytics-clv">
           <PanelHeader id="analytics-clv" title="Closing line value" description="Bets with a closing price recorded on every leg. Closing prices are entered by you or the import source and are not verified." />
@@ -166,9 +223,17 @@ export default async function TrackerAnalyticsPage() {
           ) : (
             <>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-5 p-4 sm:p-5 md:grid-cols-3">
-                <Stat label="Bets with a closing price" value={clv.sample} />
-                <Stat label="Average CLV" value={formatSignedPercent(clv.average, 2)} hint="Price taken against the closing price" />
-                <Stat label="Share above the close" value={formatPercent(clv.share_beating_close)} hint="Bets with CLV above 0" />
+                <Stat label="Bets with a closing price" value={<Figure path="clv.sample" shown={clv.sample} label="Bets with a closing price" text={String(clv.sample)} />} />
+                <Stat
+                  label="Average CLV"
+                  value={<Figure path="clv.average" shown={clv.average} label="Average CLV" text={formatSignedPercent(clv.average, 2)} />}
+                  hint="Price taken against the closing price"
+                />
+                <Stat
+                  label="Share above the close"
+                  value={<Figure path="clv.share_beating_close" shown={clv.share_beating_close} label="Share above the close" text={formatPercent(clv.share_beating_close)} />}
+                  hint={<ExplainExempt reason="echo">Bets with CLV above 0</ExplainExempt>}
+                />
               </dl>
               <div className="border-t border-line">
                 <ScrollTable minWidth="min-w-[20rem]">
@@ -180,12 +245,14 @@ export default async function TrackerAnalyticsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {clv.buckets.map((bucket) => {
+                    {clv.buckets.map((bucket, index) => {
                       const label = typographicMinus(bucket.label);
                       return (
                         <tr key={bucket.key} className="border-t border-line">
-                          <th scope="row" className="num whitespace-nowrap px-4 py-2.5 text-left font-medium sm:px-5">{label}</th>
-                          <td className="px-4 py-2.5 sm:px-5"><CountWithBar count={bucket.count} total={clv.sample} label={label} /></td>
+                          <th scope="row" className="num whitespace-nowrap px-4 py-2.5 text-left font-medium sm:px-5">
+                            <ExplainExempt reason="identifier">{label}</ExplainExempt>
+                          </th>
+                          <td className="px-4 py-2.5 sm:px-5"><CountWithBar count={bucket.count} total={clv.sample} label={label} path={`clv.buckets[${index}].count`} /></td>
                         </tr>
                       );
                     })}
@@ -211,11 +278,15 @@ export default async function TrackerAnalyticsPage() {
               </tr>
             </thead>
             <tbody>
-              {data.stake_distribution.map((bucket) => (
+              {data.stake_distribution.map((bucket, index) => (
                 <tr key={bucket.key} className="border-t border-line">
-                  <th scope="row" className="num whitespace-nowrap px-4 py-2.5 text-left font-medium sm:px-5">{bucket.label}</th>
-                  <td className="px-2 py-2.5"><CountWithBar count={bucket.bets} total={total} label={bucket.label} /></td>
-                  <td className="num px-4 py-2.5 text-right text-muted sm:px-5">{formatMoney(bucket.staked)}</td>
+                  <th scope="row" className="num whitespace-nowrap px-4 py-2.5 text-left font-medium sm:px-5">
+                    <ExplainExempt reason="identifier">{bucket.label}</ExplainExempt>
+                  </th>
+                  <td className="px-2 py-2.5"><CountWithBar count={bucket.bets} total={total} label={bucket.label} path={`stake_distribution[${index}].bets`} /></td>
+                  <td className="num px-4 py-2.5 text-right text-muted sm:px-5">
+                    <Figure path={`stake_distribution[${index}].staked`} shown={bucket.staked} label={`${bucket.label} staked`} text={formatMoney(bucket.staked)} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -224,6 +295,7 @@ export default async function TrackerAnalyticsPage() {
 
         <p className="max-w-3xl text-sm text-muted">{data.note}</p>
       </div>
-    </>
+      </ExplainScope>
+    </ExplainRoot>
   );
 }

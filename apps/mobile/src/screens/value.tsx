@@ -3,9 +3,20 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { getLeagues, getValueScreen } from '@/api/client';
+import type { Provenance } from '@/api/explain';
 import { MARKETS, type League, type Market, type ValueRow } from '@/api/types';
 import { carriesDollars, DollarAmounts, DollarCaption } from '@/components/dollar-amounts';
 import { FilterChips } from '@/components/choice';
+import {
+  ExplainBanner,
+  ExplainExempt,
+  ExplainRoot,
+  ExplainScope,
+  Explainable,
+  WhyLink,
+  useExplainOn,
+  useExplainState,
+} from '@/components/explain';
 import { Freshness } from '@/components/freshness';
 import { statusText } from '@/components/game-card';
 import { Screen } from '@/components/screen';
@@ -58,9 +69,21 @@ function ValueRowCard({ row, leagues, now }: { row: ValueRow; leagues: readonly 
   const edge = formatSignedPercent(row.edge);
   const updated = row.last_updated ? `, updated ${formatAge(row.last_updated, now)}` : '';
   const dollars = dollarSentence(row.best_price_dollars);
+  // With explanations on, each figure is its own button, so the card is not read as one element.
+  const on = useExplainOn();
+  const lineShown = row.line === null || row.line === undefined ? null : formatLine(row.line, { signed: row.market === 'spread' });
+  const percent = (path: 'consensus_probability' | 'breakeven_probability', label: string) => (
+    <Explainable path={path} shown={row[path]} label={label} text={formatPercent(row[path])}>
+      <Txt variant="secondary" tone="muted">
+        {formatPercent(row[path])}
+      </Txt>
+    </Explainable>
+  );
 
   return (
+    <View style={styles.cardWrap}>
     <Pressable
+      accessible={!on}
       accessibilityRole="button"
       accessibilityLabel={`${game}. ${market}: ${outcome}. Best price ${formatPrice(row.best_price, format)} at ${row.sportsbook.name}${updated}.${dollars ? ` ${dollars}.` : ''} ${consensusText(row)}. ${breakEven}. ${EDGE_LABEL}: ${edge}.`}
       accessibilityHint={`Opens this game on the ${market.toLowerCase()} market`}
@@ -71,9 +94,11 @@ function ValueRowCard({ row, leagues, now }: { row: ValueRow; leagues: readonly 
         pressed && { backgroundColor: theme.raised },
       ]}>
       <View style={styles.cardHead}>
-        <Txt variant="caption" tone="muted">
-          {leagueLabel(leagues, row.event.league)} · {statusText(row.event)}
-        </Txt>
+        <ExplainExempt reason="time">
+          <Txt variant="caption" tone="muted">
+            {leagueLabel(leagues, row.event.league)} · {statusText(row.event)}
+          </Txt>
+        </ExplainExempt>
         <Txt weight="medium">{game}</Txt>
       </View>
 
@@ -81,7 +106,16 @@ function ValueRowCard({ row, leagues, now }: { row: ValueRow; leagues: readonly 
         <Txt variant="caption" tone="muted">
           {market}
         </Txt>
-        <Txt weight="semibold">{outcome}</Txt>
+        {on && lineShown !== null ? (
+          <View style={styles.inline}>
+            <Txt weight="semibold">{row.outcome_name}</Txt>
+            <Explainable path="line" shown={row.line} label={`${row.outcome_name} line`} text={lineShown}>
+              <Txt weight="semibold">{lineShown}</Txt>
+            </Explainable>
+          </View>
+        ) : (
+          <Txt weight="semibold">{outcome}</Txt>
+        )}
       </View>
 
       <View style={[styles.best, { backgroundColor: theme.raised }]}>
@@ -89,33 +123,83 @@ function ValueRowCard({ row, leagues, now }: { row: ValueRow; leagues: readonly 
           <Txt variant="caption" tone="muted">
             Best price
           </Txt>
-          <Num size={fontSize.score} weight="semibold">
-            {formatPrice(row.best_price, format)}
-          </Num>
+          <Explainable
+            path="best_price"
+            shown={row.best_price}
+            label={`Best price, ${row.outcome_name}`}
+            text={formatPrice(row.best_price, format)}>
+            <Num size={fontSize.score} weight="semibold">
+              {formatPrice(row.best_price, format)}
+            </Num>
+          </Explainable>
         </View>
         <View style={styles.bestBook}>
           <Txt variant="secondary">at {row.sportsbook.name}</Txt>
-          {row.last_updated ? <Freshness at={row.last_updated} stale={false} now={now} /> : null}
+          {row.last_updated ? (
+            <ExplainExempt reason="time">
+              <Freshness at={row.last_updated} stale={false} now={now} />
+            </ExplainExempt>
+          ) : null}
         </View>
       </View>
       <DollarAmounts dollars={row.best_price_dollars} />
 
-      <Txt variant="secondary" tone="muted">
-        {consensusText(row)}
-      </Txt>
-      <Txt variant="secondary" tone="muted">
-        {breakEven}
-      </Txt>
+      {on ? (
+        <>
+          <View style={styles.inline}>
+            <Txt variant="secondary" tone="muted">
+              Consensus of
+            </Txt>
+            <Explainable
+              path="books_in_consensus"
+              shown={row.books_in_consensus}
+              label="Books in the consensus"
+              text={String(row.books_in_consensus)}>
+              <Txt variant="secondary" tone="muted">
+                {row.books_in_consensus}
+              </Txt>
+            </Explainable>
+            <Txt variant="secondary" tone="muted">
+              other books:
+            </Txt>
+            {percent('consensus_probability', 'Consensus probability')}
+          </View>
+          <View style={styles.inline}>
+            <Txt variant="secondary" tone="muted">
+              Break-even at this price:
+            </Txt>
+            {percent('breakeven_probability', 'Break-even at the best price')}
+          </View>
+        </>
+      ) : (
+        <>
+          <Txt variant="secondary" tone="muted">
+            {consensusText(row)}
+          </Txt>
+          <Txt variant="secondary" tone="muted">
+            {breakEven}
+          </Txt>
+        </>
+      )}
       <View style={[styles.edge, { borderTopColor: theme.border }]}>
         <Txt variant="secondary" weight="medium">
           {EDGE_LABEL}
         </Txt>
-        <Num size={fontSize.body} weight="semibold">
-          {edge}
-        </Num>
+        <Explainable path="edge" shown={row.edge} label={EDGE_LABEL} text={edge}>
+          <Num size={fontSize.body} weight="semibold">
+            {edge}
+          </Num>
+        </Explainable>
       </View>
     </Pressable>
+    <WhyLink ruleKey="value.row" />
+    </View>
   );
+}
+
+function rowCarrier(row: ValueRow): string {
+  const line = row.line === null || row.line === undefined ? '' : `:${row.line}`;
+  return `value:${row.event.id}:${row.market}:${row.outcome_key}${line}`;
 }
 
 /**
@@ -130,9 +214,13 @@ export function ValueScreen() {
   const leagues = useResource('leagues', getLeagues);
   const selectedMarket = MARKETS.find((item) => item.value === market)?.value ?? null;
   const edgeFraction = MIN_EDGES.find((item) => item.value === minEdge)?.fraction ?? null;
-  const value = useResource(`value:${league ?? ''}:${selectedMarket ?? ''}:${minEdge ?? ''}`, (signal) =>
-    getValueScreen({ league, market: selectedMarket, minEdge: edgeFraction }, signal),
+  const explain = useExplainState();
+  const mode = explain.explaining ? `:explain:${explain.revision}` : '';
+  const value = useResource(`value:${league ?? ''}:${selectedMarket ?? ''}:${minEdge ?? ''}${mode}`, (signal) =>
+    getValueScreen({ league, market: selectedMarket, minEdge: edgeFraction }, signal, { provenance: explain.explaining }),
   );
+  const record = (provenance: Provenance | null | undefined) =>
+    explain.explaining && provenance ? ({ kind: 'record', provenance } as const) : null;
 
   const leagueList = leagues.data ?? [];
   const filtered = league !== null || market !== null || minEdge !== null;
@@ -143,18 +231,24 @@ export function ValueScreen() {
 
   return (
     <Screen refreshing={value.refreshing} onRefresh={refresh}>
+      <ExplainRoot state={explain}>
+      <ExplainBanner asOf={value.data?.as_of} />
       <Txt variant="secondary" tone="muted">
         {VALUE_INTRO}
       </Txt>
 
       {value.data ? (
         <>
-          <Notice tone="warn" title="What this does not tell you" text={value.data.caveat} />
-          <Notice tone="neutral" title="How it is calculated" text={value.data.method} />
+          {/* The API's own prose about its method: words, not figures of the rows. */}
+          <ExplainExempt reason="echo">
+            <Notice tone="warn" title="What this does not tell you" text={value.data.caveat} />
+            <Notice tone="neutral" title="How it is calculated" text={value.data.method} />
+          </ExplainExempt>
           <DollarCaption shown={carriesDollars(value.data.rows)} />
         </>
       ) : null}
 
+      <ExplainExempt reason="input">
       <View style={styles.filters}>
         <FilterChips
           label="Filter by league"
@@ -166,6 +260,7 @@ export function ValueScreen() {
         <FilterChips label="Filter by market" allLabel="All markets" options={MARKETS} value={market} onChange={setMarket} />
         <FilterChips label={`Smallest ${EDGE_LABEL.toLowerCase()}`} allLabel="Any size" options={MIN_EDGES} value={minEdge} onChange={setMinEdge} />
       </View>
+      </ExplainExempt>
 
       {value.status === 'loading' ? (
         <SkeletonCards label="Loading prices" />
@@ -174,10 +269,12 @@ export function ValueScreen() {
       ) : (
         <>
           {value.error !== undefined ? <Notice text="Couldn't refresh. Showing the last prices loaded." /> : null}
-          <Txt variant="caption" tone="muted">
-            {value.data.rows.length} {value.data.rows.length === 1 ? 'outcome' : 'outcomes'}, largest first. Prices checked{' '}
-            {formatAge(value.data.as_of, now)}.
-          </Txt>
+          <ExplainExempt reason="count">
+            <Txt variant="caption" tone="muted">
+              {value.data.rows.length} {value.data.rows.length === 1 ? 'outcome' : 'outcomes'}, largest first. Prices checked{' '}
+              {formatAge(value.data.as_of, now)}.
+            </Txt>
+          </ExplainExempt>
           {value.data.rows.length === 0 ? (
             <EmptyState
               title="Nothing qualifies right now"
@@ -189,11 +286,14 @@ export function ValueScreen() {
             />
           ) : (
             value.data.rows.map((row) => (
-              <ValueRowCard key={`${row.event.id}:${row.market}:${row.outcome_key}:${row.line ?? ''}`} row={row} leagues={leagueList} now={now} />
+              <ExplainScope key={`${row.event.id}:${row.market}:${row.outcome_key}:${row.line ?? ''}`} carrier={rowCarrier(row)} source={record(row.provenance)}>
+                <ValueRowCard row={row} leagues={leagueList} now={now} />
+              </ExplainScope>
             ))
           )}
         </>
       )}
+      </ExplainRoot>
     </Screen>
   );
 }
@@ -202,6 +302,8 @@ const styles = StyleSheet.create({
   filters: { marginHorizontal: -space[4] },
   card: { borderWidth: StyleSheet.hairlineWidth, borderRadius: radius.panel, padding: space[4], gap: space[3], minHeight: touchTarget },
   cardHead: { gap: 2 },
+  cardWrap: { gap: space[1] },
+  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[1] },
   best: { flexDirection: 'row', alignItems: 'center', gap: space[4], padding: space[3], borderRadius: radius.cell },
   bestPrice: { gap: 2 },
   bestBook: { flex: 1, gap: space[1] },

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ClvCalculator, ConvertCalculator, EvCalculator, NoVigCalculator } from "@/components/app/calculators";
+import { ExplainRoot } from "@/components/app/explain";
 import { PageHeader } from "@/components/app/page-header";
+import { flagOn, getFlags } from "@/lib/flags";
 
 export const metadata: Metadata = { title: "Calculators" };
 
@@ -12,9 +14,10 @@ const LINKS = [
   ["#clv", "Closing line value"],
 ];
 
-export default function ToolsPage() {
+export default async function ToolsPage() {
+  const explainOn = flagOn(await getFlags(), "tap_to_explain");
   return (
-    <>
+    <ExplainRoot enabled={explainOn} open={null} base="/app/tools">
       <PageHeader
         title="Calculators"
         description={
@@ -39,6 +42,6 @@ export default function ToolsPage() {
         <EvCalculator />
         <ClvCalculator />
       </div>
-    </>
+    </ExplainRoot>
   );
 }

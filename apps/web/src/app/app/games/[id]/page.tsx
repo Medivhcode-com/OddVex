@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
+import { Suspense } from "react";
 import { StatusBadge } from "@/components/app/event-bits";
 import { AlertForm } from "@/components/app/alert-form";
 import { AutoRefresh } from "@/components/app/auto-refresh";
+import { Explainable, ExplainBanner, ExplainRoot, ExplainScope } from "@/components/app/explain";
 import { SharePick } from "@/components/app/community/share-pick";
 import { QuickBet, type QuickBetOption } from "@/components/app/quick-bet";
 import { RememberResearch } from "@/components/app/remember-research";
@@ -17,6 +19,8 @@ import { OddsTable } from "@/components/app/odds-table";
 import { LineHistoryChart } from "@/components/ui/charts";
 import { Notice, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
 import { api, apiOrNull } from "@/lib/api";
+import { explainMode } from "@/lib/explain-page";
+import { valuesAt } from "@/lib/explain";
 import { getMyProfile } from "@/lib/community";
 import { flagOn, getFlags } from "@/lib/flags";
 import { formatLine } from "@/lib/format";
@@ -24,7 +28,7 @@ import { getLeagues, leagueLabel, MARKETS, pick } from "@/lib/leagues";
 import { lineMovementChart } from "@/lib/line-history";
 import type { EventDetail, LineHistory, OddsComparison } from "@/lib/types";
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ market?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ market?: string; explain?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const event = await apiOrNull<EventDetail>(`/v1/events/${encodeURIComponent((await params).id)}`).catch(() => null);
@@ -33,14 +37,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function GamePage({ params, searchParams }: Props) {
   const id = encodeURIComponent((await params).id);
-  const event = await apiOrNull<EventDetail>(`/v1/events/${id}`);
+  const search = await searchParams;
+  const mode = await explainMode(`/app/games/${id}`, search);
+  const event = await apiOrNull<EventDetail>(`/v1/events/${id}`, { query: mode.query });
   if (!event) notFound();
   const available = MARKETS.filter((m) => event.available_markets.includes(m.value));
-  const market = pick((await searchParams).market, available.map((m) => m.value), available[0]?.value ?? "moneyline");
+  const market = pick(search.market, available.map((m) => m.value), available[0]?.value ?? "moneyline");
   const [leagues, odds, history] = await Promise.all([
     getLeagues(),
-    available.length ? api<OddsComparison>(`/v1/events/${id}/odds`, { query: { market } }) : null,
-    available.length ? api<LineHistory>(`/v1/events/${id}/line-history`, { query: { market } }).catch(() => null) : null,
+    available.length ? api<OddsComparison>(`/v1/events/${id}/odds`, { query: { market, ...mode.query } }) : null,
+    available.length ? api<LineHistory>(`/v1/events/${id}/line-history`, { query: { market, ...mode.query } }).catch(() => null) : null,
   ]);
   // The page still renders when the account cannot be read; a redirect that ends a dead session must get through.
   const user = await currentUser().catch((error) => {
@@ -67,12 +73,20 @@ export default async function GamePage({ params, searchParams }: Props) {
   const chart = history ? lineMovementChart(history, market, bestBooks) : null;
   const span = chart ? Math.max(...chart.series.flatMap((s) => s.points.map((p) => p.t))) : 0;
 
+  const record = (provenance: OddsComparison["provenance"] | undefined) =>
+    provenance ? ({ kind: "record", provenance } as const) : null;
+
   return (
     <>
+      {/* Today (F04) remembers this page once it hydrates. Kept out of the Suspense boundary so it hydrates
+          with the shell and does not wait for every Tap to Explain (F07) figure below it. */}
       {remember && user ? <RememberResearch userId={user.id} research={`event:${event.id}`} /> : null}
+      <Suspense>
+    <ExplainRoot enabled={mode.enabled} open={mode.open} base={mode.base}>
       <Link href="/app/games" className="text-sm text-muted underline underline-offset-4 hover:text-ink">
         All games
       </Link>
+      {mode.explaining ? <div className="mt-3"><ExplainBanner asOf={odds?.provenance?.as_of ?? event.provenance?.as_of ?? null} base={mode.base} /></div> : null}
       <div className="mb-6 mt-3 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="mb-1 text-sm text-muted">{leagueLabel(leagues, event.league)}</p>
@@ -82,9 +96,18 @@ export default async function GamePage({ params, searchParams }: Props) {
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <StatusBadge event={event} />
             {event.score ? (
-              <span className="num text-lg font-medium">
-                {event.away_team.abbreviation} {event.score.away}, {event.home_team.abbreviation} {event.score.home}
-              </span>
+              <ExplainScope carrier={`event:${event.id}`} source={record(event.provenance)}>
+                <span className="num text-lg font-medium">
+                  {event.away_team.abbreviation}{" "}
+                  <Explainable path="score.away" shown={event.score.away} label={`${event.away_team.name} score`} text={String(event.score.away)}>
+                    {event.score.away}
+                  </Explainable>
+                  , {event.home_team.abbreviation}{" "}
+                  <Explainable path="score.home" shown={event.score.home} label={`${event.home_team.name} score`} text={String(event.score.home)}>
+                    {event.score.home}
+                  </Explainable>
+                </span>
+              </ExplainScope>
             ) : null}
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -108,7 +131,7 @@ export default async function GamePage({ params, searchParams }: Props) {
               current={market}
               options={available.map((m) => ({ value: m.value, label: m.label, href: `/app/games/${id}?market=${m.value}` }))}
             />
-            {event.status !== "final" ? <AutoRefresh seconds={event.status === "live" ? 20 : 60} /> : null}
+            {event.status !== "final" && !mode.explaining ? <AutoRefresh seconds={event.status === "live" ? 20 : 60} /> : null}
           </div>
           <Panel aria-labelledby="odds-heading">
             <PanelHeader
@@ -118,7 +141,9 @@ export default async function GamePage({ params, searchParams }: Props) {
               action={<Freshness at={odds.as_of} />}
             />
             <DollarCaption answer={odds} className="px-4 pt-3 sm:px-5" />
-            <OddsTable odds={odds} />
+            <ExplainScope carrier={`odds:${event.id}:${market}`} source={record(odds.provenance)}>
+              <OddsTable odds={odds} />
+            </ExplainScope>
             <p className="border-t border-line px-4 py-2.5 text-xs text-muted sm:px-5">
               Stale and suspended prices are excluded from best price and from the consensus.{" "}
               <Link href="/methodology" className="underline">
@@ -222,10 +247,33 @@ export default async function GamePage({ params, searchParams }: Props) {
               ) : (
                 <p className="py-6 text-center text-sm text-muted">No line history is available for this market.</p>
               )}
+              {history && mode.enabled && history.series.length ? (
+                <ExplainScope carrier={`history:${event.id}:${market}`} source={record(history.provenance)}>
+                  <ul aria-label="Explain a line of the chart" className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                    {history.series.map((series, index) => {
+                      const path = `series[${index}].points[*].${chart?.unit === "probability" ? "price" : "line"}`;
+                      return (
+                        <li key={`${series.sportsbook.key}-${series.outcome_key}`}>
+                          <Explainable
+                            path={path}
+                            shown={valuesAt(history, path)}
+                            label={`${series.sportsbook.name}, ${series.outcome_key} line history`}
+                            text=""
+                          >
+                            Explain this line: {series.sportsbook.name}, {series.outcome_key}
+                          </Explainable>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </ExplainScope>
+              ) : null}
             </div>
           </Panel>
         </div>
       )}
+    </ExplainRoot>
+      </Suspense>
     </>
   );
 }

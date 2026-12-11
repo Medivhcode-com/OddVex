@@ -107,6 +107,12 @@ SURFACES: dict[str, Surface] = {
         "Your settlement, open-bet and staking-reminder cards as usual; watched games "
         "without prices; no alert or research cards, and they are not counted.",
     ),
+    "explain_number": Surface(
+        "explain",
+        "Explanations of your own records and of calculator answers as usual; an "
+        "explanation whose inputs hold current market data (book quotes, prop offers, line "
+        "history) answers 409 `suppressed`.",
+    ),
 }
 
 _OWN_RECORDS = (
@@ -129,6 +135,7 @@ EXEMPT_OPERATIONS: dict[str, str] = {
     "settle_bet": _OWN_RECORDS,
     "auto_settle_bets": _OWN_RECORDS,
     "get_bet_analytics": _OWN_RECORDS,
+    "explain_bet_figure": _OWN_RECORDS,
     "get_bet_placement_prices": (
         "The archive's record of the best price when the user placed their own bet: a "
         "past price joined to the user's own record (P0.1)."

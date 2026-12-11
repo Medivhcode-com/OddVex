@@ -4,8 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import { describeError, quantClv, quantConvert, quantEv, quantNoVig } from '@/api/client';
 import type { ClvResult, ConvertResult, EntryOddsFormat, EvResult, NoVigResult } from '@/api/types';
 import { DollarAmounts } from '@/components/dollar-amounts';
+import { ExplainScope, ExplainStat, Explainable, useExplainEnabled, ExplainRoot } from '@/components/explain';
 import { Choice, Field } from '@/components/form';
-import { Button, Notice, Panel, PanelHeading, Stat, StatGrid, Working } from '@/components/states';
+import { Button, Notice, Panel, PanelHeading, StatGrid, Working } from '@/components/states';
 import { Num, Txt } from '@/components/text';
 import { useTheme } from '@/hooks/use-theme';
 import { fontSize, space } from '@/theme';
@@ -24,6 +25,8 @@ const FORMATS: readonly { value: EntryOddsFormat; label: string }[] = [
  */
 function useCalc<Body, Result>(request: (body: Body) => Promise<Result>) {
   const [result, setResult] = useState<Result | null>(null);
+  // The request behind `result`: an explanation sends it again with `provenance=true` (F07).
+  const [sent, setSent] = useState<Body | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function run(body: Body) {
@@ -31,15 +34,32 @@ function useCalc<Body, Result>(request: (body: Body) => Promise<Result>) {
     setError(null);
     try {
       setResult(await request(body));
+      setSent(body);
     } catch (caught) {
       setResult(null);
+      setSent(null);
       setError(describeError(caught, 'The calculation failed. Check the values and try again.'));
     } finally {
       setBusy(false);
     }
   }
-  return { result, error, busy, run };
+  return { result, sent, error, busy, run };
 }
+
+/** The figures of one calculator answer, explained from the request that produced it. */
+function CalcScope({ endpoint, sent, children }: { endpoint: string; sent: unknown; children: ReactNode }) {
+  const explain = useExplainEnabled();
+  return (
+    <ExplainRoot state={explain}>
+      <ExplainScope carrier={`calc:${endpoint.split('/').pop()}`} source={sent === null ? null : { kind: 'calc', endpoint, body: sent }}>
+        {children}
+      </ExplainScope>
+    </ExplainRoot>
+  );
+}
+
+type F = { path: string; shown: unknown; text: string; label: string };
+const fig = (path: string, shown: unknown, text: string, label: string): F => ({ path, shown, text, label });
 
 function Calc({ title, description, error, children }: { title: string; description: string; error: string | null; children: ReactNode }) {
   return (
@@ -76,16 +96,18 @@ export function ConvertCalculator() {
       <OddsFormatChoice name="Converter" value={format} onChange={setFormat} />
       <Button label="Convert" disabled={calc.busy} onPress={() => calc.run({ odds: cleanOdds(odds), odds_format: format })} />
       {calc.result && price ? (
+        <CalcScope endpoint="/v1/quant/convert" sent={calc.sent}>
         <Results label="Converted price">
           <StatGrid>
-            <Stat label="American" value={formatAmerican(price.american)} />
-            <Stat label="Decimal" value={price.decimal.toFixed(3)} />
-            <Stat label="Fractional" value={price.fractional} />
-            <Stat label="Implied probability" value={formatPercent(price.implied_probability, 2)} />
+            <ExplainStat label="American" figures={[fig('price', price, formatAmerican(price.american), 'American odds')]} />
+            <ExplainStat label="Decimal" figures={[fig('price', price, price.decimal.toFixed(3), 'Decimal odds')]} />
+            <ExplainStat label="Fractional" figures={[fig('price', price, price.fractional, 'Fractional odds')]} />
+            <ExplainStat label="Implied probability" figures={[fig('price', price, formatPercent(price.implied_probability, 2), 'Implied probability')]} />
           </StatGrid>
           <DollarAmounts dollars={calc.result.dollars} />
           <Working steps={calc.result.steps} />
         </Results>
+        </CalcScope>
       ) : null}
     </Calc>
   );
@@ -96,6 +118,7 @@ export function NoVigCalculator() {
   const [sides, setSides] = useState(['-110', '-110']);
   const [format, setFormat] = useState<EntryOddsFormat>('american');
   const calc = useCalc<Parameters<typeof quantNoVig>[0], NoVigResult>(quantNoVig);
+  const explainOn = useExplainEnabled().enabled;
   return (
     <Calc title="No-vig calculator" description="Enter every side of one market to remove the sportsbook's margin." error={calc.error}>
       {sides.map((side, index) => (
@@ -118,11 +141,12 @@ export function NoVigCalculator() {
         />
       </View>
       {calc.result ? (
+        <CalcScope endpoint="/v1/quant/no-vig" sent={calc.sent}>
         <Results label="No-vig result">
           {calc.result.outcomes.map((outcome, index) => (
             <View
               key={index}
-              accessible
+              accessible={!explainOn}
               accessibilityLabel={[
                 `${outcome.label}: price ${formatAmerican(outcome.price.american)}, implied ${formatPercent(outcome.implied_probability, 2)}, no-vig ${formatPercent(outcome.no_vig_probability, 2)}, fair price ${formatAmerican(outcome.fair_price.american)}`,
                 dollarSentence(outcome.dollars, { basis: false }),
@@ -133,12 +157,28 @@ export function NoVigCalculator() {
               style={[styles.outcome, { borderTopColor: theme.border }]}>
               <View style={styles.outcomeHead}>
                 <Txt weight="semibold">{outcome.label}</Txt>
-                <Num>{formatAmerican(outcome.price.american)}</Num>
+                <Explainable
+                  path={`outcomes[${index}].price`}
+                  shown={outcome.price}
+                  label={`${outcome.label} price`}
+                  text={formatAmerican(outcome.price.american)}>
+                  <Num>{formatAmerican(outcome.price.american)}</Num>
+                </Explainable>
               </View>
               <View style={styles.triple}>
-                <Mini label="Implied" value={formatPercent(outcome.implied_probability, 2)} />
-                <Mini label="No-vig" value={formatPercent(outcome.no_vig_probability, 2)} strong />
-                <Mini label="Fair price" value={formatAmerican(outcome.fair_price.american)} />
+                <Mini
+                  label="Implied"
+                  figure={fig(`outcomes[${index}].implied_probability`, outcome.implied_probability, formatPercent(outcome.implied_probability, 2), `${outcome.label} implied`)}
+                />
+                <Mini
+                  label="No-vig"
+                  figure={fig(`outcomes[${index}].no_vig_probability`, outcome.no_vig_probability, formatPercent(outcome.no_vig_probability, 2), `${outcome.label} no-vig`)}
+                  strong
+                />
+                <Mini
+                  label="Fair price"
+                  figure={fig(`outcomes[${index}].fair_price`, outcome.fair_price, formatAmerican(outcome.fair_price.american), `${outcome.label} fair price`)}
+                />
               </View>
               <DollarAmounts dollars={outcome.dollars} showBasis={false} />
               <DollarAmounts dollars={outcome.fair_price_dollars} fairPrice showBasis={false} />
@@ -150,25 +190,36 @@ export function NoVigCalculator() {
             </Txt>
           ) : null}
           <StatGrid>
-            <Stat label="Overround" value={formatPercent(calc.result.overround, 2)} hint="Implied probabilities minus 100%" />
-            <Stat label="Hold" value={formatPercent(calc.result.hold, 2)} hint="The book's theoretical margin" />
+            <ExplainStat
+              label="Overround"
+              figures={[fig('overround', calc.result.overround, formatPercent(calc.result.overround, 2), 'Overround')]}
+              hint={{ words: 'Implied probabilities minus 100%' }}
+            />
+            <ExplainStat
+              label="Hold"
+              figures={[fig('hold', calc.result.hold, formatPercent(calc.result.hold, 2), 'Hold')]}
+              hint={{ words: "The book's theoretical margin" }}
+            />
           </StatGrid>
           <Working steps={calc.result.steps} />
         </Results>
+        </CalcScope>
       ) : null}
     </Calc>
   );
 }
 
-function Mini({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function Mini({ label, figure, strong = false }: { label: string; figure: F; strong?: boolean }) {
   return (
     <View style={styles.mini}>
       <Txt variant="caption" tone="muted">
         {label}
       </Txt>
-      <Num size={fontSize.secondary} tone={strong ? 'text' : 'muted'} weight={strong ? 'semibold' : 'regular'}>
-        {value}
-      </Num>
+      <Explainable path={figure.path} shown={figure.shown} label={figure.label} text={figure.text}>
+        <Num size={fontSize.secondary} tone={strong ? 'text' : 'muted'} weight={strong ? 'semibold' : 'regular'}>
+          {figure.text}
+        </Num>
+      </Explainable>
     </View>
   );
 }
@@ -200,17 +251,36 @@ export function EvCalculator() {
       <Field label="Expected value stake ($)" mono keyboardType="decimal-pad" value={stake} onChangeText={setStake} />
       <Button label="Calculate expected value" disabled={calc.busy} onPress={submit} />
       {result ? (
+        <CalcScope endpoint="/v1/quant/ev" sent={calc.sent}>
         <Results label="Expected value result">
           <StatGrid>
-            <Stat label="Expected value" value={formatSignedPercent(result.ev_per_unit, 2)} tone={signTone(result.ev_per_unit)} hint="Per dollar staked" />
-            <Stat label="Expected profit" value={formatMoney(result.expected_profit, { signed: true })} hint={`On a ${formatMoney(result.stake)} stake`} />
-            <Stat label="Break-even" value={formatPercent(result.breakeven_probability, 2)} hint="Win rate needed at this price" />
-            <Stat label="Edge" value={formatSignedPercent(result.edge, 2)} hint="Your probability minus break-even" />
+            <ExplainStat
+              label="Expected value"
+              figures={[fig('ev_per_unit', result.ev_per_unit, formatSignedPercent(result.ev_per_unit, 2), 'Expected value')]}
+              tone={signTone(result.ev_per_unit)}
+              hint={{ words: 'Per dollar staked' }}
+            />
+            <ExplainStat
+              label="Expected profit"
+              figures={[fig('expected_profit', result.expected_profit, formatMoney(result.expected_profit, { signed: true }), 'Expected profit')]}
+              hint={{ before: 'On a', figure: fig('stake', result.stake, formatMoney(result.stake), 'Stake'), words: 'stake' }}
+            />
+            <ExplainStat
+              label="Break-even"
+              figures={[fig('breakeven_probability', result.breakeven_probability, formatPercent(result.breakeven_probability, 2), 'Break-even')]}
+              hint={{ words: 'Win rate needed at this price' }}
+            />
+            <ExplainStat
+              label="Edge"
+              figures={[fig('edge', result.edge, formatSignedPercent(result.edge, 2), 'Edge')]}
+              hint={{ words: 'Your probability minus break-even' }}
+            />
           </StatGrid>
           <DollarAmounts dollars={result.dollars} />
           <Notice title="Only as good as the probability you entered" text={result.caveat} />
           <Working steps={result.steps} />
         </Results>
+        </CalcScope>
       ) : null}
     </Calc>
   );
@@ -249,23 +319,28 @@ export function ClvCalculator() {
         }
       />
       {result ? (
+        <CalcScope endpoint="/v1/quant/clv" sent={calc.sent}>
         <Results label="Closing line value result">
           <StatGrid>
-            <Stat
+            <ExplainStat
               label="Closing line value"
-              value={formatSignedPercent(result.clv, 2)}
+              figures={[fig('clv', result.clv, formatSignedPercent(result.clv, 2), 'Closing line value')]}
               tone={signTone(result.clv)}
-              hint={result.beat_close ? 'You beat the close' : 'The close was as good or better'}
+              hint={{ words: result.beat_close ? 'You beat the close' : 'The close was as good or better' }}
             />
-            <Stat
+            <ExplainStat
               label="Closing no-vig probability"
-              value={formatPercent(result.closing_no_vig_probability, 2)}
-              hint="Needs the other side's closing price"
+              figures={[
+                fig('closing_no_vig_probability', result.closing_no_vig_probability, formatPercent(result.closing_no_vig_probability, 2), 'Closing no-vig probability'),
+              ]}
+              hint={{ words: "Needs the other side's closing price" }}
             />
-            <Stat
+            <ExplainStat
               label="Probability gained"
-              value={formatSignedPercent(result.no_vig_probability_delta, 2)}
-              hint="Closing no-vig minus your break-even"
+              figures={[
+                fig('no_vig_probability_delta', result.no_vig_probability_delta, formatSignedPercent(result.no_vig_probability_delta, 2), 'Probability gained'),
+              ]}
+              hint={{ words: 'Closing no-vig minus your break-even' }}
             />
           </StatGrid>
           {result.dollars ? (
@@ -282,6 +357,7 @@ export function ClvCalculator() {
           ) : null}
           <Working steps={result.steps} />
         </Results>
+        </CalcScope>
       ) : null}
     </Calc>
   );

@@ -3,9 +3,19 @@ import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { getLeagues, getProps } from '@/api/client';
+import { earliestAsOf, type Provenance } from '@/api/explain';
 import type { BestSide, PropBoardRow } from '@/api/types';
 import { FilterChips } from '@/components/choice';
 import { carriesDollars, DollarAmounts, DollarCaption } from '@/components/dollar-amounts';
+import {
+  ExplainBanner,
+  ExplainExempt,
+  ExplainRoot,
+  ExplainScope,
+  Explainable,
+  useExplainOn,
+  useExplainState,
+} from '@/components/explain';
 import { Price } from '@/components/price';
 import { EmptyState, ErrorState, Notice, SkeletonCards } from '@/components/states';
 import { Num, Txt } from '@/components/text';
@@ -32,7 +42,8 @@ function bestSpoken(side: 'over' | 'under', best: BestSide, format: OddsFormat):
   return `best ${side} ${formatPrice(best.price, format)} at ${best.sportsbook.name}${dollars ? `, ${dollars}` : ''}`;
 }
 
-function Best({ label, best }: { label: string; best: BestSide }) {
+function Best({ label, best, path, player }: { label: string; best: BestSide; path: string; player: string }) {
+  const { format } = useOddsFormat();
   return (
     <View style={styles.best}>
       <Txt variant="caption" tone="muted">
@@ -40,7 +51,9 @@ function Best({ label, best }: { label: string; best: BestSide }) {
       </Txt>
       {best ? (
         <>
-          <Price price={best.price} />
+          <Explainable path={path} shown={best.price} label={`${player}, ${label.toLowerCase()}`} text={formatPrice(best.price, format)}>
+            <Price price={best.price} />
+          </Explainable>
           <Txt variant="caption" tone="muted" numberOfLines={1}>
             {best.sportsbook.name}
           </Txt>
@@ -59,6 +72,8 @@ function Best({ label, best }: { label: string; best: BestSide }) {
 export function PropCard({ row, ...pressable }: { row: PropBoardRow } & Omit<React.ComponentProps<typeof Pressable>, 'children' | 'style'>) {
   const theme = useTheme();
   const { format } = useOddsFormat();
+  // With explanations on, each figure is its own button, so the card is not read as one element.
+  const on = useExplainOn();
   const rate = overRate(row);
   const stat = titleCase(row.market);
   const line = formatLine(row.consensus_line) || 'n/a';
@@ -74,6 +89,7 @@ export function PropCard({ row, ...pressable }: { row: PropBoardRow } & Omit<Rea
 
   return (
     <Pressable
+      accessible={!on}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Opens the prop analyzer for this player"
@@ -90,19 +106,47 @@ export function PropCard({ row, ...pressable }: { row: PropBoardRow } & Omit<Rea
           <Txt variant="caption" tone="muted">
             {stat}
           </Txt>
-          <Num size={fontSize.score} weight="semibold">
-            {line}
-          </Num>
+          {row.consensus_line === null || row.consensus_line === undefined ? (
+            <Num size={fontSize.score} weight="semibold">
+              {line}
+            </Num>
+          ) : (
+            <Explainable path="consensus_line" shown={row.consensus_line} label={`${row.player.name} consensus line`} text={line}>
+              <Num size={fontSize.score} weight="semibold">
+                {line}
+              </Num>
+            </Explainable>
+          )}
         </View>
       </View>
       <View style={styles.sides}>
-        <Best label="Best over" best={row.best_over} />
-        <Best label="Best under" best={row.best_under} />
+        <Best label="Best over" best={row.best_over} path="best_over.price" player={row.player.name} />
+        <Best label="Best under" best={row.best_under} path="best_under.price" player={row.player.name} />
         <View style={styles.best}>
-          <Txt variant="caption" tone="muted">
-            Over rate, last 10
-          </Txt>
-          <Num size={fontSize.secondary}>{rate.text}</Num>
+          {/* "last 10" names the window the API counts over: an echo of how the figure is defined. */}
+          <ExplainExempt reason="echo">
+            <Txt variant="caption" tone="muted">
+              Over rate, last 10
+            </Txt>
+          </ExplainExempt>
+          {on && row.l10_hit_rate !== null && row.l10_hit_rate !== undefined ? (
+            <View style={styles.inline}>
+              <Explainable
+                path="l10_hit_rate"
+                shown={row.l10_hit_rate}
+                label={`${row.player.name} over rate, last 10`}
+                text={formatPercent(row.l10_hit_rate, 0)}>
+                <Num size={fontSize.secondary}>{formatPercent(row.l10_hit_rate, 0)}</Num>
+              </Explainable>
+              <Num size={fontSize.secondary}>(n=</Num>
+              <Explainable path="l10_sample" shown={row.l10_sample} label={`${row.player.name} games counted`} text={String(row.l10_sample)}>
+                <Num size={fontSize.secondary}>{String(row.l10_sample)}</Num>
+              </Explainable>
+              <Num size={fontSize.secondary}>)</Num>
+            </View>
+          ) : (
+            <Num size={fontSize.secondary}>{rate.text}</Num>
+          )}
         </View>
       </View>
     </Pressable>
@@ -114,7 +158,15 @@ export function PropsScreen() {
   const [league, setLeague] = useState<string | null>(null);
   const [market, setMarket] = useState<string | null>(null);
   const leagues = useResource('leagues', getLeagues);
-  const board = useResource(`props:${league ?? ''}`, (signal) => getProps(league, signal));
+  const explain = useExplainState();
+  // Explanation mode reloads the board with `provenance=true` (a new key), so the numbers on screen are the ones
+  // explained (F07).
+  const mode = explain.explaining ? `:explain:${explain.revision}` : '';
+  const board = useResource(`props:${league ?? ''}${mode}`, (signal) =>
+    getProps(league, signal, { provenance: explain.explaining }),
+  );
+  const record = (provenance: Provenance | null | undefined) =>
+    explain.explaining && provenance ? ({ kind: 'record', provenance } as const) : null;
 
   const leagueList = leagues.data ?? [];
   const all = board.data ?? [];
@@ -128,6 +180,7 @@ export function PropsScreen() {
   };
 
   return (
+    <ExplainRoot state={explain}>
     <FlatList
       style={{ backgroundColor: theme.bg }}
       contentContainerStyle={styles.content}
@@ -137,6 +190,7 @@ export function PropsScreen() {
       refreshControl={<RefreshControl refreshing={board.refreshing} onRefresh={refresh} tintColor={theme.muted} />}
       ListHeaderComponent={
         <View style={styles.header}>
+          <ExplainBanner asOf={earliestAsOf(all.map((row) => row.provenance?.as_of))} />
           <View style={styles.chips}>
             <FilterChips
               label="Filter by league"
@@ -180,12 +234,15 @@ export function PropsScreen() {
       }
       renderItem={({ item }) => (
         <View style={styles.item}>
-          <Link href={{ pathname: '/player/[id]', params: { id: item.player.id, market: item.market } }} asChild>
-            <PropCard row={item} />
-          </Link>
+          <ExplainScope carrier={`propboard:${item.player.id}:${item.market}`} source={record(item.provenance)}>
+            <Link href={{ pathname: '/player/[id]', params: { id: item.player.id, market: item.market } }} asChild>
+              <PropCard row={item} />
+            </Link>
+          </ExplainScope>
         </View>
       )}
     />
+    </ExplainRoot>
   );
 }
 
@@ -200,4 +257,5 @@ const styles = StyleSheet.create({
   lineBox: { alignItems: 'flex-end', gap: 2 },
   sides: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[5], rowGap: space[2] },
   best: { gap: 2 },
+  inline: { flexDirection: 'row', alignItems: 'baseline', columnGap: 2 },
 });

@@ -5,10 +5,12 @@ import { AutoRefresh } from "@/components/app/auto-refresh";
 import { StatusBadge } from "@/components/app/event-bits";
 import { Freshness } from "@/components/app/freshness";
 import { DollarAmounts, DollarCaption } from "@/components/app/dollar-amounts";
-import { Price } from "@/components/app/odds-format";
+import { Explainable, ExplainablePrice, ExplainBanner, ExplainExempt, ExplainRoot, ExplainScope, WhyLink } from "@/components/app/explain";
+import { earliestAsOf } from "@/lib/explain";
 import { PageHeader } from "@/components/app/page-header";
 import { EmptyState, Notice, Panel, PanelHeader, Segmented } from "@/components/ui/primitives";
 import { api, withQuery } from "@/lib/api";
+import { explainMode } from "@/lib/explain-page";
 import { requireFlag } from "@/lib/flags";
 import { formatLine, formatPercent, formatSignedPercent, titleCase } from "@/lib/format";
 import { getLeagues, MARKETS, pick } from "@/lib/leagues";
@@ -41,8 +43,42 @@ function gameName(row: Row): string {
   return `${row.event.away_team.name} at ${row.event.home_team.name}`;
 }
 
-function consensusLabel(row: Row): string {
-  return `Consensus of ${row.books_in_consensus} other ${row.books_in_consensus === 1 ? "book" : "books"}`;
+function ConsensusLabel({ row }: { row: Row }) {
+  return (
+    <>
+      Consensus of{" "}
+      <Explainable path="books_in_consensus" shown={row.books_in_consensus} label="Books in the consensus" text={String(row.books_in_consensus)}>
+        {row.books_in_consensus}
+      </Explainable>{" "}
+      other {row.books_in_consensus === 1 ? "book" : "books"}
+    </>
+  );
+}
+
+/** The stable id of one value row; the card (phones) and the table row are separate figures. */
+function rowCarrier(row: Row, view: "card" | "table"): string {
+  const line = row.line === null || row.line === undefined ? "" : `:${row.line}`;
+  return `${view === "card" ? "value-card" : "value"}:${row.event.id}:${row.market}:${row.outcome_key}${line}`;
+}
+
+function RowLine({ row }: { row: Row }) {
+  const text = lineText(row);
+  if (!text) return null;
+  return (
+    <Explainable path="line" shown={row.line} label={`${row.outcome_name} line`} text={text} className="num">
+      {text}
+    </Explainable>
+  );
+}
+
+function Percent({ row, field, label, signed }: { row: Row; field: "edge" | "consensus_probability" | "breakeven_probability"; label: string; signed?: boolean }) {
+  const value = row[field];
+  const text = signed ? formatSignedPercent(value, 2) : formatPercent(value);
+  return (
+    <Explainable path={field} shown={value} label={label} text={text}>
+      {text}
+    </Explainable>
+  );
 }
 
 function TrackLink({ row }: { row: Row }) {
@@ -56,15 +92,16 @@ function TrackLink({ row }: { row: Row }) {
   );
 }
 
-export default async function ValuePage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; min_edge?: string }> }) {
+export default async function ValuePage({ searchParams }: { searchParams: Promise<{ league?: string; market?: string; min_edge?: string; explain?: string }> }) {
   await requireFlag("value_screen");
   const params = await searchParams;
+  const mode = await explainMode("/app/value", params);
   const [leagues, user] = await Promise.all([getLeagues(), currentUser()]);
   const league = pick(params.league, ["all", ...leagues.map((l) => l.key)], "all");
   const market = pick(params.market, ["all", ...MARKETS.map((m) => m.value)], "all");
   const minEdge = pick(params.min_edge, MIN_EDGES.map((m) => m.value), "0");
   const screen = await api<ValueScreen>("/v1/value", {
-    query: { league: league === "all" ? undefined : league, market: market === "all" ? undefined : market, min_edge: minEdge },
+    query: { league: league === "all" ? undefined : league, market: market === "all" ? undefined : market, min_edge: minEdge, ...mode.query },
   });
   const { rows } = screen;
 
@@ -78,13 +115,16 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
   };
   const filtered = league !== "all" || market !== "all" || minEdge !== "0";
 
+  const source = (row: Row) => (row.provenance ? ({ kind: "record", provenance: row.provenance } as const) : null);
+
   return (
-    <>
+    <ExplainRoot enabled={mode.enabled} open={mode.open} base={mode.base}>
       <PageHeader
         title="Value"
         description="Where one sportsbook's price is longer than the other books' no-vig consensus. A comparison of prices, not a prediction."
-        actions={<AutoRefresh seconds={60} />}
+        actions={mode.explaining ? null : <AutoRefresh seconds={60} />}
       />
+      {mode.explaining ? <ExplainBanner asOf={earliestAsOf(rows.map((row) => row.provenance?.as_of))} base={mode.base} /> : null}
 
       <div className="mb-5 space-y-3">
         <Notice tone="warn" title="Read this first">
@@ -93,7 +133,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
           {screen.data_mode === "replay" ? " This preview replays past games: every book is simulated around one recorded closing line, so no row here reflects a real edge." : null}
         </Notice>
         <Notice tone="second" title="How it is calculated">
-          {screen.method} <Link href="/methodology#edge-vs-consensus">Formula and a worked example</Link>
+          <ExplainExempt reason="echo">{screen.method}</ExplainExempt> <Link href="/methodology#edge-vs-consensus">Formula and a worked example</Link>
         </Notice>
       </div>
 
@@ -116,7 +156,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
         <PanelHeader
           id="value-heading"
           title="Prices above the consensus"
-          description={`${rows.length} ${rows.length === 1 ? "outcome" : "outcomes"}, largest edge first`}
+          description={<ExplainExempt reason="count">{`${rows.length} ${rows.length === 1 ? "outcome" : "outcomes"}, largest edge first`}</ExplainExempt>}
           action={<Freshness at={screen.as_of} prefix="Checked" />}
         />
         {rows.length === 0 ? (
@@ -130,6 +170,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
             <ul className="divide-y divide-line md:hidden">
               {rows.map((row) => (
                 <li key={`${row.event.id}-${row.market}-${row.outcome_key}-${row.line ?? ""}`} className="space-y-3 px-4 py-4">
+                  <ExplainScope carrier={rowCarrier(row, "card")} source={source(row)}>
                   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                     <Link href={gameHref(row)} className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink">
                       {gameName(row)}
@@ -137,14 +178,15 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                     <StatusBadge event={row.event} />
                   </div>
                   <p>
-                    {row.outcome_name} <span className="num">{lineText(row)}</span>
+                    {row.outcome_name} <RowLine row={row} />
                     <span className="text-sm text-muted">, {titleCase(row.market).toLowerCase()}</span>
                   </p>
                   <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
                     <div>
                       <dt className="text-xs text-muted">Best price</dt>
                       <dd>
-                        <Price price={row.best_price} className="font-medium" /> <span className="text-muted">at {row.sportsbook.name}</span>
+                        <ExplainablePrice path="best_price" price={row.best_price} label={`Best price, ${row.outcome_name}`} className="font-medium" />{" "}
+                        <span className="text-muted">at {row.sportsbook.name}</span>
                         <DollarAmounts dollars={row.best_price_dollars} />
                       </dd>
                       {row.last_updated ? (
@@ -155,18 +197,28 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                     </div>
                     <div>
                       <dt className="text-xs text-muted">Edge vs consensus</dt>
-                      <dd className="num font-medium">{formatSignedPercent(row.edge, 2)}</dd>
+                      <dd className="num font-medium">
+                        <Percent row={row} field="edge" label="Edge vs consensus" signed />
+                      </dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted">{consensusLabel(row)}</dt>
-                      <dd className="num">{formatPercent(row.consensus_probability)}</dd>
+                      <dt className="text-xs text-muted">
+                        <ConsensusLabel row={row} />
+                      </dt>
+                      <dd className="num">
+                        <Percent row={row} field="consensus_probability" label="Consensus probability" />
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-xs text-muted">Break-even at the best price</dt>
-                      <dd className="num">{formatPercent(row.breakeven_probability)}</dd>
+                      <dd className="num">
+                        <Percent row={row} field="breakeven_probability" label="Break-even at the best price" />
+                      </dd>
                     </div>
                   </dl>
                   {user ? <TrackLink row={row} /> : null}
+                  <WhyLink ruleKey="value.row" />
+                  </ExplainScope>
                 </li>
               ))}
             </ul>
@@ -189,6 +241,7 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                 <tbody>
                   {rows.map((row) => (
                     <tr key={`${row.event.id}-${row.market}-${row.outcome_key}-${row.line ?? ""}`} className="border-t border-line align-top">
+                      <ExplainScope carrier={rowCarrier(row, "table")} source={source(row)}>
                       <th scope="row" className="px-5 py-3 text-left font-medium">
                         <Link href={gameHref(row)} className="underline decoration-line-strong underline-offset-4 hover:decoration-ink">
                           {gameName(row)}
@@ -196,39 +249,50 @@ export default async function ValuePage({ searchParams }: { searchParams: Promis
                         <span className="mt-1 block font-normal">
                           <StatusBadge event={row.event} />
                         </span>
+                        <WhyLink ruleKey="value.row" />
                       </th>
                       <td className="px-2 py-3">
-                        {row.outcome_name} <span className="num">{lineText(row)}</span>
+                        {row.outcome_name} <RowLine row={row} />
                         <span className="block text-xs text-muted">{titleCase(row.market)}</span>
                       </td>
                       <td className="px-2 py-3">
-                        <Price price={row.best_price} className="font-medium" /> <span className="text-muted">at {row.sportsbook.name}</span>
+                        <ExplainablePrice path="best_price" price={row.best_price} label={`Best price, ${row.outcome_name}`} className="font-medium" />{" "}
+                        <span className="text-muted">at {row.sportsbook.name}</span>
                         <DollarAmounts dollars={row.best_price_dollars} />
                         {row.last_updated ? <Freshness at={row.last_updated} className="mt-1 flex" /> : null}
                       </td>
                       <td className="px-2 py-3 text-right">
-                        <span className="num">{formatPercent(row.consensus_probability)}</span>
-                        <span className="block text-xs text-muted">{consensusLabel(row)}</span>
+                        <span className="num">
+                          <Percent row={row} field="consensus_probability" label="Consensus probability" />
+                        </span>
+                        <span className="block text-xs text-muted">
+                          <ConsensusLabel row={row} />
+                        </span>
                       </td>
-                      <td className="num px-2 py-3 text-right">{formatPercent(row.breakeven_probability)}</td>
-                      <td className="num px-2 py-3 text-right font-medium">{formatSignedPercent(row.edge, 2)}</td>
+                      <td className="num px-2 py-3 text-right">
+                        <Percent row={row} field="breakeven_probability" label="Break-even at the best price" />
+                      </td>
+                      <td className="num px-2 py-3 text-right font-medium">
+                        <Percent row={row} field="edge" label="Edge vs consensus" signed />
+                      </td>
                       {user ? (
                         <td className="whitespace-nowrap px-5 py-1 text-right">
                           <TrackLink row={row} />
                         </td>
                       ) : null}
+                      </ExplainScope>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="border-t border-line px-4 py-2.5 text-xs text-muted sm:px-5">
+            <p className="border-t border-line px-4 py-2.5 text-xs text-muted sm:px-5" data-explain-exempt="echo">
               Edge vs consensus is the expected return per $1 staked at the best price, if the consensus probability were the true one. It often is not.
               {user ? " Track this opens the game, where you can record a bet you placed elsewhere. OddVex does not place bets." : ""}
             </p>
           </>
         )}
       </Panel>
-    </>
+    </ExplainRoot>
   );
 }

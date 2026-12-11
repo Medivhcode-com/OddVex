@@ -13,7 +13,8 @@ a build slot (:func:`provenance_build_slot`). Each operation's byte budget is
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from contextlib import asynccontextmanager
+from typing import Annotated, Any, NamedTuple
 
 import anyio
 from fastapi import Depends, Query, Request
@@ -21,19 +22,32 @@ from starlette.concurrency import run_in_threadpool
 
 from ..deps import NowDep, ViewerDep
 from ..errors import ApiError
-from ..flags.service import feature_disabled, is_enabled
+from ..flags.service import feature_disabled, flags_on
 from ..ratelimit import rate_limit
 from . import collector
+from . import tag as _tag
 from .collector import NO_PROVENANCE, Collector, Provenance
 
 FLAG = "calculation_provenance"
+#: F07's flag; it requires :data:`FLAG`.
+EXPLAIN_FLAG = "tap_to_explain"
 
 _check_rate = rate_limit("provenance")
 
 
-def _flag_is_on(app: Any) -> bool:
+class _Flags(NamedTuple):
+    provenance: bool
+    explain: bool
+
+
+def _flag_is_on(app: Any) -> _Flags:
+    """Whether this flag is on, and whether F07's ``tap_to_explain`` is (it requires this
+    one), read in the one statement this check always ran. Records are tagged for
+    explanation only while ``tap_to_explain`` reads on, so with it off every
+    ``provenance=true`` answer is P0.2's own, byte for byte."""
     with app.state.session_factory() as db:
-        return is_enabled(db, FLAG, app.state.settings)
+        states = flags_on(db, (FLAG, EXPLAIN_FLAG), app.state.settings)
+    return _Flags(states[FLAG], states[EXPLAIN_FLAG])
 
 
 async def get_provenance(
@@ -54,13 +68,22 @@ async def get_provenance(
     if not provenance:
         return NO_PROVENANCE
     _check_rate(request)
-    if not await run_in_threadpool(_flag_is_on, request.app):
+    flags = await run_in_threadpool(_flag_is_on, request.app)
+    if not flags.provenance:
         raise feature_disabled(FLAG)
     operation = getattr(request.scope.get("route"), "operation_id", None)
+    state = request.app.state
+    if not flags.explain:
+        return Collector(
+            now=state.provider.now(), limit=collector.limit_for(operation), operation=operation
+        )
     return Collector(
-        now=request.app.state.provider.now(),
+        now=state.provider.now(),
         limit=collector.limit_for(operation),
         operation=operation,
+        tag_key=_tag.key_from(state.settings.jwt_secret),
+        tag_max=_tag.largest_taggable(state.settings.max_explain_body_bytes),
+        data_mode=state.provider.data_mode,
     )
 
 
@@ -86,14 +109,11 @@ def provenance_busy() -> ApiError:
     )
 
 
-async def provenance_build_slot(request: Request, prov: ProvDep) -> AsyncIterator[Provenance]:
-    """One of ``provenance_builds_at_once`` process-wide slots for a provenance build. A
-    request that finds them taken waits up to ``provenance_build_wait_seconds`` (without a
-    thread), then answers 429 ``provenance_busy``. Declared with ``scope="function"``, so the
-    slot is released once the answer is serialised, before it is sent."""
-    if not prov.enabled:
-        yield prov
-        return
+@asynccontextmanager
+async def acquire_build_slot(request: Request) -> AsyncIterator[None]:
+    """Hold one of ``provenance_builds_at_once`` process-wide slots. A request that finds
+    them taken waits up to ``provenance_build_wait_seconds`` (without a thread), then
+    answers 429 ``provenance_busy``. F07's explain routes take the same slots."""
     slots = _slots(request)
     try:
         slots.acquire_nowait()
@@ -105,9 +125,20 @@ async def provenance_build_slot(request: Request, prov: ProvDep) -> AsyncIterato
         if not acquired:
             raise provenance_busy() from None
     try:
-        yield prov
+        yield
     finally:
         slots.release()
+
+
+async def provenance_build_slot(request: Request, prov: ProvDep) -> AsyncIterator[Provenance]:
+    """One of ``provenance_builds_at_once`` process-wide slots for a provenance build
+    (:func:`acquire_build_slot`). Declared with ``scope="function"``, so the slot is
+    released once the answer is serialised, before it is sent."""
+    if not prov.enabled:
+        yield prov
+        return
+    async with acquire_build_slot(request):
+        yield prov
 
 
 ProvBuildDep = Annotated[Provenance, Depends(provenance_build_slot, scope="function")]

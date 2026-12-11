@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any, get_args
 
@@ -55,6 +55,7 @@ from .community_support import (
     member,
     upcoming,
 )
+from .explain_support import explain_on
 from .fakes import ControlledProvider, moneyline, spread, total
 from .suppression_support import (
     SOURCE,
@@ -196,6 +197,24 @@ PROBES: tuple[Probe, ...] = (
         "/v1/leak-report/breakdown",
         kind="paused",
     ),
+    # F07: an explanation of a figure whose record holds current market data is refused;
+    # one whose record holds none (a calculator's) is the same answer either way.
+    Probe(
+        "explain_market",
+        "explain_number",
+        "POST",
+        "/v1/explain",
+        {"$body": "market"},
+        kind="refused",
+    ),
+    Probe(
+        "explain_record",
+        "explain_number",
+        "POST",
+        "/v1/explain",
+        {"$body": "record"},
+        kind="unchanged",
+    ),
 )
 
 #: The members of a Leak Report answer that hold figures: all null while paused (F03).
@@ -216,10 +235,14 @@ class Scene:
     ada: Headers
     ada_id: str
     ids: dict[str, str]
+    #: Request bodies built from earlier answers (F07's explain probes): ``{"$body": name}``.
+    bodies: dict[str, Any] = field(default_factory=dict)
 
     def fill(self, value: Any) -> Any:
         if isinstance(value, str):
             return value.format(**self.ids)
+        if isinstance(value, dict) and set(value) == {"$body"}:
+            return self.bodies[value["$body"]]
         if isinstance(value, dict):
             return {key: self.fill(item) for key, item in value.items()}
         return value
@@ -322,6 +345,7 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
         )
         assert ada_pick.status_code == 201, ada_pick.text
         insert_graded_picks(client, "grace", "WL", graded_at=world.now() - timedelta(days=1))
+        bodies = _explain_bodies(client, ada, event_a.id)
         yield Scene(
             app=app,
             client=client,
@@ -338,7 +362,29 @@ def scene(app: FastAPI, world: ControlledProvider) -> Iterator[Scene]:
                 "grace_pick": grace_pick.json()["id"],
                 "ada_pick": ada_pick.json()["id"],
             },
+            bodies=bodies,
         )
+
+
+def _explain_bodies(client: TestClient, headers: Headers, event_id: str) -> dict[str, Any]:
+    """F07: the bodies of the explain probes, from answers issued with ``provenance=true``."""
+    explain_on(client)
+    odds = client.get(
+        f"/v1/events/{event_id}/odds",
+        params={"market": "moneyline", "provenance": "true"},
+        headers=headers,
+    ).json()
+    calc = client.post(
+        "/v1/quant/no-vig", params={"provenance": "true"}, json={"odds": [-110, -105]}
+    ).json()
+    return {
+        "market": {
+            "provenance": odds["provenance"],
+            "path": "holds[0].hold",
+            "shown": odds["holds"][0]["hold"],
+        },
+        "record": {"provenance": calc["provenance"], "path": "hold", "shown": calc["hold"]},
+    }
 
 
 def _others_pending(body: dict[str, Any], me: str) -> list[dict[str, Any]]:
