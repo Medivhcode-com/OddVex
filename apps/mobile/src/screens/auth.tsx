@@ -2,7 +2,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { describeError, isAccountSuspended } from '@/api/client';
+import { describeError, getEntitlements, isAccountSuspended } from '@/api/client';
+import { mayUse } from '@/api/entitlements';
 import { SuspendedNotice } from '@/components/account-forms';
 import { Field, SwitchRow } from '@/components/form';
 import { Screen } from '@/components/screen';
@@ -110,6 +111,10 @@ export function SignupScreen() {
   const router = useRouter();
   const session = useSession();
   const done = useDone();
+  // F14: with `onboarding` and `profile_settings` on and the entitlement, a new account goes to the welcome screen.
+  const onboardingFlag = useFlag('onboarding');
+  const profileFlag = useFlag('profile_settings');
+  const onboarding = onboardingFlag && profileFlag;
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -127,7 +132,10 @@ export function SignupScreen() {
     setPending(true);
     try {
       await session.createAccount({ email: input.email, password, display_name: input.displayName });
-      done();
+      // A failed entitlements read keeps the old behaviour: the screen closes.
+      const allowed = onboarding && mayUse(await getEntitlements().catch(() => null), 'onboarding');
+      if (allowed) router.replace('/welcome');
+      else done();
     } catch (caught) {
       setError(describeError(caught, 'The account could not be created.'));
     } finally {

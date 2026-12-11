@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { api, ApiError, sessionToken } from "@/lib/api";
 import { describeAuthError } from "@/lib/auth-errors";
+import { getFlags } from "@/lib/flags";
+import { afterSignupPath } from "@/lib/onboarding";
 import { safeNext } from "@/lib/safe-next";
 import { clearSession, setSession } from "@/lib/session";
 import type { AuthResponse } from "@/lib/types";
@@ -50,7 +52,9 @@ export async function signupAction(_: AuthState, form: FormData): Promise<AuthSt
     return { error: describe(error, "The account could not be created."), values };
   }
   await setSession(auth.access_token, auth.expires_in);
-  redirect(safeNext(form.get("next")));
+  // F14: with `onboarding` and `profile_settings` on, the welcome page first (it goes on to `next` when skipped). A
+  // failed flag read gives no flags, so the redirect is the one it was before.
+  redirect(afterSignupPath(await getFlags(), safeNext(form.get("next"))));
 }
 
 /**

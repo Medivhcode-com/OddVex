@@ -72,6 +72,15 @@ EXEMPT = {
             "flag_errors",
         )
     },
+    # F14: counts of the user's bets and of proposals.
+    ("OnboardingProposalOut", "bets_considered"): "tally",
+    ("OnboardingProposalOut", "books_already_held"): "tally",
+    ("OnboardingProposalOut", "books_more"): "tally",
+    ("OnboardingProposalOut", "teams_already_watched"): "tally",
+    ("OnboardingProposalOut", "teams_more"): "tally",
+    ("BookProposalOut", "bets"): "tally",
+    ("UnmatchedSportsbookOut", "bets"): "tally",
+    ("TeamProposalOut", "bets"): "tally",
 }
 #: The carriers whose numbers may be stored records (P0.2's bets; F12's scorecard records).
 STORED_CARRIERS = {"BetOut", "ScorecardRecordOut"}
@@ -350,8 +359,9 @@ def test_scope_is_a_partition(doc: dict[str, Any]) -> None:
     # left the scope together fails here, and the next item that changes the scope must
     # update it: 21 from P0.2; F01, check_bet_slip; F03, get_leak_report,
     # get_leak_report_breakdown and P0.1's get_bet_placement_prices (made a carrier by F03);
-    # F05, get_tax_year_report; F12, get_scorecard_series and list_scorecard_records.
-    assert len(SCOPE_OPERATIONS) == 28
+    # F05, get_tax_year_report; F12, get_scorecard_series and list_scorecard_records; F14,
+    # propose_onboarding.
+    assert len(SCOPE_OPERATIONS) == 29
     assert bearing >= SCOPE_OPERATIONS
 
 
@@ -404,6 +414,7 @@ def _carrier_models() -> dict[str, Any]:
     from oddvex_api.bets import schemas as bet_schemas
     from oddvex_api.checkbet import schemas as checkbet_schemas
     from oddvex_api.leak import schemas as leak_schemas
+    from oddvex_api.onboarding import schemas as onboarding_schemas
     from oddvex_api.records import schemas as records_schemas
     from oddvex_api.scorecards import schemas as scorecard_schemas
 
@@ -417,6 +428,7 @@ def _carrier_models() -> dict[str, Any]:
         leak_schemas,
         records_schemas,
         scorecard_schemas,
+        onboarding_schemas,
     )
     for module in modules:
         for value in vars(module).values():

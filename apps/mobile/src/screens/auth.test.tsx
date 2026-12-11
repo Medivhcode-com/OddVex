@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
-import { ApiError, ApiUnavailableError } from '@/api/client';
+import { ApiError, ApiUnavailableError, setAuthToken } from '@/api/client';
 import { SUSPENDED_BODY, SUSPENDED_TITLE } from '@/components/account-forms';
 import { AGE_CONFIRMATION, LoginScreen, PASSWORD_RESET_DONE, SignupScreen, validateSignup } from '@/screens/auth';
+import { errorResponse, installFetch, jsonResponse } from '@/test/api';
 import { flagsAllOn } from '@/test/fixtures';
 import { WithFlags } from '@/test/flags';
 import { fakeSession, WithSession } from '@/test/session';
@@ -183,4 +184,55 @@ describe('SignupScreen', () => {
     });
     expect(router.back).toHaveBeenCalledTimes(1);
   });
+
+  describe('Import-First Setup (F14)', () => {
+    async function signUpWith(flags: Record<string, boolean>, entitlements: () => unknown) {
+      const { fetchMock, sent } = installFetch();
+      fetchMock.mockImplementation(async (url: string) => {
+        if (String(url).endsWith('/v1/me/entitlements')) return entitlements();
+        throw new Error(`Unexpected request: ${url}`);
+      });
+      const session = fakeSession({ user: null });
+      await render(
+        <WithSession value={session}>
+          <WithFlags flags={flags}>
+            <SignupScreen />
+          </WithFlags>
+        </WithSession>,
+      );
+      await fireEvent.changeText(screen.getByLabelText('Name'), 'Sam');
+      await fireEvent.changeText(screen.getByLabelText('Email'), 'sam@example.test');
+      await fireEvent.changeText(screen.getByLabelText('Password'), 'a long enough password');
+      await fireEvent.press(screen.getByRole('switch', { name: AGE_CONFIRMATION }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
+      return { session, sent };
+    }
+    const ALLOWED = () => jsonResponse({ plan: 'free', preview: true, features: { onboarding: { enabled: true, limit: null } } });
+
+    beforeEach(() => setAuthToken('token-1'));
+    afterEach(() => setAuthToken(null));
+
+    it('opens the welcome screen when both flags are on and the account may use it', async () => {
+      await signUpWith({ onboarding: true, profile_settings: true }, ALLOWED);
+      await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/welcome'));
+      expect(router.back).not.toHaveBeenCalled();
+    });
+
+    it('closes as before while a flag is off, without asking for the entitlements', async () => {
+      const { sent } = await signUpWith({ onboarding: true }, ALLOWED);
+      await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+      expect(router.replace).not.toHaveBeenCalled();
+      expect(sent()).toEqual([]);
+    });
+
+    it('closes as before when the entitlements cannot be read or say no', async () => {
+      await signUpWith({ onboarding: true, profile_settings: true }, () => errorResponse(500, 'internal', 'Internal error'));
+      await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+      jest.mocked(router.back).mockClear();
+      await signUpWith({ onboarding: true, profile_settings: true }, () => jsonResponse({ plan: 'free', preview: false, features: {} }));
+      await waitFor(() => expect(router.back).toHaveBeenCalledTimes(1));
+      expect(router.replace).not.toHaveBeenCalledWith('/welcome');
+    });
+  });
 });
+

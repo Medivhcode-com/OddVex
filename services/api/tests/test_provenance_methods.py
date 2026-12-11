@@ -292,6 +292,7 @@ _BUILDERS = (
     "records/statements.py",
     "records/export.py",
     "records/pdf.py",
+    "onboarding/proposal.py",
 )
 _NUMERIC_QUANT = {
     "no_vig",

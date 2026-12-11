@@ -53,6 +53,7 @@ DEFAULTS = {
     "quiet_mode": False,
     "open_scorecards": False,
     "market_search": False,
+    "onboarding": False,
 }
 
 
@@ -187,6 +188,7 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "trend_stress": {"enabled": True, "limit": None},
             "scorecards": {"enabled": True, "limit": None},
             "market_search": {"enabled": True, "limit": None},
+            "onboarding": {"enabled": True, "limit": None},
         },
     }
 

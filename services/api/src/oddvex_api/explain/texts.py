@@ -2464,6 +2464,31 @@ _SCORECARD_SUMMARY = {
     ),
 }
 
+# ----------------------------------------------------- import-first setup (F14)
+_UNIT_SIZE = {
+    "unit_size": _t(
+        "Suggested unit size",
+        "The middle stake of the bets counted: your usual stake, not a limit or a recommendation.",
+        "Nothing is saved until you choose Save. It is empty with no stake, or when it would "
+        "be below $0.01 or above $1,000,000.",
+        "Unit size = the median stake (the mean of the two middle stakes for an even count), "
+        "rounded to the cent half up.",
+    ),
+    "sample_size": _t(
+        "Bets counted",
+        "How many stakes the suggested unit size is worked out from.",
+        "At most your 100 most recent bets in the tracker, or the one slip you pasted.",
+        "Bets counted = the number of stakes read.",
+    ),
+    "reason": _t(
+        "Why there is no unit size",
+        "Why no unit size was suggested, or empty when there is one.",
+        "No stake was read, or the middle stake is below $0.01 or above $1,000,000.",
+        "Reason = no stakes when none was read, otherwise out of range when the rounded "
+        "median is outside the bounds.",
+    ),
+}
+
 #: (method id, version) -> output -> text.
 OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("event.score", 1): _EVENT_SCORE,
@@ -2528,6 +2553,8 @@ OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     # F12.
     ("scorecard.value_flag", 1): _SCORECARD_FLAG,
     ("scorecard.series_summary", 1): _SCORECARD_SUMMARY,
+    # F14.
+    ("onboarding.unit_size", 1): _UNIT_SIZE,
 }
 
 #: The answer for a stored figure whose computation was not recorded (P0.2's markers).

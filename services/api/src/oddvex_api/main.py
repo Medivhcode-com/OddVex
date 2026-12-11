@@ -42,6 +42,7 @@ from .mailer import router as mailer_router
 from .mailer.sender import make_sender
 from .middleware import BodySizeLimitMiddleware, RequestContextMiddleware
 from .notifications import router as notifications_router
+from .onboarding import router as onboarding_router
 from .profile import router as profile_router
 from .providers import ReplayProvider, SportsDataProvider, SyntheticProvider
 from .providers.replay import load_replay_dataset
@@ -399,6 +400,7 @@ def create_app(
     app.include_router(quiet_router.router, prefix="/v1")
     app.include_router(scorecards_router.router, prefix="/v1")
     app.include_router(search_router.router, prefix="/v1")
+    app.include_router(onboarding_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

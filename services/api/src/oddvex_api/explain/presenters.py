@@ -54,6 +54,8 @@ OTHER_INPUTS = frozenset(
         "rules",
         # F10: the game log with each game's overtime marker.
         "trend_log",
+        # F14: the stakes of the user's own bets a unit size is proposed from.
+        "stakes",
     }
 )
 
@@ -485,6 +487,8 @@ INPUTS: dict[str, Presenter] = {
         "The value flag: archived quotes at the flag and at the close, and the final score",
         _flag,
     ),
+    # F14.
+    "stakes": Presenter("The stakes of your bets counted (US dollars)", _items("Stake")),
 }
 
 #: Labels of the scalar arguments of a call (every keyword argument of a method's

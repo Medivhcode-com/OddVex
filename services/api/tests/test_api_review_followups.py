@@ -507,6 +507,9 @@ def test_a_suspended_account_can_export_and_delete_and_nothing_else(
     # Behind market_search, off here: 404 for everyone. With the flag on it is public with
     # an optional token, like the assistant (test_market_search.py).
     public += ("/v1/search",)
+    # Behind onboarding, off here in the same way (test_onboarding_api.py checks a suspended
+    # account with the flags on).
+    public += ("/v1/me/onboarding",)
     refused = 0
     for path, item in schema["paths"].items():
         if path.startswith(public) or path.endswith("/placement-prices"):

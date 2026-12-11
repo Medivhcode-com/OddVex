@@ -118,6 +118,9 @@ export const FLAGGED_PATHS: readonly FlaggedPath[] = [
   { path: "/app/tracker/records", flag: "records_pack" },
   { path: "/app/scorecards", flag: "open_scorecards", prefix: true },
   { path: "/app/search", flag: "market_search" },
+  // F14 Import-First Setup stores profile settings, so it needs P0.4's flag as well.
+  { path: "/app/welcome", flag: "onboarding" },
+  { path: "/app/welcome", flag: "profile_settings" },
 ];
 
 /** The flags a path needs, without duplicates. Empty for a page that is always there. */

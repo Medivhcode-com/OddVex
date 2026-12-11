@@ -23,10 +23,14 @@ from .provenance_support import (
     BASELINE_DIR,
     FROZEN_NOW,
     IN_SCOPE_OPERATIONS,
+    ITEM_CASES,
+    ITEM_FLAGS,
+    ITEM_OPERATIONS,
     STATEMENTS_PATH,
     Accounts,
     Case,
     baseline_path,
+    build_item_accounts,
     build_tracker_accounts,
     canonical,
     case_clients,
@@ -334,6 +338,31 @@ def test_parameter_is_refused_while_the_flag_is_off(clients: Clients) -> None:
     assert after["status"] == "pending" and after["notes"] == "edited"
     for path in ("/v1/bets", f"/v1/bets/{bet}", "/v1/bets/summary"):
         assert client.get(path, params=query).status_code == 401, path
+
+
+def test_item_operations_refuse_the_parameter_while_the_flag_is_off(clients: Clients) -> None:
+    """The same rule for the operations feature items added to the scope (``ITEM_CASES``):
+    with their own flags on and ``calculation_provenance`` off, ``provenance=true`` answers
+    404 naming ``calculation_provenance``, and the same request without it answers 200."""
+    for clock in {case.clock for case in ITEM_CASES}:
+        for key in ITEM_FLAGS:
+            _set_flag(clients(clock), key, True)
+    accounts = build_tracker_accounts(clients("frozen"))
+    # The accounts the later items' cases sign in as (F03's "leak"), as the done-when
+    # module builds them.
+    build_item_accounts(clients("frozen"), accounts)
+    refused: set[str] = set()
+    for case in ITEM_CASES:
+        status, content = run_case(case, clients(case.clock), accounts, {"provenance": "true"})
+        assert status == 404, (case.name, status, content)
+        error = json.loads(content)["error"]
+        assert error["code"] == "feature_disabled"
+        assert error["details"] == {"flag": "calculation_provenance"}
+        status, content = run_case(case, clients(case.clock), accounts)
+        assert status == 200, (case.name, status, content)
+        refused.add(case.operation)
+    # F09's and F10's cases add members to operations P0.2's scope already held.
+    assert refused - set(IN_SCOPE_OPERATIONS) == set(ITEM_OPERATIONS)
 
 
 def test_free_plan_gets_provenance_with_premium_gating_on(clients: Clients) -> None:

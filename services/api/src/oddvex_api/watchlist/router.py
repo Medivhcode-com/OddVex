@@ -5,14 +5,13 @@ from __future__ import annotations
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
-from sqlalchemy import func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..api.schemas import EventSummaryOut
 from ..db import WatchlistItem
 from ..deps import BoardDep, CurrentUserDep, DbDep, write_audit
-from ..errors import AUTH_ERROR_RESPONSES, NOT_FOUND_RESPONSE, ApiError, ErrorResponse, not_found
+from ..errors import AUTH_ERROR_RESPONSES, NOT_FOUND_RESPONSE, ErrorResponse, not_found
 from . import service
 from .schemas import (
     MAX_WATCHLIST_ITEMS,
@@ -24,24 +23,12 @@ from .schemas import (
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"], responses=AUTH_ERROR_RESPONSES)
 
-_KIND_NAMES = {"team": "Team", "player": "Player", "event": "Event"}
-
 
 def _items(db: Session, user_id: str, kind: str | None = None) -> list[WatchlistItem]:
     query = select(WatchlistItem).where(WatchlistItem.user_id == user_id)
     if kind is not None:
         query = query.where(WatchlistItem.kind == kind)
     return list(db.scalars(query.order_by(WatchlistItem.created_at.desc(), WatchlistItem.id)))
-
-
-def _existing(db: Session, user_id: str, kind: str, ref_id: str) -> WatchlistItem | None:
-    return db.scalar(
-        select(WatchlistItem).where(
-            WatchlistItem.user_id == user_id,
-            WatchlistItem.kind == kind,
-            WatchlistItem.ref_id == ref_id,
-        )
-    )
 
 
 @router.get(
@@ -87,38 +74,11 @@ def add_watchlist_item(
     request: Request,
     response: Response,
 ) -> WatchlistItemOut:
-    described = service.describe(board, body.kind, body.ref_id)
-    if described is None:
-        raise not_found(_KIND_NAMES[body.kind], body.ref_id)
-    existing = _existing(db, user.id, body.kind, body.ref_id)
-    if existing is not None:
+    item, inserted = service.add_item(db, board, user.id, body.kind, body.ref_id)
+    if not inserted:
+        # Already watched, or a concurrent request added the same item first.
         response.status_code = 200
-        return service.item_out(board, existing)
-    count = db.scalar(
-        select(func.count()).select_from(WatchlistItem).where(WatchlistItem.user_id == user.id)
-    )
-    if int(count or 0) >= MAX_WATCHLIST_ITEMS:
-        raise ApiError(
-            409,
-            "watchlist_full",
-            f"A watchlist holds at most {MAX_WATCHLIST_ITEMS} items. Remove one to add another.",
-            details={"max_items": MAX_WATCHLIST_ITEMS},
-        )
-    label, league = described
-    item = WatchlistItem(
-        user_id=user.id, kind=body.kind, ref_id=body.ref_id, label=label[:200], league=league
-    )
-    db.add(item)
-    try:
-        db.flush()
-    except IntegrityError:
-        # A concurrent request added the same item first; return that one.
-        db.rollback()
-        existing = _existing(db, user.id, body.kind, body.ref_id)
-        if existing is None:
-            raise
-        response.status_code = 200
-        return service.item_out(board, existing)
+        return service.item_out(board, item)
     write_audit(
         db,
         request,

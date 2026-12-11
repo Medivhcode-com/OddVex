@@ -4444,6 +4444,37 @@
           "sportsbook.key"
         ]
       },
+      "BookProposalOut": {
+        "description": "A sportsbook of the data provider named by the bets, not yet in the profile.",
+        "properties": {
+          "bets": {
+            "title": "Bets",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "bets"
+        ],
+        "title": "BookProposalOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "key"
+        ]
+      },
       "BreakdownRowOut": {
         "properties": {
           "bets": {
@@ -5594,6 +5625,53 @@
           "caveat"
         ],
         "title": "CommunityRecordOut",
+        "type": "object"
+      },
+      "ConfirmedWatchItemOut": {
+        "properties": {
+          "created": {
+            "description": "False when the team was already followed.",
+            "title": "Created",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "team",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "league": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "League"
+          },
+          "ref_id": {
+            "title": "Ref Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "ref_id",
+          "label",
+          "league",
+          "created"
+        ],
+        "title": "ConfirmedWatchItemOut",
         "type": "object"
       },
       "ConsensusOut": {
@@ -12517,6 +12595,292 @@
           "is_best"
         ]
       },
+      "OnboardingConfirmIn": {
+        "additionalProperties": false,
+        "description": "Exactly what the user ticked. Only what is sent is stored.",
+        "properties": {
+          "books_add": {
+            "description": "Sportsbook keys to add to the profile's books. Added, never replacing the books already held; at most 20 books in all.",
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Books Add",
+            "type": "array"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OnboardingProfileIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watchlist": {
+            "description": "Teams to follow, at most 10.",
+            "items": {
+              "$ref": "#/components/schemas/WatchTeamIn"
+            },
+            "maxItems": 10,
+            "title": "Watchlist",
+            "type": "array"
+          }
+        },
+        "title": "OnboardingConfirmIn",
+        "type": "object"
+      },
+      "OnboardingConfirmOut": {
+        "properties": {
+          "profile": {
+            "$ref": "#/components/schemas/ProfileSettingsOut",
+            "description": "The profile as `GET /v1/me/profile` answers it after the confirm."
+          },
+          "watchlist": {
+            "items": {
+              "$ref": "#/components/schemas/ConfirmedWatchItemOut"
+            },
+            "title": "Watchlist",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "watchlist"
+        ],
+        "title": "OnboardingConfirmOut",
+        "type": "object"
+      },
+      "OnboardingProfileIn": {
+        "additionalProperties": false,
+        "description": "The profile fields to store; only those sent change.",
+        "properties": {
+          "state": {
+            "description": "A US state code, or `unknown`. Not checked against the user's location.",
+            "enum": [
+              "unknown",
+              "AL",
+              "AK",
+              "AZ",
+              "AR",
+              "CA",
+              "CO",
+              "CT",
+              "DE",
+              "DC",
+              "FL",
+              "GA",
+              "HI",
+              "ID",
+              "IL",
+              "IN",
+              "IA",
+              "KS",
+              "KY",
+              "LA",
+              "ME",
+              "MD",
+              "MA",
+              "MI",
+              "MN",
+              "MS",
+              "MO",
+              "MT",
+              "NE",
+              "NV",
+              "NH",
+              "NJ",
+              "NM",
+              "NY",
+              "NC",
+              "ND",
+              "OH",
+              "OK",
+              "OR",
+              "PA",
+              "RI",
+              "SC",
+              "SD",
+              "TN",
+              "TX",
+              "UT",
+              "VT",
+              "VA",
+              "WA",
+              "WV",
+              "WI",
+              "WY"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unit_size": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 1000000.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "US dollars in whole cents, stored exactly as sent. Null clears it. An amount with more than two decimals (a fraction of a cent) is a 422 `invalid_unit_size`, never rounded.",
+            "title": "Unit Size"
+          }
+        },
+        "title": "OnboardingProfileIn",
+        "type": "object"
+      },
+      "OnboardingProposalIn": {
+        "additionalProperties": false,
+        "description": "Where the proposals come from: the user's recent bets (after a sportsbook account\nwas connected and imported) or one pasted bet slip, which is read once and not kept.",
+        "properties": {
+          "source": {
+            "description": "`bets`: the user's 100 most recent bets in the tracker. `slip`: the bet slip in `text`.",
+            "enum": [
+              "bets",
+              "slip"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Only with `source` `slip`: one bet slip as text, one leg per line, read as Check My Bet reads it (at most 40 lines of 200 characters). Not stored, not logged.",
+            "title": "Text"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "OnboardingProposalIn",
+        "type": "object"
+      },
+      "OnboardingProposalOut": {
+        "description": "Proposals for the user to confirm. Nothing is stored by this answer.",
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "bets_considered": {
+            "title": "Bets Considered",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookProposalOut"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "books_already_held": {
+            "title": "Books Already Held",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "books_more": {
+            "title": "Books More",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "data_mode": {
+            "enum": [
+              "synthetic",
+              "replay"
+            ],
+            "title": "Data Mode",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "bets",
+              "slip"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/StateProposalOut"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/TeamProposalOut"
+            },
+            "title": "Teams",
+            "type": "array"
+          },
+          "teams_already_watched": {
+            "title": "Teams Already Watched",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "teams_more": {
+            "title": "Teams More",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "unit_size": {
+            "$ref": "#/components/schemas/UnitSizeProposalOut"
+          },
+          "unmatched_sportsbooks": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedSportsbookOut"
+            },
+            "title": "Unmatched Sportsbooks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "data_mode",
+          "as_of",
+          "source",
+          "bets_considered",
+          "state",
+          "books",
+          "books_already_held",
+          "books_more",
+          "unmatched_sportsbooks",
+          "teams",
+          "teams_already_watched",
+          "teams_more",
+          "unit_size"
+        ],
+        "title": "OnboardingProposalOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One proposal per answer."
+      },
       "OpenBetsCardOut": {
         "properties": {
           "body": {
@@ -18530,6 +18894,152 @@
         "title": "StateOptionOut",
         "type": "object"
       },
+      "StateProposalOut": {
+        "properties": {
+          "current": {
+            "description": "The state stored in the profile, `unknown` when none is set.",
+            "enum": [
+              "unknown",
+              "AL",
+              "AK",
+              "AZ",
+              "AR",
+              "CA",
+              "CO",
+              "CT",
+              "DE",
+              "DC",
+              "FL",
+              "GA",
+              "HI",
+              "ID",
+              "IL",
+              "IN",
+              "IA",
+              "KS",
+              "KY",
+              "LA",
+              "ME",
+              "MD",
+              "MA",
+              "MI",
+              "MN",
+              "MS",
+              "MO",
+              "MT",
+              "NE",
+              "NV",
+              "NH",
+              "NJ",
+              "NM",
+              "NY",
+              "NC",
+              "ND",
+              "OH",
+              "OK",
+              "OR",
+              "PA",
+              "RI",
+              "SC",
+              "SD",
+              "TN",
+              "TX",
+              "UT",
+              "VT",
+              "VA",
+              "WA",
+              "WV",
+              "WI",
+              "WY"
+            ],
+            "title": "Current",
+            "type": "string"
+          },
+          "reason": {
+            "const": "not_derivable",
+            "title": "Reason",
+            "type": "string"
+          },
+          "reason_text": {
+            "title": "Reason Text",
+            "type": "string"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "enum": [
+                  "unknown",
+                  "AL",
+                  "AK",
+                  "AZ",
+                  "AR",
+                  "CA",
+                  "CO",
+                  "CT",
+                  "DE",
+                  "DC",
+                  "FL",
+                  "GA",
+                  "HI",
+                  "ID",
+                  "IL",
+                  "IN",
+                  "IA",
+                  "KS",
+                  "KY",
+                  "LA",
+                  "ME",
+                  "MD",
+                  "MA",
+                  "MI",
+                  "MN",
+                  "MS",
+                  "MO",
+                  "MT",
+                  "NE",
+                  "NV",
+                  "NH",
+                  "NJ",
+                  "NM",
+                  "NY",
+                  "NC",
+                  "ND",
+                  "OH",
+                  "OK",
+                  "OR",
+                  "PA",
+                  "RI",
+                  "SC",
+                  "SD",
+                  "TN",
+                  "TX",
+                  "UT",
+                  "VT",
+                  "VA",
+                  "WA",
+                  "WV",
+                  "WI",
+                  "WY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Always null: nothing in a bet says where it was placed.",
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "current",
+          "suggested",
+          "reason",
+          "reason_text"
+        ],
+        "title": "StateProposalOut",
+        "type": "object"
+      },
       "StatementColumnsIn": {
         "additionalProperties": false,
         "properties": {
@@ -19710,6 +20220,43 @@
           "time_zone"
         ]
       },
+      "TeamProposalOut": {
+        "description": "A team named by the bets, not yet followed.",
+        "properties": {
+          "bets": {
+            "description": "How many of the bets counted name the team.",
+            "title": "Bets",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "league": {
+            "title": "League",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "team_id": {
+            "title": "Team Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "team_id",
+          "name",
+          "league",
+          "bets"
+        ],
+        "title": "TeamProposalOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "team_id"
+        ]
+      },
       "TeamRef": {
         "properties": {
           "abbreviation": {
@@ -20361,6 +20908,134 @@
           "verdict"
         ]
       },
+      "UnitSizeProposalOut": {
+        "description": "The proposed unit size: the user's usual stake, from the stakes of the bets counted.",
+        "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "US dollars. Null when no stake was counted or the median is out of range.",
+            "title": "Amount",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "onboarding.unit_size"
+              ]
+            }
+          },
+          "bets_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the oldest bet counted was placed. Null for a slip.",
+            "title": "Bets From"
+          },
+          "bets_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the newest bet counted was placed. Null for a slip.",
+            "title": "Bets To"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_stakes",
+                  "out_of_range"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "sample_size": {
+            "description": "How many stakes were counted.",
+            "title": "Sample Size",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "onboarding.unit_size"
+              ]
+            }
+          }
+        },
+        "required": [
+          "amount",
+          "sample_size",
+          "reason",
+          "bets_from",
+          "bets_to",
+          "method"
+        ],
+        "title": "UnitSizeProposalOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One proposal per answer."
+      },
+      "UnmatchedSportsbookOut": {
+        "description": "A sportsbook name from the bets that is not one of the data provider's sportsbooks.",
+        "properties": {
+          "bets": {
+            "title": "Bets",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the user's bets or of proposals."
+            }
+          },
+          "name": {
+            "description": "The first spelling seen.",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "bets"
+        ],
+        "title": "UnmatchedSportsbookOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "name"
+        ]
+      },
       "UnreadCountOut": {
         "properties": {
           "unread_count": {
@@ -20674,6 +21349,29 @@
           "caveat"
         ],
         "title": "ValueScreenOut",
+        "type": "object"
+      },
+      "WatchTeamIn": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "team",
+            "title": "Kind",
+            "type": "string"
+          },
+          "ref_id": {
+            "description": "A team id of the data routes.",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Ref Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref_id"
+        ],
+        "title": "WatchTeamIn",
         "type": "object"
       },
       "WatchlistGameCardOut": {
@@ -28717,6 +29415,184 @@
         "summary": "Switch notification kinds on or off",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/v1/me/onboarding/confirm": {
+      "post": {
+        "description": "Writes only what the body carries, in one transaction: the profile fields sent (`state`, `unit_size`), the sportsbooks in `books_add` added to those already held (books are added, never removed: a stored book the data provider no longer lists stays stored and counts toward the 20), and the teams in `watchlist` followed. Everything is checked before anything is written, and a confirm that fails saves nothing. Sending the same body again changes nothing. Behind the `onboarding` and `profile_settings` flags (404 `feature_disabled` naming the flag while either is off) and the `onboarding` entitlement, which every plan includes.",
+        "operationId": "confirm_onboarding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingConfirmOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The watchlist would be over its limit"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save the settings, sportsbooks and teams you chose",
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/v1/me/onboarding/proposal": {
+      "post": {
+        "description": "Reads the user's 100 most recent bets in the tracker (`source` `bets`, for example right after a sportsbook account was connected and imported) or one pasted bet slip (`source` `slip`, read once and not kept) and suggests sportsbooks, teams to follow and a unit size, for the user to confirm. **Writes nothing**: nothing is saved until `POST /v1/me/onboarding/confirm`. The state is never suggested: no bet says where it was placed. The unit size is the median stake of the bets counted (`onboarding.unit_size`), the user's usual stake, not a limit or a recommendation. One proposal per account at a time, and proposals count toward Check My Bet's per-address limit (20 a minute by default): both read with the same slip parser and team matcher. Behind the `onboarding` and `profile_settings` flags (404 `feature_disabled` naming the flag while either is off) and the `onboarding` entitlement, which every plan includes.",
+        "operationId": "propose_onboarding",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OnboardingProposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnboardingProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A feature flag is off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Suggested settings from your recent bets or one bet slip",
+        "tags": [
+          "onboarding"
         ]
       }
     },

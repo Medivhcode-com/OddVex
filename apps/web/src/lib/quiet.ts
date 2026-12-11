@@ -97,6 +97,8 @@ export const QUIET_KEPT_PATHS: readonly QuietKeptPath[] = [
   { path: "/app/admin", prefix: true, reason: "Administrator tools." },
   // F12 open scorecards: past records, and the page itself says when the API withheld them.
   { path: "/app/scorecards", prefix: true, reason: "Past records of the value method, not current prices; during a break the API withholds every figure and record (OQ-106)." },
+  // F14 Import-First Setup: account setup from the user's own bets; it shows no prices, lines or opportunities.
+  { path: "/app/welcome", reason: "Account setup from your own bets: suggested sportsbooks, teams to follow and a usual stake, with no prices." },
   { path: "/app/community/guidelines", reason: COMMUNITY_KEPT },
   { path: "/app/community/leaderboard", reason: COMMUNITY_KEPT },
   { path: "/app/community/picks", prefix: true, reason: COMMUNITY_KEPT },

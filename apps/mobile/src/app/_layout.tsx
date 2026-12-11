@@ -52,6 +52,8 @@ function NavigationTheme() {
         {/* Opened by a link (oddvex://verify-email?token=..., oddvex://reset-password?token=...). */}
         <Stack.Screen name="verify-email" options={{ title: 'Confirm your email address', presentation: 'modal' }} />
         <Stack.Screen name="reset-password" options={{ title: 'Set a new password', presentation: 'modal' }} />
+        {/* F14 Import-First Setup: shows nothing and returns to Games while its flags are off. */}
+        <Stack.Screen name="welcome" options={{ title: 'Set up from your bets' }} />
       </Stack>
     </ThemeProvider>
   );

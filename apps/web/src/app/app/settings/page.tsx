@@ -18,6 +18,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { logoutEverywhereAction } from "@/lib/auth-actions";
 import { flagOn, getFlags } from "@/lib/flags";
 import { mayUse } from "@/lib/may-use";
+import { ONBOARDING_FEATURE, onboardingOn, WELCOME_PATH } from "@/lib/onboarding";
 import { PROFILE_FLAG } from "@/lib/profile";
 import { QuietModePanel } from "@/components/app/quiet";
 import { QUIET_FLAG, QUIET_TITLE, quietPanelKind } from "@/lib/quiet";
@@ -57,6 +58,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const profileQuiet = profileLoad.state === "ready" ? profileLoad.profile.quiet : null;
   const showQuiet = user !== null && quietPanelKind(quietFlag, quietLoad, profileQuiet) !== "none";
   const confirmEnd = (await searchParams).quiet === "end";
+  // F14: the way back into Import-First Setup, only with its flags on and the entitlement.
+  const onboarding = profileOn && onboardingOn(flags) && mayUse(entitlements, ONBOARDING_FEATURE);
   return (
     <>
       <PageHeader title="Settings" />
@@ -83,6 +86,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <PanelHeader id="settings-profile" title="Profile" description={PROFILE_SYNC_NOTE} />
             <AdoptProfile load={profileLoad} />
             <ProfileSettingsForm options={profileOptions} offerClear={offerClear} />
+            {onboarding ? (
+              <p className="border-t border-line px-4 py-3 text-sm sm:px-5">
+                <Link href={`${WELCOME_PATH}?next=${encodeURIComponent("/app/settings")}`} className="underline">
+                  Set up from your bets
+                </Link>
+              </p>
+            ) : null}
           </Panel>
         ) : null}
 

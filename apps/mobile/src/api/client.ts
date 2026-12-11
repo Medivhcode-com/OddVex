@@ -54,6 +54,10 @@ import type {
   NotificationPreferencesUpdate,
   NoVigResult,
   OddsComparison,
+  OnboardingConfirm,
+  OnboardingConfirmAnswer,
+  OnboardingProposal,
+  OnboardingProposalRequest,
   ParlayRequest,
   ParlayResult,
   PasswordResetConfirm,
@@ -769,6 +773,18 @@ export function getQuietMode(signal?: AbortSignal): Promise<QuietMode> {
 /** `true` starts the user's own break, `false` ends it. A break Plan Mode started is never ended here. */
 export function setQuietMode(on: boolean): Promise<QuietMode> {
   return apiRequest<QuietMode>('/v1/me/quiet', { method: 'PUT', auth: 'required', body: { on } });
+}
+
+// Import-First Setup (F14). Behind the `onboarding` and `profile_settings` flags.
+
+/** Suggestions from the recent tracker bets or one pasted slip. Writes nothing; the slip is not kept. */
+export function proposeOnboarding(body: OnboardingProposalRequest): Promise<OnboardingProposal> {
+  return apiRequest<OnboardingProposal>('/v1/me/onboarding/proposal', { auth: 'required', body });
+}
+
+/** Stores exactly the profile fields, books and teams sent, in one transaction. */
+export function confirmOnboarding(body: OnboardingConfirm): Promise<OnboardingConfirmAnswer> {
+  return apiRequest<OnboardingConfirmAnswer>('/v1/me/onboarding/confirm', { auth: 'required', body });
 }
 
 // Community. Behind the `community` flag; the leaderboard also needs `community_leaderboard`. Every route
