@@ -3,7 +3,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { API_URL } from '@/api/client';
+import { API_URL, getEntitlements } from '@/api/client';
+import { mayUse } from '@/api/entitlements';
 import type { Plan } from '@/api/types';
 import { Segmented } from '@/components/choice';
 import { ChangePasswordForm, DeleteAccountForm, EmailVerificationStatus, EntitlementsLine } from '@/components/account-forms';
@@ -20,6 +21,7 @@ import { Screen } from '@/components/screen';
 import { Button, Panel, PanelHeading } from '@/components/states';
 import { Num, Txt } from '@/components/text';
 import { HELPLINE_ABOUT, HELPLINE_CHAT, HELPLINE_NOT_EMERGENCY, RESPONSIBLE_GAMBLING_LINE } from '@/helpline';
+import { useResource } from '@/hooks/use-resource';
 import { useTheme } from '@/hooks/use-theme';
 import { isReplay, isSynthetic, useMeta } from '@/providers/meta';
 import { useFlag } from '@/providers/flags';
@@ -29,6 +31,7 @@ import { useQuiet } from '@/providers/quiet';
 import { openLogin, useSession } from '@/providers/session';
 import { fontSize, space } from '@/theme';
 import type { OddsFormat } from '@/utils/format';
+import { COPY as ONBOARDING_COPY, ONBOARDING_FEATURE } from '@/utils/onboarding';
 
 const FORMATS: readonly { value: OddsFormat; label: string }[] = [
   { value: 'american', label: 'American' },
@@ -208,6 +211,19 @@ function Account() {
   );
 }
 
+/** F14: the way back into Import-First Setup, only while its flag is on and the account may use it. */
+function OnboardingEntry({ userId }: { userId: string }) {
+  const on = useFlag('onboarding');
+  return on ? <OnboardingLink userId={userId} /> : null;
+}
+
+function OnboardingLink({ userId }: { userId: string }) {
+  const router = useRouter();
+  const entitlements = useResource(`entitlements:${userId}`, getEntitlements);
+  if (!mayUse(entitlements.data, ONBOARDING_FEATURE)) return null;
+  return <Button label={ONBOARDING_COPY.settingsEntry} variant="secondary" onPress={() => router.push('/welcome')} />;
+}
+
 export function SettingsScreen({ confirmQuietEnd = null }: { confirmQuietEnd?: string | null } = {}) {
   const router = useRouter();
   const session = useSession();
@@ -249,6 +265,7 @@ export function SettingsScreen({ confirmQuietEnd = null }: { confirmQuietEnd?: s
           <View style={styles.block}>
             <PanelHeading title="Profile" description={PROFILE_SYNC_NOTE} />
             <ProfileSettingsForm userId={session.user.id} />
+            <OnboardingEntry userId={session.user.id} />
           </View>
         </Panel>
       ) : null}

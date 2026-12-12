@@ -172,3 +172,8 @@ export type TaxYearReport = Schemas['TaxYearReportOut'];
 export type SearchResult = Schemas['SearchResultOut'];
 export type SearchChoice = Schemas['SearchChoiceOut'];
 export type SearchRefine = Schemas['SearchRefineOut'];
+// Import-First Setup (flag `onboarding`, F14). The proposal writes nothing; the confirm stores what the user ticked.
+export type OnboardingProposal = Schemas['OnboardingProposalOut'];
+export type OnboardingProposalRequest = Schemas['OnboardingProposalIn'];
+export type OnboardingConfirm = Schemas['OnboardingConfirmIn'];
+export type OnboardingConfirmAnswer = Schemas['OnboardingConfirmOut'];

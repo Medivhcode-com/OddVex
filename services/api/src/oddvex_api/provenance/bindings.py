@@ -20,7 +20,7 @@ from pydantic import BaseModel
 #: and those the feature items add (F01: ``check_bet_slip``; F03: ``get_leak_report``,
 #: ``get_leak_report_breakdown`` and P0.1's ``get_bet_placement_prices``; F05:
 #: ``get_tax_year_report``; F12: the two open scorecard reads, ``get_scorecard_series``
-#: and ``list_scorecard_records``).
+#: and ``list_scorecard_records``; F14: ``propose_onboarding``).
 SCOPE_OPERATIONS: frozenset[str] = frozenset(
     {
         "list_events",
@@ -54,6 +54,8 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
         # F12 open scorecards: a series' summary and its records.
         "get_scorecard_series",
         "list_scorecard_records",
+        # F14 import-first setup: the proposal (its unit size).
+        "propose_onboarding",
     }
 )
 
@@ -181,6 +183,11 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
     "dismiss_inbox_exception": _INBOX,
     "list_inbox_resolutions": _INBOX,
     "revert_inbox_resolution": _INBOX,
+    "confirm_onboarding": (
+        "P0.4",
+        "Profile settings the user confirmed and the document's version counter, and "
+        "watchlist identifiers: no calculation.",
+    ),
     "get_today": (
         "F07",
         "Its numbers are embedded BetOut and EventSummaryOut objects built by bet_out and "

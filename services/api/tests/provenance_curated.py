@@ -3528,3 +3528,48 @@ CURATED["records.loss_estimate"] = [
         {"status": "no_rule_for_year", "loss_cap": None, "losses": "10.00", "wagers": 1},
     ),
 ]
+
+# F14: the median stake, rounded to the cent half up.
+CURATED["onboarding.unit_size"] = [
+    ({"stakes": []}, {"unit_size": None, "sample_size": 0, "reason": "no_stakes"}),
+    ({"stakes": ["20.00"]}, {"unit_size": 20.0, "sample_size": 1, "reason": None}),
+    # The fixture's ten stakes, sorted 10, 12, 15, 20, 20, 25, 25, 30, 35, 40: (20 + 25) / 2.
+    (
+        {
+            "stakes": [
+                "35.00",
+                "20.00",
+                "12.00",
+                "25.00",
+                "15.00",
+                "40.00",
+                "10.00",
+                "30.00",
+                "20.00",
+                "25.00",
+            ]
+        },
+        {"unit_size": 22.5, "sample_size": 10, "reason": None},
+    ),
+    # (0.01 + 0.02) / 2 = 0.015: 0.02 by half up and by half even alike.
+    ({"stakes": ["0.01", "0.02"]}, {"unit_size": 0.02, "sample_size": 2}),
+    # (0.02 + 0.03) / 2 = 0.025: half up gives 0.03, half even would give 0.02.
+    ({"stakes": ["0.02", "0.03"]}, {"unit_size": 0.03, "sample_size": 2, "reason": None}),
+    ({"stakes": ["5.00", "9.00", "7.00"]}, {"unit_size": 7.0, "sample_size": 3}),
+    ({"stakes": ["2000000.00"]}, {"unit_size": None, "sample_size": 1, "reason": "out_of_range"}),
+    ({"stakes": ["1000000.00"]}, {"unit_size": 1000000.0, "reason": None}),
+    ({"stakes": ["1000000.01"]}, {"unit_size": None, "reason": "out_of_range"}),
+    ({"stakes": ["0.00"]}, {"unit_size": None, "reason": "out_of_range"}),
+    # A median of 31 digits, more than a cent can be rounded at with 28 significant digits
+    # (a pasted slip's stake can be that long): out of range, not an error.
+    (
+        {"stakes": ["1" + "0" * 30 + ".00"]},
+        {"unit_size": None, "sample_size": 1, "reason": "out_of_range"},
+    ),
+    (
+        {"stakes": ["5.00", "1" + "0" * 30 + ".00", "1" + "0" * 30 + ".00"]},
+        {"unit_size": None, "sample_size": 3, "reason": "out_of_range"},
+    ),
+    # Half a cent above the ceiling: 1,000,000.005 rounds up to 1,000,000.01.
+    ({"stakes": ["1000000.00", "1000000.01"]}, {"unit_size": None, "reason": "out_of_range"}),
+]

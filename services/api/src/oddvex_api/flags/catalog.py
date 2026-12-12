@@ -220,6 +220,13 @@ _SPECS = (
         "market's page. When a phrase fits more than one, it asks the user to choose; when "
         "OddVex does not carry the market, it says so. Shows no prices.",
     ),
+    FlagSpec(
+        "onboarding",
+        False,
+        "Import-first setup: after sign-up, connect a sportsbook account or paste one bet "
+        "slip, review suggested settings and save the ones you choose. Needs "
+        "profile_settings. Off by default.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

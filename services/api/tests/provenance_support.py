@@ -394,12 +394,15 @@ ITEM_FLAGS = (
     "snapshot_archive",
     "consensus_stress",
     "trend_stress",
+    "onboarding",
+    "profile_settings",
 )
 ITEM_OPERATIONS = (
     "check_bet_slip",
     "get_leak_report",
     "get_leak_report_breakdown",
     "get_bet_placement_prices",
+    "propose_onboarding",
 )
 ITEM_CASES: list[Case] = [
     # F01: three priced legs of three games (a total, a moneyline and a spread), with the
@@ -458,6 +461,28 @@ ITEM_CASES: list[Case] = [
         "get_player_props",
         path="/v1/players/plr_nhl_frh_1/props",
         params={"market": "shots", "window": "5", "trend_stress": "true"},
+    ),
+    # F14: the unit size proposed from the mock sync account's ten imported bets, and from
+    # one slip.
+    Case(
+        "onboarding_bets",
+        "propose_onboarding",
+        "POST",
+        "/v1/me/onboarding/proposal",
+        body={"source": "bets"},
+        account="sync",
+    ),
+    Case(
+        "onboarding_slip",
+        "propose_onboarding",
+        "POST",
+        "/v1/me/onboarding/proposal",
+        body={
+            "source": "slip",
+            "text": "Winterbourne Lodestars ML -120 (vs Frostholm Glaciers)\nStake $25\n"
+            "Book: Northline",
+        },
+        account="main",
     ),
 ]
 

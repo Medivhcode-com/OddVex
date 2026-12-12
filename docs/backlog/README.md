@@ -47,7 +47,7 @@ Status values: Not started, In progress, Merged, Blocked (with the owner questio
 | F11 | Quiet Mode | 1 | — | [MED-88](https://linear.app/medivh-code-team/issue/MED-88/f11-quiet-mode) | Merged | [#47](https://github.com/Medivhcode-com/OddVex/pull/47) |
 | F12 | Open Scorecards | 1 | — | [MED-89](https://linear.app/medivh-code-team/issue/MED-89/f12-open-scorecards) | Merged | [#48](https://github.com/Medivhcode-com/OddVex/pull/48) |
 | F13 | Plain-English Market Search | 1 | — | [MED-90](https://linear.app/medivh-code-team/issue/MED-90/f13-plain-english-market-search) | Merged | [#49](https://github.com/Medivhcode-com/OddVex/pull/49) |
-| F14 | Import-First Setup | 1 | — | [MED-91](https://linear.app/medivh-code-team/issue/MED-91/f14-import-first-setup) | Not started | — |
+| F14 | Import-First Setup | 1 | — | [MED-91](https://linear.app/medivh-code-team/issue/MED-91/f14-import-first-setup) | Merged | [#50](https://github.com/Medivhcode-com/OddVex/pull/50) |
 | F15 | Bet Tags & Source Scorecard | 1 | — | [MED-92](https://linear.app/medivh-code-team/issue/MED-92/f15-bet-tags-and-source-scorecard) | Not started | — |
 | F16 | State & Coverage | 2 | P0.4, P0.5 | [MED-93](https://linear.app/medivh-code-team/issue/MED-93/f16-state-and-coverage) | Not started | — |
 | F17 | Lineup Check & Line Move Notes | 2 | — | [MED-94](https://linear.app/medivh-code-team/issue/MED-94/f17-lineup-check-and-line-move-notes) | Not started | — |

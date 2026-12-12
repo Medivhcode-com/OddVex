@@ -11,7 +11,7 @@ import random
 from typing import Any
 
 from ..quant import calculators as calc
-from ..quant import checkbet, dollars, leak, market, placement, props, records
+from ..quant import checkbet, dollars, leak, market, onboarding, placement, props, records
 from ..quant import scorecard as sc
 from ..quant import tracker_bets as t
 from . import samplers as s
@@ -921,4 +921,29 @@ _S = (
 
 # ------------------------------------------------------- open scorecards (F12)
 for _method in _S:
+    register(_method)
+
+
+# --------------------------------------------------- import-first setup (F14)
+
+
+def _stakes_sample(rng: random.Random) -> dict[str, Any]:
+    return {"stakes": [s.money_text(rng) for _ in range(s.whole(rng, 0, 100))]}
+
+
+_F14 = (
+    Method(
+        "onboarding.unit_size",
+        1,
+        onboarding.unit_size,
+        ("stakes",),
+        onboarding.UNIT_SIZE_OUTPUTS,
+        "The median of the stakes (the mean of the two middle stakes when the count is "
+        "even), rounded to the cent half up; null below 0.01 or above 1,000,000, and with "
+        "no stake.",
+        _stakes_sample,
+    ),
+)
+
+for _method in _F14:
     register(_method)

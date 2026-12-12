@@ -1615,6 +1615,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/onboarding/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save the settings, sportsbooks and teams you chose
+         * @description Writes only what the body carries, in one transaction: the profile fields sent (`state`, `unit_size`), the sportsbooks in `books_add` added to those already held (books are added, never removed: a stored book the data provider no longer lists stays stored and counts toward the 20), and the teams in `watchlist` followed. Everything is checked before anything is written, and a confirm that fails saves nothing. Sending the same body again changes nothing. Behind the `onboarding` and `profile_settings` flags (404 `feature_disabled` naming the flag while either is off) and the `onboarding` entitlement, which every plan includes.
+         */
+        post: operations["confirm_onboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/onboarding/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggested settings from your recent bets or one bet slip
+         * @description Reads the user's 100 most recent bets in the tracker (`source` `bets`, for example right after a sportsbook account was connected and imported) or one pasted bet slip (`source` `slip`, read once and not kept) and suggests sportsbooks, teams to follow and a unit size, for the user to confirm. **Writes nothing**: nothing is saved until `POST /v1/me/onboarding/confirm`. The state is never suggested: no bet says where it was placed. The unit size is the median stake of the bets counted (`onboarding.unit_size`), the user's usual stake, not a limit or a recommendation. One proposal per account at a time, and proposals count toward Check My Bet's per-address limit (20 a minute by default): both read with the same slip parser and team matcher. Behind the `onboarding` and `profile_settings` flags (404 `feature_disabled` naming the flag while either is off) and the `onboarding` entitlement, which every plan includes.
+         */
+        post: operations["propose_onboarding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/password": {
         parameters: {
             query?: never;
@@ -4099,6 +4139,18 @@ export interface components {
             price: components["schemas"]["PriceOut"];
             sportsbook: components["schemas"]["SportsbookRef"];
         };
+        /**
+         * BookProposalOut
+         * @description A sportsbook of the data provider named by the bets, not yet in the profile.
+         */
+        BookProposalOut: {
+            /** Bets */
+            bets: number;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
         /** BreakdownRowOut */
         BreakdownRowOut: {
             /** Bets */
@@ -4453,6 +4505,27 @@ export interface components {
             win_rate_interval?: components["schemas"]["WinRateIntervalOut"] | null;
             /** Wins */
             wins: number;
+        };
+        /** ConfirmedWatchItemOut */
+        ConfirmedWatchItemOut: {
+            /**
+             * Created
+             * @description False when the team was already followed.
+             */
+            created: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "team";
+            /** Label */
+            label: string;
+            /** League */
+            league: string | null;
+            /** Ref Id */
+            ref_id: string;
         };
         /** ConsensusOut */
         ConsensusOut: {
@@ -6943,6 +7016,104 @@ export interface components {
             name: string;
             price: components["schemas"]["PriceOut"];
         };
+        /**
+         * OnboardingConfirmIn
+         * @description Exactly what the user ticked. Only what is sent is stored.
+         */
+        OnboardingConfirmIn: {
+            /**
+             * Books Add
+             * @description Sportsbook keys to add to the profile's books. Added, never replacing the books already held; at most 20 books in all.
+             */
+            books_add?: string[];
+            profile?: components["schemas"]["OnboardingProfileIn"] | null;
+            /**
+             * Watchlist
+             * @description Teams to follow, at most 10.
+             */
+            watchlist?: components["schemas"]["WatchTeamIn"][];
+        };
+        /** OnboardingConfirmOut */
+        OnboardingConfirmOut: {
+            /** @description The profile as `GET /v1/me/profile` answers it after the confirm. */
+            profile: components["schemas"]["ProfileSettingsOut"];
+            /** Watchlist */
+            watchlist: components["schemas"]["ConfirmedWatchItemOut"][];
+        };
+        /**
+         * OnboardingProfileIn
+         * @description The profile fields to store; only those sent change.
+         */
+        OnboardingProfileIn: {
+            /**
+             * State
+             * @description A US state code, or `unknown`. Not checked against the user's location.
+             * @enum {string}
+             */
+            state?: "unknown" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /**
+             * Unit Size
+             * @description US dollars in whole cents, stored exactly as sent. Null clears it. An amount with more than two decimals (a fraction of a cent) is a 422 `invalid_unit_size`, never rounded.
+             */
+            unit_size?: number | null;
+        };
+        /**
+         * OnboardingProposalIn
+         * @description Where the proposals come from: the user's recent bets (after a sportsbook account
+         *     was connected and imported) or one pasted bet slip, which is read once and not kept.
+         */
+        OnboardingProposalIn: {
+            /**
+             * Source
+             * @description `bets`: the user's 100 most recent bets in the tracker. `slip`: the bet slip in `text`.
+             * @enum {string}
+             */
+            source: "bets" | "slip";
+            /**
+             * Text
+             * @description Only with `source` `slip`: one bet slip as text, one leg per line, read as Check My Bet reads it (at most 40 lines of 200 characters). Not stored, not logged.
+             */
+            text?: string | null;
+        };
+        /**
+         * OnboardingProposalOut
+         * @description Proposals for the user to confirm. Nothing is stored by this answer.
+         */
+        OnboardingProposalOut: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /** Bets Considered */
+            bets_considered: number;
+            /** Books */
+            books: components["schemas"]["BookProposalOut"][];
+            /** Books Already Held */
+            books_already_held: number;
+            /** Books More */
+            books_more: number;
+            /**
+             * Data Mode
+             * @enum {string}
+             */
+            data_mode: "synthetic" | "replay";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "bets" | "slip";
+            state: components["schemas"]["StateProposalOut"];
+            /** Teams */
+            teams: components["schemas"]["TeamProposalOut"][];
+            /** Teams Already Watched */
+            teams_already_watched: number;
+            /** Teams More */
+            teams_more: number;
+            unit_size: components["schemas"]["UnitSizeProposalOut"];
+            /** Unmatched Sportsbooks */
+            unmatched_sportsbooks: components["schemas"]["UnmatchedSportsbookOut"][];
+        };
         /** OpenBetsCardOut */
         OpenBetsCardOut: {
             /** Body */
@@ -9191,6 +9362,27 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** StateProposalOut */
+        StateProposalOut: {
+            /**
+             * Current
+             * @description The state stored in the profile, `unknown` when none is set.
+             * @enum {string}
+             */
+            current: "unknown" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY";
+            /**
+             * Reason
+             * @constant
+             */
+            reason: "not_derivable";
+            /** Reason Text */
+            reason_text: string;
+            /**
+             * Suggested
+             * @description Always null: nothing in a bet says where it was placed.
+             */
+            suggested: ("unknown" | "AL" | "AK" | "AZ" | "AR" | "CA" | "CO" | "CT" | "DE" | "DC" | "FL" | "GA" | "HI" | "ID" | "IL" | "IN" | "IA" | "KS" | "KY" | "LA" | "ME" | "MD" | "MA" | "MI" | "MN" | "MS" | "MO" | "MT" | "NE" | "NV" | "NH" | "NJ" | "NM" | "NY" | "NC" | "ND" | "OH" | "OK" | "OR" | "PA" | "RI" | "SC" | "SD" | "TN" | "TX" | "UT" | "VT" | "VA" | "WA" | "WV" | "WI" | "WY") | null;
+        };
         /** StatementColumnsIn */
         StatementColumnsIn: {
             /** Date */
@@ -9669,6 +9861,23 @@ export interface components {
             time_zone: "America/New_York" | "America/Chicago" | "America/Denver" | "America/Phoenix" | "America/Los_Angeles" | "America/Anchorage" | "Pacific/Honolulu" | "UTC";
             totals: components["schemas"]["RecordsTotalsOut"];
         };
+        /**
+         * TeamProposalOut
+         * @description A team named by the bets, not yet followed.
+         */
+        TeamProposalOut: {
+            /**
+             * Bets
+             * @description How many of the bets counted name the team.
+             */
+            bets: number;
+            /** League */
+            league: string;
+            /** Name */
+            name: string;
+            /** Team Id */
+            team_id: string;
+        };
         /** TeamRef */
         TeamRef: {
             /** Abbreviation */
@@ -9891,6 +10100,50 @@ export interface components {
              */
             verdict: "no_games" | "fragile_both" | "fragile_loo" | "fragile_ot" | "holds_ot_unknown" | "holds";
         };
+        /**
+         * UnitSizeProposalOut
+         * @description The proposed unit size: the user's usual stake, from the stakes of the bets counted.
+         */
+        UnitSizeProposalOut: {
+            /**
+             * Amount
+             * @description US dollars. Null when no stake was counted or the median is out of range.
+             */
+            amount: number | null;
+            /**
+             * Bets From
+             * @description When the oldest bet counted was placed. Null for a slip.
+             */
+            bets_from: string | null;
+            /**
+             * Bets To
+             * @description When the newest bet counted was placed. Null for a slip.
+             */
+            bets_to: string | null;
+            /** Method */
+            method: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /** Reason */
+            reason: ("no_stakes" | "out_of_range") | null;
+            /**
+             * Sample Size
+             * @description How many stakes were counted.
+             */
+            sample_size: number;
+        };
+        /**
+         * UnmatchedSportsbookOut
+         * @description A sportsbook name from the bets that is not one of the data provider's sportsbooks.
+         */
+        UnmatchedSportsbookOut: {
+            /** Bets */
+            bets: number;
+            /**
+             * Name
+             * @description The first spelling seen.
+             */
+            name: string;
+        };
         /** UnreadCountOut */
         UnreadCountOut: {
             /** Unread Count */
@@ -10017,6 +10270,19 @@ export interface components {
              * @description Largest edge first.
              */
             rows: components["schemas"]["ValueRowOut"][];
+        };
+        /** WatchTeamIn */
+        WatchTeamIn: {
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "team";
+            /**
+             * Ref Id
+             * @description A team id of the data routes.
+             */
+            ref_id: string;
         };
         /** WatchlistGameCardOut */
         WatchlistGameCardOut: {
@@ -15261,6 +15527,138 @@ export interface operations {
             };
             /** @description Validation error */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_onboarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingConfirmOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The watchlist would be over its limit */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    propose_onboarding: {
+        parameters: {
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingProposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingProposalOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A feature flag is off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

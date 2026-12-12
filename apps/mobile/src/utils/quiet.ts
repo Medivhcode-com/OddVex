@@ -96,6 +96,8 @@ export const QUIET_ROUTES: Readonly<Record<string, QuietRoute>> = {
   '(tabs)/(tracker)/records': kept('Your own bets and records.'),
   // F12 open scorecards: past records; the screen says when the API withheld them.
   '(tabs)/(tools)/scorecards': kept('Past records of the value method, not current prices; during a break the API withholds every figure and record (OQ-106).'),
+  // F14 Import-First Setup: account setup from the user's own bets; it shows no prices, lines or opportunities.
+  welcome: kept('Account setup from your own bets: suggested sportsbooks, teams to follow and a usual stake, with no prices.'),
   login: kept(ACCOUNT),
   signup: kept(ACCOUNT),
   'forgot-password': kept(ACCOUNT),

@@ -42,6 +42,7 @@ jest.mock('@/screens/sync-inbox', () => jest.requireActual<typeof import('@/test
 jest.mock('@/screens/tools', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/tools')));
 jest.mock('@/screens/tracker', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/tracker')));
 jest.mock('@/screens/value', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/value')));
+jest.mock('@/screens/welcome', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/welcome')));
 
 type Dirent = { name: string; isDirectory(): boolean };
 type Fs = { readdirSync(path: string, options: { withFileTypes: true }): Dirent[]; readFileSync(path: string, encoding: 'utf8'): string };

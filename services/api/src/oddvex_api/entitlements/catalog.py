@@ -132,4 +132,6 @@ CATALOG: dict[str, Feature] = {
     "trend_stress": _same_for_everyone(Entitlement(True)),
     "scorecards": _same_for_everyone(Entitlement(True)),
     "market_search": _same_for_everyone(Entitlement(True)),
+    # F14 Import-First Setup (Tier: free): the same for every user tier.
+    "onboarding": _same_for_everyone(Entitlement(True)),
 }

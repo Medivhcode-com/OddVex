@@ -225,6 +225,44 @@ def update_profile(
     return _write(session, user_id, now, lambda _: wanted)
 
 
+def update_profile_adding_books(
+    session: Session,
+    provider: SportsDataProvider,
+    user_id: str,
+    body: ProfileSettingsUpdate | None,
+    books_add: list[str],
+    now: datetime,
+) -> tuple[ProfileSettings | None, list[str]]:
+    """Store the fields ``body`` carried, as :func:`update_profile` does, and add the
+    sportsbooks ``books_add`` to the books held, in the same write (F14's confirm).
+
+    Added, never replaced: every stored key stays stored, a key the provider no longer has
+    included (:func:`~.reader.held_books` hides such a key; ``books_held`` sent to
+    :func:`update_profile` drops it). The list becomes the provider's keys in its order,
+    then the stored keys it no longer has, in their stored order; when every key of
+    ``books_add`` is already stored it is not touched. 422 ``unknown_sportsbook`` for a key
+    of ``books_add`` the provider does not have. How many books may be held is the
+    caller's check. ``body`` must not carry ``books_held``."""
+    sent = body.sent() if body is not None else {}
+    if "books_held" in sent:
+        raise ValueError("books_held is replaced with update_profile, not added to")
+    adding = _books(provider, books_add)
+    known = [book.key for book in provider.list_sportsbooks()]
+    fields: dict[str, Any] = {
+        name: _unit_size(value) if name == "unit_size" else value for name, value in sent.items()
+    }
+
+    def wanted(current: Stored) -> dict[str, Any]:
+        stored = list(current["books_held"] or ())
+        if set(adding) <= set(stored):
+            return fields
+        keep = set(stored) | set(adding)
+        listed = [key for key in known if key in keep]
+        return {**fields, "books_held": listed + [key for key in stored if key not in known]}
+
+    return _write(session, user_id, now, wanted)
+
+
 # -------------------------------------------------- quiet and plan state (F11, F23)
 def set_quiet(
     session: Session,

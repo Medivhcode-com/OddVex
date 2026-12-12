@@ -149,6 +149,11 @@
   "seeded_sha256": "586422bf111005b670d45a066fcfd25ae8950c46de258f249532315b51c1cf05",
   "vectors_sha256": "b049d3439f9b2317af955da0da8e3d75bff171f75739b91a2b8ef38023c4ba02"
  },
+ "onboarding.unit_size@1": {
+  "retired": false,
+  "seeded_sha256": "b609f7698c9de307e7cab1ac45442c44dc60ec6048c727ef87a3ccb68e3b765e",
+  "vectors_sha256": "035b3e77cc6c24704e567ffb475479558806bd0a018b73f86f7e65fd6bc777fc"
+ },
  "prop.averages@1": {
   "retired": false,
   "seeded_sha256": "2d5b4cd906ca3bd7c81bb58dfe7fa386a1479ae140dd812c39610f8095fcd789",

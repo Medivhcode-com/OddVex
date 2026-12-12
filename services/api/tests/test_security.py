@@ -364,6 +364,9 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # Market search (F13) is behind ``market_search`` (off); with the flag on it is
         # public with an optional token, like the assistant (``test_market_search.py``).
         "/v1/search",
+        # Import-First Setup (F14) is behind ``onboarding`` (off) in the same way;
+        # ``test_onboarding_api.py`` repeats it with the flags on.
+        "/v1/me/onboarding",
     )
     #: Quiet Mode (F11): reading it and starting a break are behind ``quiet_mode`` (off),
     #: but ending a break is never refused for a flag, so ``PUT`` is checked for its token
