@@ -33,6 +33,13 @@ import type {
   BetCreate,
   BetSettle,
   BetSummary,
+  BetTag,
+  BetTagConditions,
+  BetTagList,
+  BetTagRule,
+  BetTagRuleApply,
+  BetTagRuleCreated,
+  BetTagsOfBet,
   BetUpdate,
   Book,
   ClvResult,
@@ -83,6 +90,7 @@ import type {
   SyncInboxResolutionPage,
   SyncProvider,
   SyncRun,
+  TagResults,
   TaxYearReport,
   User,
   ValueScreen,
@@ -487,18 +495,22 @@ export function confirmPasswordReset(token: string, newPassword: string): Promis
 
 /**
  * The user's bets, most recently placed first. `status` narrows to open (`pending`) or settled bets; `limit`
- * (the API allows up to 1,000 and defaults to 500) and `offset` page through them.
+ * (the API allows up to 1,000 and defaults to 500) and `offset` page through them. `include_tags` and `tag` are
+ * F15's (bet tags on only): left out, the request is exactly the one before bet tags.
  */
 export function getBets(
-  filters: { status?: 'pending' | 'settled'; limit?: number; offset?: number } = {},
+  filters: { status?: 'pending' | 'settled'; limit?: number; offset?: number } & BetTagQuery = {},
   signal?: AbortSignal,
 ): Promise<Bet[]> {
   return apiRequest<Bet[]>('/v1/bets', {
     auth: 'required',
-    query: { status: filters.status, limit: filters.limit, offset: filters.offset },
+    query: { status: filters.status, limit: filters.limit, offset: filters.offset, include_tags: filters.include_tags, tag: filters.tag },
     signal,
   });
 }
+
+/** F15's additions to a `/v1/bets` read: each bet's `tag_ids`, and only the bets carrying one tag. */
+export type BetTagQuery = { include_tags?: true; tag?: string };
 
 export function getBetSummary(signal?: AbortSignal): Promise<BetSummary> {
   return apiRequest<BetSummary>('/v1/bets/summary', { auth: 'required', signal });
@@ -673,6 +685,55 @@ export function getInboxResolutions(signal?: AbortSignal): Promise<SyncInboxReso
 
 export function revertInboxResolution(resolutionId: string): Promise<SyncInboxResolution> {
   return apiRequest<SyncInboxResolution>(`/v1/sync/inbox/resolutions/${id(resolutionId)}/revert`, { method: 'POST', auth: 'required' });
+}
+
+// Bet tags (F15), behind the `bet_tags` flag (404 `feature_disabled` while it is off). The API decides what the
+// plan allows and answers with a message to show as it is. CSV export and import are on the web only.
+
+export function getBetTags(signal?: AbortSignal): Promise<BetTagList> {
+  return apiRequest<BetTagList>('/v1/bet-tags', { auth: 'required', signal });
+}
+
+export function createBetTag(name: string): Promise<BetTag> {
+  return apiRequest<BetTag>('/v1/bet-tags', { auth: 'required', body: { name } });
+}
+
+export function renameBetTag(tagId: string, name: string): Promise<BetTag> {
+  return apiRequest<BetTag>(`/v1/bet-tags/${id(tagId)}`, { method: 'PATCH', auth: 'required', body: { name } });
+}
+
+export function deleteBetTag(tagId: string): Promise<void> {
+  return apiRequest<void>(`/v1/bet-tags/${id(tagId)}`, { method: 'DELETE', auth: 'required' });
+}
+
+/** Replaces the bet's tags (at most 5; `[]` removes them all). */
+export function setBetTags(betId: string, tagIds: readonly string[]): Promise<BetTagsOfBet> {
+  return apiRequest<BetTagsOfBet>(`/v1/bets/${id(betId)}/tags`, { method: 'PUT', auth: 'required', body: { tag_ids: tagIds } });
+}
+
+export function getBetTagRules(signal?: AbortSignal): Promise<BetTagRule[]> {
+  return apiRequest<BetTagRule[]>('/v1/bet-tags/rules', { auth: 'required', signal });
+}
+
+/** A bulk rule. With `apply_to_existing` the matching bets already in the account are tagged too. */
+export function createBetTagRule(tagId: string, conditions: BetTagConditions): Promise<BetTagRuleCreated> {
+  return apiRequest<BetTagRuleCreated>('/v1/bet-tags/rules', {
+    auth: 'required',
+    body: { tag_id: tagId, conditions, apply_to_existing: true },
+  });
+}
+
+export function deleteBetTagRule(ruleId: string): Promise<void> {
+  return apiRequest<void>(`/v1/bet-tags/rules/${id(ruleId)}`, { method: 'DELETE', auth: 'required' });
+}
+
+export function applyBetTagRule(ruleId: string): Promise<BetTagRuleApply> {
+  return apiRequest<BetTagRuleApply>(`/v1/bet-tags/rules/${id(ruleId)}/apply`, { auth: 'required', body: {} });
+}
+
+/** ROI, its 95% range and average CLV per tag (`tracker.tag_results`); every figure is the API's. */
+export function getTagResults(signal?: AbortSignal): Promise<TagResults> {
+  return apiRequest<TagResults>('/v1/bet-tags/results', { auth: 'required', signal });
 }
 
 // Alerts and notifications. In-app only: there is no push, and no background worker. The API evaluates the

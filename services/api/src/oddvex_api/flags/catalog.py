@@ -227,6 +227,13 @@ _SPECS = (
         "slip, review suggested settings and save the ones you choose. Needs "
         "profile_settings. Off by default.",
     ),
+    FlagSpec(
+        "bet_tags",
+        False,
+        "Bet tags: label your bets by hand or with rules, filter the tracker by tag, see "
+        "results by tag, and export or import your bets as CSV with their tags. Off by "
+        "default.",
+    ),
 )
 
 KNOWN_FLAGS: dict[str, FlagSpec] = {spec.key: spec for spec in _SPECS}

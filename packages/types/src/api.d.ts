@@ -761,6 +761,135 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bet-tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your bet tags, with how many bets carry each
+         * @description Tags are private labels for your own bets. Listed in name order. `limits` gives the caps that apply whatever the plan.
+         */
+        get: operations["list_bet_tags"];
+        put?: never;
+        /**
+         * Create a tag
+         * @description The free plan includes a set number of tags (`GET /v1/me/entitlements`, feature `bet_tags`): beyond it this answers 403 `allowance_reached`. Every account holds at most 100 tags (409 `tag_limit_reached`). A name already used, whatever its case or spacing, is 409 `tag_name_taken` (accents count); a name that cannot be stored is 422 `invalid_tag_name` with `details.reason`.
+         */
+        post: operations["create_bet_tag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bet-tags/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * ROI with a 95% interval and average CLV for each of your tags
+         * @description Computed from your settled bets only, by `tracker.tag_results`. A tag's money figures need `min_settled_bets` settled bets that are not void and have a recorded amount (`counted`); below that `status` is `not_enough_data` and they are null. Average CLV has its own sample (`clv_sample`) against the same threshold. Rows are in tag name order. Past results do not predict future results.
+         */
+        get: operations["get_bet_tag_results"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bet-tags/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your bulk tag rules, oldest first
+         * @description Listed whatever the plan, so rules kept after a downgrade can be seen and deleted.
+         */
+        get: operations["list_bet_tag_rules"];
+        put?: never;
+        /**
+         * Create a bulk tag rule
+         * @description A rule tags every bet that meets all of its conditions: the bets already in your account (unless `apply_to_existing` is false) and the bets each later sync imports. Text conditions match whatever the case and spacing (accents count); `market` matches any leg. A bet carries at most 5 tags: matching bets that already carry 5 are counted in `skipped_full`. At most 20 rules (409 `rule_limit_reached`); the same rule twice is 409 `rule_exists`; no condition is 422 `invalid_rule`.
+         */
+        post: operations["create_bet_tag_rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bet-tags/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a bulk tag rule
+         * @description The tags it gave stay on their bets.
+         */
+        delete: operations["delete_bet_tag_rule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bet-tags/rules/{rule_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a bulk tag rule to every bet in your account
+         * @description Adds the rule's tag to every matching bet; running it again adds nothing new.
+         */
+        post: operations["apply_bet_tag_rule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bet-tags/{tag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a tag
+         * @description Removes the tag from every bet and deletes its rules. The bets are kept.
+         */
+        delete: operations["delete_bet_tag"];
+        options?: never;
+        head?: never;
+        /** Rename a tag */
+        patch: operations["rename_bet_tag"];
+        trace?: never;
+    };
     "/v1/bets": {
         parameters: {
             query?: never;
@@ -773,6 +902,8 @@ export interface paths {
          * @description Filters combine with AND. `market` matches bets with at least one leg in that market. `sort` takes a field name, prefixed with `-` for descending; bets without a profit (pending) sort last either way.
          *
          *     The page is one JSON array, as documented, but it is streamed: the bets are read and sent a batch at a time, so the response has no `Content-Length`. Read it to the end and parse it once. Which bets are on the page, and their order, is decided when the request starts. One account can have `ODDVEX_RATE_LIMIT_USER_STREAMS_AT_ONCE` (default 8) streamed responses in progress at the same moment, this list and the data export together: one more answers 429 `rate_limited` with `Retry-After`.
+         *
+         *     While bet tags are on (`bet_tags` flag), `tag` keeps the bets carrying that tag (another account's or a missing tag is 404) and `include_tags=true` adds `tag_ids` to each bet. While the flag is off both are ignored, whatever they hold, as any unknown query value is.
          */
         get: operations["list_bets"];
         put?: never;
@@ -853,6 +984,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bets/export-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your bets as CSV, with their tags, a page at a time
+         * @description Format `oddvex-bets-csv-1`: one row per bet, the stored values as text, tags in `tag_1` to `tag_5`, legs in 20 column groups. Bets are in the order they were placed. The page without `cursor` starts with a byte order mark and the header; send `next_cursor` back as `cursor` until it is null and join the pages. A text cell that a spreadsheet would read as a formula is written with a `'` in front. Pages are separate reads: a bet changed between pages appears in its old or new form. One export page or import per account at a time (429). Behind the `bet_tags` flag.
+         */
+        get: operations["export_bets_csv"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bets/import-csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import bets and their tags from an OddVex CSV export
+         * @description Takes one part of an `oddvex-bets-csv-1` file (header row first) in a JSON body under the request size limit; split a larger file at record boundaries and send each part's `first_row`. All or nothing per part: any problem answers 422 `csv_invalid` with `details.problems` (`row` in the whole file, `column`, `code`, `message`; at most 50, `details.more` counts the rest) and nothing is saved. A row whose bet is already in your account is not changed, but its tags are added to that bet, so importing the same file again is harmless. Imported bets are recorded as you exported them; nothing is looked up again. New tags count against your plan's tags (403 `allowance_reached`) and the 100-tag cap (409); the bet cap is 409 `bet_limit_reached`. One export page or import per account at a time (429). Behind the `bet_tags` flag.
+         */
+        post: operations["import_bets_csv"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bets/summary": {
         parameters: {
             query?: never;
@@ -926,6 +1097,26 @@ export interface paths {
          * @description Settling an already settled bet overwrites the earlier result (for corrections). The change is recorded in the audit log. A result whose payout is above 999999999999.99 is refused with 422 `payout_out_of_range` and the bet is left as it was. Counts towards the per-user write limit (429 `rate_limited` with `Retry-After`).
          */
         post: operations["settle_bet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bets/{bet_id}/tags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a bet's tags
+         * @description Replaces the bet's tags with the ones given (at most 5; 422 `too_many_tags`). A repeated id is 422 `repeated_tag`; an id that is not one of your tags is 404.
+         */
+        put: operations["set_bet_tags"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2579,6 +2770,16 @@ export interface components {
              * @description Your own audit entries, oldest first, including this export.
              */
             audit_log: components["schemas"]["ExportAuditEntryOut"][];
+            /**
+             * Bet Tag Links
+             * @description Bet tags (F15): which of your bets carries which tag, and how it was given (hand, rule or import). Null when you have no tag. Added later; optional for older clients.
+             */
+            bet_tag_links?: components["schemas"]["ExportBetTagLinkOut"][] | null;
+            /**
+             * Bet Tags
+             * @description Bet tags (F15): your tags in name order, each with its bulk rules. Null when you have no tag. Added later; optional for older clients.
+             */
+            bet_tags?: components["schemas"]["ExportBetTagOut"][] | null;
             /** Bets */
             bets: components["schemas"]["ExportedBetOut"][];
             /** @description Your community data: profile, picks, comments, who you follow, likes, blocks and reports you made. Added later; optional for older clients. */
@@ -3640,6 +3841,73 @@ export interface components {
              */
             stake: number;
         };
+        /** BetCsvImportIn */
+        BetCsvImportIn: {
+            /**
+             * Csv
+             * @description One part of an `oddvex-bets-csv-1` file, header row first.
+             */
+            csv: string;
+            /**
+             * First Row
+             * @description The row of the whole file (header = row 1) that this part's first bet is on.
+             * @default 2
+             */
+            first_row: number;
+        };
+        /** BetCsvImportOut */
+        BetCsvImportOut: {
+            /**
+             * Duplicates
+             * @description Rows whose bet is already in your account; not changed.
+             */
+            duplicates: number;
+            /** Imported */
+            imported: number;
+            /** Message */
+            message: string;
+            /** Rows */
+            rows: number;
+            /** Tags Created */
+            tags_created: number;
+            /** Tags Linked */
+            tags_linked: number;
+            /**
+             * Tags Linked To Duplicates
+             * @description Tags from the file added to bets already in your account.
+             */
+            tags_linked_to_duplicates: number;
+            /**
+             * Tags Skipped Full
+             * @description Tags from the file not added to a bet already in your account, because that bet already carries 5 tags. The tags are still created.
+             */
+            tags_skipped_full: number;
+        };
+        /** BetCsvPageOut */
+        BetCsvPageOut: {
+            /**
+             * Csv
+             * @description RFC 4180 text, CRLF line ends. The page without a cursor starts with a byte order mark and the header row; later pages hold data rows only, so the pages join into one file.
+             */
+            csv: string;
+            /** Filename */
+            filename: string;
+            /**
+             * Format
+             * @constant
+             */
+            format: "oddvex-bets-csv-1";
+            /**
+             * Next Cursor
+             * @description Send it as `cursor` for the next page; null on the last.
+             */
+            next_cursor?: string | null;
+            /**
+             * Rows
+             * @description Bets on this page (at most 100).
+             */
+            rows: number;
+        };
         /** BetDraftLegOut */
         BetDraftLegOut: {
             /** Event Id */
@@ -3724,10 +3992,10 @@ export interface components {
             shown: unknown;
             /**
              * Source
-             * @description Which of your tracker answers holds the figure.
+             * @description Which of your tracker answers holds the figure. `tag_results` (bet tags) needs the `bet_tags` flag and the `bet_tags.results` feature.
              * @enum {string}
              */
-            source: "bet" | "summary" | "analytics";
+            source: "bet" | "summary" | "analytics" | "tag_results";
         };
         /** BetLegIn */
         BetLegIn: {
@@ -3912,6 +4180,11 @@ export interface components {
             /** Sync Connection Id */
             sync_connection_id?: string | null;
             /**
+             * Tag Ids
+             * @description The ids of your tags on this bet, in tag name order. Sent only by `GET /v1/bets` with `include_tags=true` while bet tags are on; absent otherwise.
+             */
+            tag_ids?: string[] | null;
+            /**
              * Updated At
              * Format: date-time
              */
@@ -3988,6 +4261,123 @@ export interface components {
              */
             timeline: components["schemas"]["TimelinePointOut"][];
             totals: components["schemas"]["BetTotalsOut"];
+        };
+        /** BetTagIn */
+        BetTagIn: {
+            /**
+             * Name
+             * @description 1 to 40 characters once surrounding blanks are removed, without control characters. Unique per account whatever the case and spacing (accents count).
+             */
+            name: string;
+        };
+        /** BetTagLimitsOut */
+        BetTagLimitsOut: {
+            /**
+             * Import Body Bytes
+             * @description Largest JSON body of one `POST /v1/bets/import-csv` part, in bytes (UTF-8). Split a larger file into parts at record boundaries.
+             */
+            import_body_bytes: number;
+            /** Name Length */
+            name_length: number;
+            /** Rules Per Account */
+            rules_per_account: number;
+            /** Tags Per Account */
+            tags_per_account: number;
+            /** Tags Per Bet */
+            tags_per_bet: number;
+        };
+        /** BetTagListOut */
+        BetTagListOut: {
+            limits: components["schemas"]["BetTagLimitsOut"];
+            /**
+             * Tags
+             * @description In tag name order.
+             */
+            tags: components["schemas"]["BetTagOut"][];
+        };
+        /** BetTagOut */
+        BetTagOut: {
+            /**
+             * Bet Count
+             * @description Your bets that carry this tag.
+             */
+            bet_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** BetTagRuleApplyOut */
+        BetTagRuleApplyOut: {
+            /** Already Linked */
+            already_linked: number;
+            /** Examined */
+            examined: number;
+            /** Linked */
+            linked: number;
+            /** Matched */
+            matched: number;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Skipped Full
+             * @description Matching bets that already carry 5 tags.
+             */
+            skipped_full: number;
+        };
+        /** BetTagRuleCreatedOut */
+        BetTagRuleCreatedOut: {
+            /** @description Null when `apply_to_existing` was false. */
+            applied?: components["schemas"]["RuleApplyCountsOut"] | null;
+            rule: components["schemas"]["BetTagRuleOut"];
+        };
+        /** BetTagRuleIn */
+        BetTagRuleIn: {
+            /**
+             * Apply To Existing
+             * @description Also tag the bets already in your account that match.
+             * @default true
+             */
+            apply_to_existing: boolean;
+            conditions: components["schemas"]["Conditions"];
+            /** Tag Id */
+            tag_id: string;
+        };
+        /** BetTagRuleOut */
+        BetTagRuleOut: {
+            conditions: components["schemas"]["Conditions"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Tag Id */
+            tag_id: string;
+        };
+        /** BetTagsIn */
+        BetTagsIn: {
+            /**
+             * Tag Ids
+             * @description The bet's tags after this call (at most 5); [] removes all.
+             */
+            tag_ids: string[];
+        };
+        /** BetTagsOfBetOut */
+        BetTagsOfBetOut: {
+            /** Bet Id */
+            bet_id: string;
+            /**
+             * Tag Ids
+             * @description In tag name order.
+             */
+            tag_ids: string[];
         };
         /** BetTotalsOut */
         BetTotalsOut: {
@@ -4505,6 +4895,24 @@ export interface components {
             win_rate_interval?: components["schemas"]["WinRateIntervalOut"] | null;
             /** Wins */
             wins: number;
+        };
+        /**
+         * Conditions
+         * @description A rule's conditions, combined with AND; at least one. Text conditions match
+         *     whatever the case and spacing of the stored text (accents count); ``market`` matches any
+         *     leg.
+         */
+        Conditions: {
+            /** Bet Type */
+            bet_type?: ("straight" | "parlay" | "sgp" | "future") | null;
+            /** Market */
+            market?: string | null;
+            /** Source */
+            source?: ("manual" | "sync") | null;
+            /** Sport */
+            sport?: string | null;
+            /** Sportsbook */
+            sportsbook?: string | null;
         };
         /** ConfirmedWatchItemOut */
         ConfirmedWatchItemOut: {
@@ -5122,6 +5530,51 @@ export interface components {
             /** Request Id */
             request_id?: string | null;
         };
+        /** ExportBetTagLinkOut */
+        ExportBetTagLinkOut: {
+            /** Bet Id */
+            bet_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Tag Id */
+            tag_id: string;
+            /**
+             * Via
+             * @enum {string}
+             */
+            via: "hand" | "rule" | "import";
+        };
+        /** ExportBetTagOut */
+        ExportBetTagOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Rules */
+            rules: components["schemas"]["ExportBetTagRuleOut"][];
+        };
+        /** ExportBetTagRuleOut */
+        ExportBetTagRuleOut: {
+            /** Conditions */
+            conditions: {
+                [key: string]: string;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: string;
+        };
         /**
          * ExportEntitlementUseOut
          * @description Uses counted against a capped allowance (F01: Check My Bet's free daily checks):
@@ -5360,6 +5813,11 @@ export interface components {
             stored_records?: components["schemas"]["StoredRecordsOut"] | null;
             /** Sync Connection Id */
             sync_connection_id?: string | null;
+            /**
+             * Tag Ids
+             * @description The ids of your tags on this bet, in tag name order. Sent only by `GET /v1/bets` with `include_tags=true` while bet tags are on; absent otherwise.
+             */
+            tag_ids?: string[] | null;
             /**
              * Updated At
              * Format: date-time
@@ -6015,6 +6473,11 @@ export interface components {
             reverted_at?: string | null;
             /** @description The exception as you saw it when you acted. */
             shown: components["schemas"]["InboxShownOut"];
+            /**
+             * Tags Restored
+             * @description Bet tags (F15): after undoing the removal of a bet that carried tags, how many were put back (a tag deleted since is not). Absent otherwise.
+             */
+            tags_restored?: number | null;
         };
         /** InboxResolutionPageOut */
         InboxResolutionPageOut: {
@@ -8508,6 +8971,22 @@ export interface components {
              */
             value: string;
         };
+        /** RuleApplyCountsOut */
+        RuleApplyCountsOut: {
+            /** Already Linked */
+            already_linked: number;
+            /** Examined */
+            examined: number;
+            /** Linked */
+            linked: number;
+            /** Matched */
+            matched: number;
+            /**
+             * Skipped Full
+             * @description Matching bets that already carry 5 tags.
+             */
+            skipped_full: number;
+        };
         /** ScoreOut */
         ScoreOut: {
             /** Away */
@@ -9758,6 +10237,96 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "succeeded" | "failed";
+        };
+        /** TagResultRowOut */
+        TagResultRowOut: {
+            /**
+             * Avg Clv
+             * @description Mean CLV, as a fraction.
+             */
+            avg_clv?: number | null;
+            /**
+             * Clv Sample
+             * @description Settled bets with this tag that have a closing price on every leg.
+             */
+            clv_sample: number;
+            /**
+             * Clv Status
+             * @enum {string}
+             */
+            clv_status: "ok" | "not_enough_data";
+            /**
+             * Counted
+             * @description Settled bets that are not void and have a recorded amount: ROI is over these.
+             */
+            counted: number;
+            /**
+             * Interval Status
+             * @description no_spread: every counted bet returned the same share of its stake, so there is no range. Null while status is not_enough_data.
+             */
+            interval_status?: ("ok" | "no_spread") | null;
+            /**
+             * Name
+             * @description The tag's name, shown beside its results.
+             */
+            name: string;
+            /** Profit */
+            profit?: number | null;
+            /**
+             * Roi
+             * @description profit / staked, as a fraction.
+             */
+            roi?: number | null;
+            /**
+             * Roi High
+             * @description High end of the 95% interval for ROI, as a fraction.
+             */
+            roi_high?: number | null;
+            /**
+             * Roi Low
+             * @description Low end of the 95% interval for ROI, as a fraction, at least -1.
+             */
+            roi_low?: number | null;
+            /**
+             * Settled
+             * @description Settled bets with this tag.
+             */
+            settled: number;
+            /** Staked */
+            staked?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_enough_data";
+            /** Tag Id */
+            tag_id: string;
+            /**
+             * Unpriced
+             * @description Settled bets with no recorded amount (left out of ROI).
+             */
+            unpriced: number;
+        };
+        /** TagResultsOut */
+        TagResultsOut: {
+            /**
+             * As Of
+             * Format: date-time
+             */
+            as_of: string;
+            /**
+             * Min Settled Bets
+             * @description Counted bets a tag needs before its figures are shown.
+             */
+            min_settled_bets: number;
+            /** Note */
+            note: string;
+            provenance?: components["schemas"]["ProvenanceOut"] | null;
+            /**
+             * Tags
+             * @description In tag name order.
+             */
+            tags: components["schemas"]["TagResultRowOut"][];
         };
         /**
          * TaxEstimateOut
@@ -12729,6 +13298,565 @@ export interface operations {
             };
         };
     };
+    list_bet_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagListOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_bet_tag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetTagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_required` or `allowance_reached` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `tag_name_taken`, `tag_limit_reached`, `rule_exists` or `rule_limit_reached` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_bet_tag_results: {
+        parameters: {
+            query?: {
+                /** @description `true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics). */
+                provenance?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagResultsOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_required` or `allowance_reached` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_bet_tag_rules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagRuleOut"][];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_bet_tag_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetTagRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagRuleCreatedOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_required` or `allowance_reached` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `tag_name_taken`, `tag_limit_reached`, `rule_exists` or `rule_limit_reached` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_bet_tag_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_bet_tag_rule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagRuleApplyOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `plan_required` or `allowance_reached` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_bet_tag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_bet_tag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetTagIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `tag_name_taken`, `tag_limit_reached`, `rule_exists` or `rule_limit_reached` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_bets: {
         parameters: {
             query?: {
@@ -12747,6 +13875,10 @@ export interface operations {
                 provenance?: boolean;
                 /** @description Dollar View (F06): `true` adds to every price a `dollars` member (or `<price>_dollars`) restating it per $100 risked: dollars won, and the expected cost against the fair price, a consensus estimate or the figures entered. Behind the `dollar_view` flag and entitlement: while either says no, the parameter is ignored and the answer is the same as without it. */
                 dollar_view?: boolean;
+                /** @description A tag id (bet tags on only). */
+                tag?: string | null;
+                /** @description Add `tag_ids` to each bet (bet tags on only). */
+                include_tags?: boolean;
             };
             header?: never;
             path?: never;
@@ -13036,6 +14168,142 @@ export interface operations {
                 };
             };
             /** @description `rate_limited` or `provenance_busy` */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_bets_csv: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetCsvPageOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    import_bets_csv: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetCsvImportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetCsvImportOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `allowance_reached` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description `bet_limit_reached` or `tag_limit_reached` */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -13375,6 +14643,68 @@ export interface operations {
                 };
             };
             /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_bet_tags: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bet_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BetTagsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BetTagsOfBetOut"];
+                };
+            };
+            /** @description Missing or invalid credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The feature is switched off, or not found */
             404: {
                 headers: {
                     [name: string]: unknown;

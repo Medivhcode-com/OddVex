@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from ..provenance.schemas import number
 from ..sync.schemas import SyncRunOut
 
 InboxKind = Literal["gap", "duplicate", "grading"]
@@ -206,6 +207,15 @@ class InboxResolutionOut(BaseModel):
     created_at: datetime
     reverted_at: datetime | None = None
     can_revert: bool
+    tags_restored: int | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description=(
+            "Bet tags (F15): after undoing the removal of a bet that carried tags, how many "
+            "were put back (a tag deleted since is not). Absent otherwise."
+        ),
+        json_schema_extra=number("tally", reason="A count of the links put back; no calculation."),
+    )
 
 
 class InboxResolutionPageOut(BaseModel):

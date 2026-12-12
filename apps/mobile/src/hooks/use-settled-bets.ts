@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { getBets } from '@/api/client';
+import { getBets, type BetTagQuery } from '@/api/client';
 import type { Bet } from '@/api/types';
 import { useDollarView } from '@/providers/dollar-view';
+import { betTagKey } from '@/utils/bet-tags';
 
 /** Settled bets asked for at a time. */
 export const SETTLED_PAGE = 50;
@@ -32,10 +33,11 @@ type Settled = { key: string; token: string; bets: Bet[] | undefined; more: bool
  * `limit` and `offset` parameters. `showMore()` asks for the next page and adds it. A reload (`reload()`, or
  * a change of `revision` after a bet was settled, edited or deleted) asks again for as many bets as are on
  * screen, in one request of up to 1,000, so the person keeps their place in the list. Like `useResource`:
- * no cache, no retries, no polling.
+ * no cache, no retries, no polling. `tags` (F15) adds `include_tags` and `tag` to every read; left out, the
+ * requests are exactly those before bet tags.
  */
-export function useSettledBets(userId: string, revision = 0): SettledBets {
-  const key = `bets-settled:${userId}`;
+export function useSettledBets(userId: string, revision = 0, tags: BetTagQuery = {}): SettledBets {
+  const key = `bets-settled:${userId}${betTagKey(tags)}`;
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<Settled>({ key: '', token: '', bets: undefined, more: false, error: undefined });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -50,7 +52,7 @@ export function useSettledBets(userId: string, revision = 0): SettledBets {
   const load = useEffectEvent((signal: AbortSignal) => {
     const shown = current?.length ?? 0;
     const limit = Math.min(MAX_LIMIT, Math.max(SETTLED_PAGE, Math.ceil(shown / SETTLED_PAGE) * SETTLED_PAGE));
-    return getBets({ status: 'settled', limit, offset: 0 }, signal).then((bets) => ({ bets, more: bets.length === limit }));
+    return getBets({ status: 'settled', limit, offset: 0, ...tags }, signal).then((bets) => ({ bets, more: bets.length === limit }));
   });
 
   useEffect(() => {
@@ -80,7 +82,7 @@ export function useSettledBets(userId: string, revision = 0): SettledBets {
     const started = generation.current;
     setLoadingMore(true);
     setMoreFailure(null);
-    getBets({ status: 'settled', limit: SETTLED_PAGE, offset: current.length }).then(
+    getBets({ status: 'settled', limit: SETTLED_PAGE, offset: current.length, ...tags }).then(
       (page) => {
         setLoadingMore(false);
         if (generation.current !== started) return;

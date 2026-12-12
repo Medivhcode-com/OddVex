@@ -360,8 +360,8 @@ def test_scope_is_a_partition(doc: dict[str, Any]) -> None:
     # update it: 21 from P0.2; F01, check_bet_slip; F03, get_leak_report,
     # get_leak_report_breakdown and P0.1's get_bet_placement_prices (made a carrier by F03);
     # F05, get_tax_year_report; F12, get_scorecard_series and list_scorecard_records; F14,
-    # propose_onboarding.
-    assert len(SCOPE_OPERATIONS) == 29
+    # propose_onboarding; F15, get_bet_tag_results.
+    assert len(SCOPE_OPERATIONS) == 30
     assert bearing >= SCOPE_OPERATIONS
 
 
@@ -412,6 +412,7 @@ def _carrier_models() -> dict[str, Any]:
     from oddvex_api.api import quant_routes, schemas
     from oddvex_api.archive import schemas as archive_schemas
     from oddvex_api.bets import schemas as bet_schemas
+    from oddvex_api.bettags import schemas as bet_tag_schemas
     from oddvex_api.checkbet import schemas as checkbet_schemas
     from oddvex_api.leak import schemas as leak_schemas
     from oddvex_api.onboarding import schemas as onboarding_schemas
@@ -429,6 +430,7 @@ def _carrier_models() -> dict[str, Any]:
         records_schemas,
         scorecard_schemas,
         onboarding_schemas,
+        bet_tag_schemas,
     )
     for module in modules:
         for value in vars(module).values():

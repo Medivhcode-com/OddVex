@@ -54,6 +54,7 @@ DEFAULTS = {
     "open_scorecards": False,
     "market_search": False,
     "onboarding": False,
+    "bet_tags": False,
 }
 
 
@@ -189,6 +190,9 @@ def test_entitlements_are_a_preview_while_gating_is_off(
             "scorecards": {"enabled": True, "limit": None},
             "market_search": {"enabled": True, "limit": None},
             "onboarding": {"enabled": True, "limit": None},
+            "bet_tags": {"enabled": True, "limit": None},
+            "bet_tags.rules": {"enabled": True, "limit": None},
+            "bet_tags.results": {"enabled": True, "limit": None},
         },
     }
 
@@ -204,20 +208,25 @@ PREMIUM_ONLY = {
     "leak_report.breakdown": "F03, Tier: free headline, premium breakdown and history",
     "today.live_refresh": "F04, Tier: free, premium live refresh",
     "records_pack": "F05, Tier: premium, plus a one-time unlock",
+    # F15 bet tags: rules and results by tag are Premium and Pro (OQ-120).
+    "bet_tags.rules": "F15, Tier: three tags free; bulk rules and scorecards premium",
+    "bet_tags.results": "F15, Tier: three tags free; bulk rules and scorecards premium",
 }
 
 
 def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
-    """No packaging decision has been made beyond four backlog items' placeholders: every
+    """No packaging decision has been made beyond five backlog items' placeholders: every
     other feature gives each user tier the same thing, so even with the flag on every other
     feature stays enabled for a free user. The exceptions, listed here so any other tiered
     entry still fails: ``GATED``, F01 Check My Bet's free daily cap of checks (OQ-50), and
     ``tiered``, with their exact specs: the F03 Leak Report's premium breakdown and history
-    (OQ-60), F04 Today's premium live refresh (OQ-68) and F05's records pack, Premium and
-    Pro or the one-time unlock ``records_unlock`` (OQ-71). ``PREMIUM_ONLY`` names the tiered
-    entries a free user does not get at all (the F03 breakdown, the F04 live refresh and
-    the F05 records pack). All are placeholders shipped under the Founder's build-session
-    waiver (D-019, O-17 open)."""
+    (OQ-60), F04 Today's premium live refresh (OQ-68), F05's records pack, Premium and
+    Pro or the one-time unlock ``records_unlock`` (OQ-71), and F15's bet tags, 3 tags on
+    Free and bulk rules and results by tag on Premium and Pro (OQ-01, OQ-120).
+    ``PREMIUM_ONLY`` names the tiered entries a free user does not get at all (the F03
+    breakdown, the F04 live refresh, the F05 records pack and F15's rules and results).
+    All are placeholders shipped under the Founder's build-session waiver (D-019, O-17
+    open)."""
     tiered = {
         "leak_report.breakdown": catalog.Feature(
             free=catalog.NOT_INCLUDED,
@@ -239,6 +248,21 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
             premium=catalog.Entitlement(True),
             pro=catalog.Entitlement(True),
             unlocked_by="records_unlock",
+        ),
+        "bet_tags": catalog.Feature(
+            free=catalog.Entitlement(True, 3),
+            premium=catalog.Entitlement(True),
+            pro=catalog.Entitlement(True),
+        ),
+        "bet_tags.rules": catalog.Feature(
+            free=catalog.NOT_INCLUDED,
+            premium=catalog.Entitlement(True),
+            pro=catalog.Entitlement(True),
+        ),
+        "bet_tags.results": catalog.Feature(
+            free=catalog.NOT_INCLUDED,
+            premium=catalog.Entitlement(True),
+            pro=catalog.Entitlement(True),
         ),
     }
     for feature, spec in catalog.CATALOG.items():
@@ -264,6 +288,9 @@ def test_the_shipped_catalog_gates_nothing(admin_client: TestClient) -> None:
     assert {key for key, feature in body["features"].items() if not feature["enabled"]} == set(
         PREMIUM_ONLY
     )
+    assert body["features"]["bet_tags"] == {"enabled": True, "limit": 3}
+    assert body["features"]["bet_tags.rules"]["enabled"] is False
+    assert body["features"]["bet_tags.results"]["enabled"] is False
     assert admin_client.get("/v1/value").status_code == 200
     assert admin_client.get("/v1/bets/analytics", headers=user).status_code == 200
 

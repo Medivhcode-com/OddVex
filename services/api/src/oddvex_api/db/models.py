@@ -1275,3 +1275,60 @@ class RecordsStatementRow(Base):
     profit: Mapped[Decimal | None] = mapped_column(MONEY)
     stake: Mapped[Decimal | None] = mapped_column(MONEY)
     payout: Mapped[Decimal | None] = mapped_column(MONEY)
+
+
+# ------------------------------------------------------------------- bet tags (F15)
+class BetTag(Base):
+    """Bet tags (F15): one of the user's private labels for their bets.
+
+    ``name`` is the text as typed (stripped); ``name_key`` is ``textnorm.fold(name)``,
+    written by ``bettags/names.clean_name`` (the one place names are made), and unique per
+    account, so "Hunch" and "hunch" are one tag. No ``User`` relationship: the database
+    cascades (SQLite runs with ``PRAGMA foreign_keys=ON``).
+    """
+
+    __tablename__ = "bet_tags"
+    __table_args__ = (Index("uq_bet_tags_user_name_key", "user_id", "name_key", unique=True),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(String(32), ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(40))
+    name_key: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class BetTagLink(Base):
+    """Bet tags (F15): one tag on one bet. Written only by ``bettags.service.add_links``
+    (an AST test checks no other module inserts one)."""
+
+    __tablename__ = "bet_tag_links"
+
+    bet_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("bets.id", ondelete="CASCADE"), primary_key=True
+    )
+    tag_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("bet_tags.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    #: hand | rule | import
+    via: Mapped[str] = mapped_column(String(8))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)
+
+
+class BetTagRule(Base):
+    """Bet tags (F15): a bulk rule. ``conditions`` is the canonical dict of
+    ``bettags.rules.Conditions`` (text as typed; compared folded)."""
+
+    __tablename__ = "bet_tag_rules"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    user_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    tag_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("bet_tags.id", ondelete="CASCADE"), index=True
+    )
+    conditions: Mapped[dict[str, Any]] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime)

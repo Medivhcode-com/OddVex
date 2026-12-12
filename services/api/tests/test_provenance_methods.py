@@ -293,6 +293,7 @@ _BUILDERS = (
     "records/export.py",
     "records/pdf.py",
     "onboarding/proposal.py",
+    "bettags/results.py",
 )
 _NUMERIC_QUANT = {
     "no_vig",

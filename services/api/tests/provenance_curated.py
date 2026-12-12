@@ -536,6 +536,49 @@ def _facts_in_games(records: int, games: int, reasons: bool = False) -> list[lis
     return out
 
 
+# ------------------------------------------------------ tracker.tag_results (F15)
+def _tag_line(
+    index: int,
+    result: str,
+    profit: str | None,
+    clv: float | None = None,
+    stake: str = "10.00",
+    tags: tuple[int, ...] = (0,),
+) -> list[Any]:
+    return [f"bet{index:04d}", result, stake, profit, clv, list(tags)]
+
+
+#: (a) 30 bets of 10.00: 15 won at 2.000000 (profit 10.00), 15 lost. R = 0,
+#: sum(e^2) = 3000, S = 300, var = 30/29 * 3000/90000 = 0.0344828, se = 0.185695,
+#: interval -0.363963 to 0.363963.
+TAG_A = [_tag_line(i, "won", "10.00") for i in range(15)] + [
+    _tag_line(i, "lost", "-10.00") for i in range(15, 30)
+]
+A_EXPECT: dict[str, Any] = {
+    "min_settled_bets": 30,
+    "tags[*].settled": [30],
+    "tags[*].counted": [30],
+    "tags[*].unpriced": [0],
+    "tags[*].status": ["ok"],
+    "tags[*].staked": [300.0],
+    "tags[*].profit": [0.0],
+    "tags[*].roi": [0.0],
+    "tags[*].interval_status": ["ok"],
+    "tags[*].roi_low": [-0.363963],
+    "tags[*].roi_high": [0.363963],
+}
+#: (e) 29 lost and 1 won at 1.500000: P = -285, R = -0.95, e = -0.5 (29 times) and 14.5,
+#: sum(e^2) = 217.5, var = 30/29 * 217.5/90000 = 0.0025, se = 0.05: R - 1.96 se = -1.048,
+#: floored to -1.0; R + 1.96 se = -0.852.
+TAG_E = [_tag_line(i, "lost", "-10.00") for i in range(29)] + [_tag_line(29, "won", "5.00")]
+#: (d) 15 lines with CLV 0.052632 and 15 with 0.0: mean 0.026316.
+TAG_D = [_tag_line(i, "won", "10.00", 0.052632) for i in range(15)] + [
+    _tag_line(i, "lost", "-10.00", 0.0) for i in range(15, 30)
+]
+#: The "Own model" tag of the results fixture: (a) with the CLVs of (d) and one void bet
+#: with CLV 0.0: counted 30, CLV sample 31, mean 15 x 0.052632 / 31 = 0.025467.
+TAG_OWN = [*TAG_D, _tag_line(30, "void", "0.00", 0.0)]
+
 CURATED: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {
     "event.score": [
         ({"event": {"status": "upcoming", "score": None}}, {"home": None, "away": None}),
@@ -3572,4 +3615,169 @@ CURATED["onboarding.unit_size"] = [
     ),
     # Half a cent above the ceiling: 1,000,000.005 rounds up to 1,000,000.01.
     ({"stakes": ["1000000.00", "1000000.01"]}, {"unit_size": None, "reason": "out_of_range"}),
+]
+
+# ------------------------------------------------------ tracker.tag_results (F15)
+CURATED["tracker.tag_results"] = [
+    # (a)
+    ({"lines": TAG_A, "tags": ["t1"], "clv_method": "tracker.bet_clv@1"}, A_EXPECT),
+    # (b) one more void bet: settled 31, counted 30, the same figures.
+    (
+        {
+            "lines": [*TAG_A, _tag_line(30, "void", "0.00")],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {**A_EXPECT, "tags[*].settled": [31]},
+    ),
+    # (b2) one more void whose profit is 5.00: void money is left out.
+    (
+        {
+            "lines": [*TAG_A, _tag_line(30, "void", "5.00")],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {**A_EXPECT, "tags[*].settled": [31]},
+    ),
+    # (b3) one more settled line without a recorded profit: unpriced 1.
+    (
+        {
+            "lines": [*TAG_A, _tag_line(30, "won", None)],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {**A_EXPECT, "tags[*].settled": [31], "tags[*].unpriced": [1]},
+    ),
+    # A stake of 0.00 (a row from before the stake check) is unpriced too.
+    (
+        {
+            "lines": [*TAG_A, _tag_line(30, "won", "0.00", stake="0.00")],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {**A_EXPECT, "tags[*].settled": [31], "tags[*].unpriced": [1]},
+    ),
+    # (g) 30 losses: R = -1, every e = 0: no range, status ok.
+    (
+        {
+            "lines": [_tag_line(i, "lost", "-10.00") for i in range(30)],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {
+            "tags[*].status": ["ok"],
+            "tags[*].roi": [-1.0],
+            "tags[*].interval_status": ["no_spread"],
+            "tags[*].roi_low": [None],
+            "tags[*].roi_high": [None],
+        },
+    ),
+    # (h) 30 wins at -300 (stake 30.00, profit 10.00): R = 1/3, which no decimal holds
+    # exactly; every e = 10 - 30/3 = 0 in exact arithmetic: no range.
+    (
+        {
+            "lines": [_tag_line(i, "won", "10.00", stake="30.00") for i in range(30)],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {
+            "tags[*].status": ["ok"],
+            "tags[*].staked": [900.0],
+            "tags[*].profit": [300.0],
+            "tags[*].roi": [0.333333],
+            "tags[*].interval_status": ["no_spread"],
+            "tags[*].roi_low": [None],
+            "tags[*].roi_high": [None],
+        },
+    ),
+    # (h2) the same price at two stakes, 30.00 to win 10.00 and 60.00 to win 20.00 (15
+    # of each): R = 450/1350 = 1/3, every e = 0: no range.
+    (
+        {
+            "lines": [
+                _tag_line(i, "won", ("10.00", "20.00")[i % 2], stake=("30.00", "60.00")[i % 2])
+                for i in range(30)
+            ],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {
+            "tags[*].status": ["ok"],
+            "tags[*].staked": [1350.0],
+            "tags[*].profit": [450.0],
+            "tags[*].roi": [0.333333],
+            "tags[*].interval_status": ["no_spread"],
+            "tags[*].roi_low": [None],
+            "tags[*].roi_high": [None],
+        },
+    ),
+    # (c) 29 counted and 1 void: not enough data, every money figure null.
+    (
+        {
+            "lines": [*TAG_A[:29], _tag_line(29, "void", "0.00")],
+            "tags": ["t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {
+            "tags[*].settled": [30],
+            "tags[*].counted": [29],
+            "tags[*].status": ["not_enough_data"],
+            "tags[*].staked": [None],
+            "tags[*].profit": [None],
+            "tags[*].roi": [None],
+            "tags[*].interval_status": [None],
+            "tags[*].roi_low": [None],
+            "tags[*].roi_high": [None],
+        },
+    ),
+    # (d) CLV over 30 lines; and 29 such lines: null.
+    (
+        {"lines": TAG_D, "tags": ["t1"], "clv_method": "tracker.bet_clv@1"},
+        {
+            "tags[*].clv_sample": [30],
+            "tags[*].clv_status": ["ok"],
+            "tags[*].avg_clv": [0.026316],
+        },
+    ),
+    (
+        {"lines": TAG_D[1:], "tags": ["t1"], "clv_method": "tracker.bet_clv@1"},
+        {
+            "tags[*].clv_sample": [29],
+            "tags[*].clv_status": ["not_enough_data"],
+            "tags[*].avg_clv": [None],
+        },
+    ),
+    # The fixture's "Own model": counted 30, CLV sample 31, mean 0.025467.
+    (
+        {"lines": TAG_OWN, "tags": ["t1"], "clv_method": "tracker.bet_clv@1"},
+        {
+            "tags[*].counted": [30],
+            "tags[*].clv_sample": [31],
+            "tags[*].avg_clv": [0.025467],
+            "tags[*].roi_low": [-0.363963],
+        },
+    ),
+    # (e) the low end floored at -1.
+    (
+        {"lines": TAG_E, "tags": ["t1"], "clv_method": "tracker.bet_clv@1"},
+        {
+            "tags[*].profit": [-285.0],
+            "tags[*].roi": [-0.95],
+            "tags[*].roi_low": [-1.0],
+            "tags[*].roi_high": [-0.852],
+        },
+    ),
+    # (f) a tag with no lines, beside one with lines, in the order given.
+    (
+        {
+            "lines": [_tag_line(0, "won", "10.00", tags=(1,))],
+            "tags": ["empty", "t1"],
+            "clv_method": "tracker.bet_clv@1",
+        },
+        {
+            "tags[*].tag_id": ["empty", "t1"],
+            "tags[*].settled": [0, 1],
+            "tags[*].status": ["not_enough_data", "not_enough_data"],
+        },
+    ),
 ]

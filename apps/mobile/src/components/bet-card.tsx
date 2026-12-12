@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { deleteBet, describeError, settleBet, updateBet } from '@/api/client';
-import type { Bet, BetResult, BetSettle, BetUpdate, LegResult } from '@/api/types';
+import type { Bet, BetResult, BetSettle, BetTag, BetUpdate, LegResult } from '@/api/types';
 import { Badge } from '@/components/badge';
+import { BetTags } from '@/components/bet-tags';
 import { stakeError } from '@/components/bet-form';
 import { ExplainExempt, Explainable, ExplainScope, useExplainOn } from '@/components/explain';
 import { Choice, Field } from '@/components/form';
@@ -95,7 +96,18 @@ function Figure({ label, children }: { label: string; children: React.ReactNode 
  * An open settle or edit form is a draft: it comes back, with what was typed, if the session ends before it is
  * saved and the bet has not changed in the meantime. The delete confirmation is never brought back.
  */
-export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?: string; onChanged: () => void }) {
+export function BetCard({
+  bet,
+  leagueName,
+  onChanged,
+  tags,
+}: {
+  bet: Bet;
+  leagueName?: string;
+  onChanged: () => void;
+  /** The account's tags, passed only while bet tags (F15) are on: the card then shows its tags and a "Tags" sheet. */
+  tags?: readonly BetTag[];
+}) {
   const theme = useTheme();
   const open = bet.status === 'pending';
   const multi = bet.legs.length > 1;
@@ -247,6 +259,8 @@ export function BetCard({ bet, leagueName, onChanged }: { bet: Bet; leagueName?:
         {open && bet.legs.every((leg) => leg.gradeable) ? <Badge label="Tied to a game" /> : null}
         {bet.source === 'sync' ? <Badge label="Synced" /> : null}
       </View>
+
+      {tags && mode === 'idle' ? <BetTags bet={bet} tags={tags} title={title} onChanged={onChanged} /> : null}
 
       {mode === 'idle' ? (
         <View style={styles.actions}>

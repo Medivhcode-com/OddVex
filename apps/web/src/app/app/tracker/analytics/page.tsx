@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import type { Schemas } from "@oddvex/types";
 import { Explainable, ExplainablePrice, ExplainExempt, ExplainRoot, ExplainScope } from "@/components/app/explain";
 import { PageHeader } from "@/components/app/page-header";
+import { TagResults, TagResultsFailed } from "@/components/app/tag-results";
 import { Meter } from "@/components/ui/charts";
 import { ButtonLink, EmptyState, Notice, Panel, PanelHeader, Stat } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { flagOn, getFlags, requireFlag } from "@/lib/flags";
 import { formatMoney, formatPercent, formatSignedPercent, formatStreak, shareOf, typographicMinus } from "@/lib/format";
+import { mayUse } from "@/lib/may-use";
 import { currentUser } from "@/lib/session";
+import type { TagResults as TagResultsT } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Tracker analytics" };
 
@@ -142,7 +145,16 @@ export default async function TrackerAnalyticsPage() {
   const total = data.settled_count;
   const clv = data.clv;
 
-  const explainOn = flagOn(await getFlags(), "tap_to_explain");
+  const flags = await getFlags();
+  const explainOn = flagOn(flags, "tap_to_explain");
+  // Bet tags (F15): results by tag live here while this page is on. Nothing is read for them
+  // while `bet_tags` is off or the account's plan does not include them. A failed read shows
+  // one line in their place ("failed"); the rest of the page stays.
+  const tagResults: TagResultsT | "failed" | null =
+    flagOn(flags, "bet_tags") &&
+    mayUse(await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null), "bet_tags.results")
+      ? await api<TagResultsT>("/v1/bet-tags/results", { auth: true }).catch(() => "failed" as const)
+      : null;
 
   return (
     <ExplainRoot enabled={explainOn} open={null} base="/app/tracker/analytics">
@@ -296,6 +308,9 @@ export default async function TrackerAnalyticsPage() {
         <p className="max-w-3xl text-sm text-muted">{data.note}</p>
       </div>
       </ExplainScope>
+      {tagResults ? (
+        <div className="mt-5">{tagResults === "failed" ? <TagResultsFailed /> : <TagResults results={tagResults} />}</div>
+      ) : null}
     </ExplainRoot>
   );
 }

@@ -20,6 +20,36 @@
             "title": "Audit Log",
             "type": "array"
           },
+          "bet_tag_links": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExportBetTagLinkOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bet tags (F15): which of your bets carries which tag, and how it was given (hand, rule or import). Null when you have no tag. Added later; optional for older clients.",
+            "title": "Bet Tag Links"
+          },
+          "bet_tags": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExportBetTagOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bet tags (F15): your tags in name order, each with its bulk rules. Null when you have no tag. Added later; optional for older clients.",
+            "title": "Bet Tags"
+          },
           "bets": {
             "items": {
               "$ref": "#/components/schemas/ExportedBetOut"
@@ -2838,6 +2868,155 @@
         "title": "BetCreate",
         "type": "object"
       },
+      "BetCsvImportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "csv": {
+            "description": "One part of an `oddvex-bets-csv-1` file, header row first.",
+            "title": "Csv",
+            "type": "string"
+          },
+          "first_row": {
+            "default": 2,
+            "description": "The row of the whole file (header = row 1) that this part's first bet is on.",
+            "maximum": 10000000.0,
+            "minimum": 2.0,
+            "title": "First Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "csv"
+        ],
+        "title": "BetCsvImportIn",
+        "type": "object"
+      },
+      "BetCsvImportOut": {
+        "properties": {
+          "duplicates": {
+            "description": "Rows whose bet is already in your account; not changed.",
+            "title": "Duplicates",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          },
+          "imported": {
+            "title": "Imported",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          },
+          "tags_created": {
+            "title": "Tags Created",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          },
+          "tags_linked": {
+            "title": "Tags Linked",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          },
+          "tags_linked_to_duplicates": {
+            "description": "Tags from the file added to bets already in your account.",
+            "title": "Tags Linked To Duplicates",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          },
+          "tags_skipped_full": {
+            "description": "Tags from the file not added to a bet already in your account, because that bet already carries 5 tags. The tags are still created.",
+            "title": "Tags Skipped Full",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          }
+        },
+        "required": [
+          "rows",
+          "imported",
+          "duplicates",
+          "tags_created",
+          "tags_linked",
+          "tags_linked_to_duplicates",
+          "tags_skipped_full",
+          "message"
+        ],
+        "title": "BetCsvImportOut",
+        "type": "object"
+      },
+      "BetCsvPageOut": {
+        "properties": {
+          "csv": {
+            "description": "RFC 4180 text, CRLF line ends. The page without a cursor starts with a byte order mark and the header row; later pages hold data rows only, so the pages join into one file.",
+            "title": "Csv",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "format": {
+            "const": "oddvex-bets-csv-1",
+            "title": "Format",
+            "type": "string"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Send it as `cursor` for the next page; null on the last.",
+            "title": "Next Cursor"
+          },
+          "rows": {
+            "description": "Bets on this page (at most 100).",
+            "title": "Rows",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A tally of rows; no calculation."
+            }
+          }
+        },
+        "required": [
+          "format",
+          "filename",
+          "rows",
+          "csv"
+        ],
+        "title": "BetCsvPageOut",
+        "type": "object"
+      },
       "BetDraftLegOut": {
         "properties": {
           "event_id": {
@@ -3049,11 +3228,12 @@
             "title": "Shown"
           },
           "source": {
-            "description": "Which of your tracker answers holds the figure.",
+            "description": "Which of your tracker answers holds the figure. `tag_results` (bet tags) needs the `bet_tags` flag and the `bet_tags.results` feature.",
             "enum": [
               "bet",
               "summary",
-              "analytics"
+              "analytics",
+              "tag_results"
             ],
             "title": "Source",
             "type": "string"
@@ -3724,6 +3904,21 @@
             ],
             "title": "Sync Connection Id"
           },
+          "tag_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ids of your tags on this bet, in tag name order. Sent only by `GET /v1/bets` with `include_tags=true` while bet tags are on; absent otherwise.",
+            "title": "Tag Ids"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -3957,6 +4152,308 @@
           "note"
         ],
         "title": "BetSummaryOut",
+        "type": "object"
+      },
+      "BetTagIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "1 to 40 characters once surrounding blanks are removed, without control characters. Unique per account whatever the case and spacing (accents count).",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "BetTagIn",
+        "type": "object"
+      },
+      "BetTagLimitsOut": {
+        "properties": {
+          "import_body_bytes": {
+            "description": "Largest JSON body of one `POST /v1/bets/import-csv` part, in bytes (UTF-8). Split a larger file into parts at record boundaries.",
+            "title": "Import Body Bytes",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A fixed cap."
+            }
+          },
+          "name_length": {
+            "title": "Name Length",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A fixed cap."
+            }
+          },
+          "rules_per_account": {
+            "title": "Rules Per Account",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A fixed cap."
+            }
+          },
+          "tags_per_account": {
+            "title": "Tags Per Account",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A fixed cap."
+            }
+          },
+          "tags_per_bet": {
+            "title": "Tags Per Bet",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A fixed cap."
+            }
+          }
+        },
+        "required": [
+          "tags_per_account",
+          "tags_per_bet",
+          "rules_per_account",
+          "name_length",
+          "import_body_bytes"
+        ],
+        "title": "BetTagLimitsOut",
+        "type": "object"
+      },
+      "BetTagListOut": {
+        "properties": {
+          "limits": {
+            "$ref": "#/components/schemas/BetTagLimitsOut"
+          },
+          "tags": {
+            "description": "In tag name order.",
+            "items": {
+              "$ref": "#/components/schemas/BetTagOut"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tags",
+          "limits"
+        ],
+        "title": "BetTagListOut",
+        "type": "object"
+      },
+      "BetTagOut": {
+        "properties": {
+          "bet_count": {
+            "description": "Your bets that carry this tag.",
+            "title": "Bet Count",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "bet_count",
+          "created_at"
+        ],
+        "title": "BetTagOut",
+        "type": "object"
+      },
+      "BetTagRuleApplyOut": {
+        "properties": {
+          "already_linked": {
+            "title": "Already Linked",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "examined": {
+            "title": "Examined",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "rule_id": {
+            "title": "Rule Id",
+            "type": "string"
+          },
+          "skipped_full": {
+            "description": "Matching bets that already carry 5 tags.",
+            "title": "Skipped Full",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          }
+        },
+        "required": [
+          "examined",
+          "matched",
+          "linked",
+          "already_linked",
+          "skipped_full",
+          "rule_id"
+        ],
+        "title": "BetTagRuleApplyOut",
+        "type": "object"
+      },
+      "BetTagRuleCreatedOut": {
+        "properties": {
+          "applied": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RuleApplyCountsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when `apply_to_existing` was false."
+          },
+          "rule": {
+            "$ref": "#/components/schemas/BetTagRuleOut"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "BetTagRuleCreatedOut",
+        "type": "object"
+      },
+      "BetTagRuleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "apply_to_existing": {
+            "default": true,
+            "description": "Also tag the bets already in your account that match.",
+            "title": "Apply To Existing",
+            "type": "boolean"
+          },
+          "conditions": {
+            "$ref": "#/components/schemas/Conditions"
+          },
+          "tag_id": {
+            "maxLength": 32,
+            "title": "Tag Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag_id",
+          "conditions"
+        ],
+        "title": "BetTagRuleIn",
+        "type": "object"
+      },
+      "BetTagRuleOut": {
+        "properties": {
+          "conditions": {
+            "$ref": "#/components/schemas/Conditions"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "tag_id": {
+            "title": "Tag Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "tag_id",
+          "conditions",
+          "created_at"
+        ],
+        "title": "BetTagRuleOut",
+        "type": "object"
+      },
+      "BetTagsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "tag_ids": {
+            "description": "The bet's tags after this call (at most 5); [] removes all.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Tag Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "tag_ids"
+        ],
+        "title": "BetTagsIn",
+        "type": "object"
+      },
+      "BetTagsOfBetOut": {
+        "properties": {
+          "bet_id": {
+            "title": "Bet Id",
+            "type": "string"
+          },
+          "tag_ids": {
+            "description": "In tag name order.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Tag Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bet_id",
+          "tag_ids"
+        ],
+        "title": "BetTagsOfBetOut",
         "type": "object"
       },
       "BetTotalsOut": {
@@ -5627,6 +6124,82 @@
         "title": "CommunityRecordOut",
         "type": "object"
       },
+      "Conditions": {
+        "additionalProperties": false,
+        "description": "A rule's conditions, combined with AND; at least one. Text conditions match\nwhatever the case and spacing of the stored text (accents count); ``market`` matches any\nleg.",
+        "properties": {
+          "bet_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "straight",
+                  "parlay",
+                  "sgp",
+                  "future"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bet Type"
+          },
+          "market": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "manual",
+                  "sync"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "sport": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sport"
+          },
+          "sportsbook": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sportsbook"
+          }
+        },
+        "title": "Conditions",
+        "type": "object"
+      },
       "ConfirmedWatchItemOut": {
         "properties": {
           "created": {
@@ -7274,6 +7847,99 @@
         "title": "ExportAuditEntryOut",
         "type": "object"
       },
+      "ExportBetTagLinkOut": {
+        "properties": {
+          "bet_id": {
+            "title": "Bet Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "tag_id": {
+            "title": "Tag Id",
+            "type": "string"
+          },
+          "via": {
+            "enum": [
+              "hand",
+              "rule",
+              "import"
+            ],
+            "title": "Via",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bet_id",
+          "tag_id",
+          "via",
+          "created_at"
+        ],
+        "title": "ExportBetTagLinkOut",
+        "type": "object"
+      },
+      "ExportBetTagOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/ExportBetTagRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "rules"
+        ],
+        "title": "ExportBetTagOut",
+        "type": "object"
+      },
+      "ExportBetTagRuleOut": {
+        "properties": {
+          "conditions": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conditions",
+          "created_at"
+        ],
+        "title": "ExportBetTagRuleOut",
+        "type": "object"
+      },
       "ExportEntitlementUseOut": {
         "description": "Uses counted against a capped allowance (F01: Check My Bet's free daily checks):\none row per feature, for the last day the account used it.",
         "properties": {
@@ -7914,6 +8580,21 @@
               }
             ],
             "title": "Sync Connection Id"
+          },
+          "tag_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ids of your tags on this bet, in tag name order. Sent only by `GET /v1/bets` with `include_tags=true` while bet tags are on; absent otherwise.",
+            "title": "Tag Ids"
           },
           "updated_at": {
             "format": "date-time",
@@ -9593,6 +10274,22 @@
           "shown": {
             "$ref": "#/components/schemas/InboxShownOut",
             "description": "The exception as you saw it when you acted."
+          },
+          "tags_restored": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bet tags (F15): after undoing the removal of a bet that carried tags, how many were put back (a tag deleted since is not). Absent otherwise.",
+            "title": "Tags Restored",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the links put back; no calculation."
+            }
           }
         },
         "required": [
@@ -16498,6 +17195,60 @@
         "title": "RowOut",
         "type": "object"
       },
+      "RuleApplyCountsOut": {
+        "properties": {
+          "already_linked": {
+            "title": "Already Linked",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "examined": {
+            "title": "Examined",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          },
+          "skipped_full": {
+            "description": "Matching bets that already carry 5 tags.",
+            "title": "Skipped Full",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "tally",
+              "reason": "A count of the account's own rows: a tally, no calculation."
+            }
+          }
+        },
+        "required": [
+          "examined",
+          "matched",
+          "linked",
+          "already_linked",
+          "skipped_full"
+        ],
+        "title": "RuleApplyCountsOut",
+        "type": "object"
+      },
       "ScoreOut": {
         "properties": {
           "away": {
@@ -19903,6 +20654,271 @@
         ],
         "title": "SyncRunOut",
         "type": "object"
+      },
+      "TagResultRowOut": {
+        "properties": {
+          "avg_clv": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean CLV, as a fraction.",
+            "title": "Avg Clv",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "clv_sample": {
+            "description": "Settled bets with this tag that have a closing price on every leg.",
+            "title": "Clv Sample",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "clv_status": {
+            "enum": [
+              "ok",
+              "not_enough_data"
+            ],
+            "title": "Clv Status",
+            "type": "string"
+          },
+          "counted": {
+            "description": "Settled bets that are not void and have a recorded amount: ROI is over these.",
+            "title": "Counted",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "interval_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ok",
+                  "no_spread"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "no_spread: every counted bet returned the same share of its stake, so there is no range. Null while status is not_enough_data.",
+            "title": "Interval Status"
+          },
+          "name": {
+            "description": "The tag's name, shown beside its results.",
+            "title": "Name",
+            "type": "string"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "roi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "profit / staked, as a fraction.",
+            "title": "Roi",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "roi_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "High end of the 95% interval for ROI, as a fraction.",
+            "title": "Roi High",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "roi_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Low end of the 95% interval for ROI, as a fraction, at least -1.",
+            "title": "Roi Low",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "settled": {
+            "description": "Settled bets with this tag.",
+            "title": "Settled",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "staked": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staked",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "not_enough_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tag_id": {
+            "title": "Tag Id",
+            "type": "string"
+          },
+          "unpriced": {
+            "description": "Settled bets with no recorded amount (left out of ROI).",
+            "title": "Unpriced",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          }
+        },
+        "required": [
+          "tag_id",
+          "name",
+          "settled",
+          "counted",
+          "unpriced",
+          "status",
+          "clv_sample",
+          "clv_status"
+        ],
+        "title": "TagResultRowOut",
+        "type": "object",
+        "x-oddvex-subject": [
+          "tag_id",
+          "status",
+          "interval_status",
+          "clv_status"
+        ]
+      },
+      "TagResultsOut": {
+        "properties": {
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "min_settled_bets": {
+            "description": "Counted bets a tag needs before its figures are shown.",
+            "title": "Min Settled Bets",
+            "type": "integer",
+            "x-oddvex-number": {
+              "kind": "derived",
+              "methods": [
+                "tracker.tag_results"
+              ]
+            }
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProvenanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tags": {
+            "description": "In tag name order.",
+            "items": {
+              "$ref": "#/components/schemas/TagResultRowOut"
+            },
+            "title": "Tags",
+            "type": "array"
+          }
+        },
+        "required": [
+          "as_of",
+          "min_settled_bets",
+          "tags",
+          "note"
+        ],
+        "title": "TagResultsOut",
+        "type": "object",
+        "x-oddvex-subject": [],
+        "x-oddvex-subject-reason": "One set of results for the account's tags."
       },
       "TaxEstimateOut": {
         "description": "Only while the `tax_estimate` flag is on. An estimate, not tax advice.",
@@ -25016,9 +26032,727 @@
         ]
       }
     },
+    "/v1/bet-tags": {
+      "get": {
+        "description": "Tags are private labels for your own bets. Listed in name order. `limits` gives the caps that apply whatever the plan.",
+        "operationId": "list_bet_tags",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetTagListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your bet tags, with how many bets carry each",
+        "tags": [
+          "bet-tags"
+        ]
+      },
+      "post": {
+        "description": "The free plan includes a set number of tags (`GET /v1/me/entitlements`, feature `bet_tags`): beyond it this answers 403 `allowance_reached`. Every account holds at most 100 tags (409 `tag_limit_reached`). A name already used, whatever its case or spacing, is 409 `tag_name_taken` (accents count); a name that cannot be stored is 422 `invalid_tag_name` with `details.reason`.",
+        "operationId": "create_bet_tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetTagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetTagOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`plan_required` or `allowance_reached`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`tag_name_taken`, `tag_limit_reached`, `rule_exists` or `rule_limit_reached`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a tag",
+        "tags": [
+          "bet-tags"
+        ]
+      }
+    },
+    "/v1/bet-tags/results": {
+      "get": {
+        "description": "Computed from your settled bets only, by `tracker.tag_results`. A tag's money figures need `min_settled_bets` settled bets that are not void and have a recorded amount (`counted`); below that `status` is `not_enough_data` and they are null. Average CLV has its own sample (`clv_sample`) against the same threshold. Rows are in tag name order. Past results do not predict future results.",
+        "operationId": "get_bet_tag_results",
+        "parameters": [
+          {
+            "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+            "in": "query",
+            "name": "provenance",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "`true` adds a `provenance` member to every object that holds numbers: the method id, version, exact inputs and as-of time behind each number. Behind the `calculation_provenance` flag (404 `feature_disabled` while it is off); rate limited per address; 422 `provenance_too_large` when the answer would need more than 4 MiB of it (6 MiB for the bet summary and analytics).",
+              "title": "Provenance",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagResultsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`plan_required` or `allowance_reached`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "ROI with a 95% interval and average CLV for each of your tags",
+        "tags": [
+          "bet-tags"
+        ]
+      }
+    },
+    "/v1/bet-tags/rules": {
+      "get": {
+        "description": "Listed whatever the plan, so rules kept after a downgrade can be seen and deleted.",
+        "operationId": "list_bet_tag_rules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BetTagRuleOut"
+                  },
+                  "title": "Response List Bet Tag Rules",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your bulk tag rules, oldest first",
+        "tags": [
+          "bet-tags"
+        ]
+      },
+      "post": {
+        "description": "A rule tags every bet that meets all of its conditions: the bets already in your account (unless `apply_to_existing` is false) and the bets each later sync imports. Text conditions match whatever the case and spacing (accents count); `market` matches any leg. A bet carries at most 5 tags: matching bets that already carry 5 are counted in `skipped_full`. At most 20 rules (409 `rule_limit_reached`); the same rule twice is 409 `rule_exists`; no condition is 422 `invalid_rule`.",
+        "operationId": "create_bet_tag_rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetTagRuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetTagRuleCreatedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`plan_required` or `allowance_reached`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`tag_name_taken`, `tag_limit_reached`, `rule_exists` or `rule_limit_reached`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a bulk tag rule",
+        "tags": [
+          "bet-tags"
+        ]
+      }
+    },
+    "/v1/bet-tags/rules/{rule_id}": {
+      "delete": {
+        "description": "The tags it gave stay on their bets.",
+        "operationId": "delete_bet_tag_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a bulk tag rule",
+        "tags": [
+          "bet-tags"
+        ]
+      }
+    },
+    "/v1/bet-tags/rules/{rule_id}/apply": {
+      "post": {
+        "description": "Adds the rule's tag to every matching bet; running it again adds nothing new.",
+        "operationId": "apply_bet_tag_rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Rule Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetTagRuleApplyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`plan_required` or `allowance_reached`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply a bulk tag rule to every bet in your account",
+        "tags": [
+          "bet-tags"
+        ]
+      }
+    },
+    "/v1/bet-tags/{tag_id}": {
+      "delete": {
+        "description": "Removes the tag from every bet and deletes its rules. The bets are kept.",
+        "operationId": "delete_bet_tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tag_id",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Tag Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a tag",
+        "tags": [
+          "bet-tags"
+        ]
+      },
+      "patch": {
+        "operationId": "rename_bet_tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tag_id",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Tag Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetTagIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetTagOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`tag_name_taken`, `tag_limit_reached`, `rule_exists` or `rule_limit_reached`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rename a tag",
+        "tags": [
+          "bet-tags"
+        ]
+      }
+    },
     "/v1/bets": {
       "get": {
-        "description": "Filters combine with AND. `market` matches bets with at least one leg in that market. `sort` takes a field name, prefixed with `-` for descending; bets without a profit (pending) sort last either way.\n\nThe page is one JSON array, as documented, but it is streamed: the bets are read and sent a batch at a time, so the response has no `Content-Length`. Read it to the end and parse it once. Which bets are on the page, and their order, is decided when the request starts. One account can have `ODDVEX_RATE_LIMIT_USER_STREAMS_AT_ONCE` (default 8) streamed responses in progress at the same moment, this list and the data export together: one more answers 429 `rate_limited` with `Retry-After`.",
+        "description": "Filters combine with AND. `market` matches bets with at least one leg in that market. `sort` takes a field name, prefixed with `-` for descending; bets without a profit (pending) sort last either way.\n\nThe page is one JSON array, as documented, but it is streamed: the bets are read and sent a batch at a time, so the response has no `Content-Length`. Read it to the end and parse it once. Which bets are on the page, and their order, is decided when the request starts. One account can have `ODDVEX_RATE_LIMIT_USER_STREAMS_AT_ONCE` (default 8) streamed responses in progress at the same moment, this list and the data export together: one more answers 429 `rate_limited` with `Retry-After`.\n\nWhile bet tags are on (`bet_tags` flag), `tag` keeps the bets carrying that tag (another account's or a missing tag is 404) and `include_tags=true` adds `tag_ids` to each bet. While the flag is off both are ignored, whatever they hold, as any unknown query value is.",
         "operationId": "list_bets",
         "parameters": [
           {
@@ -25187,6 +26921,38 @@
             "required": false,
             "schema": {
               "title": "Dollar View",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "A tag id (bet tags on only).",
+            "in": "query",
+            "name": "tag",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A tag id (bet tags on only).",
+              "title": "Tag"
+            }
+          },
+          {
+            "description": "Add `tag_ids` to each bet (bet tags on only).",
+            "in": "query",
+            "name": "include_tags",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Add `tag_ids` to each bet (bet tags on only).",
+              "title": "Include Tags",
               "type": "boolean"
             }
           }
@@ -25603,6 +27369,189 @@
         "summary": "Explain one figure of your bets",
         "tags": [
           "explain",
+          "bets"
+        ]
+      }
+    },
+    "/v1/bets/export-csv": {
+      "get": {
+        "description": "Format `oddvex-bets-csv-1`: one row per bet, the stored values as text, tags in `tag_1` to `tag_5`, legs in 20 column groups. Bets are in the order they were placed. The page without `cursor` starts with a byte order mark and the header; send `next_cursor` back as `cursor` until it is null and join the pages. A text cell that a spreadsheet would read as a formula is written with a `'` in front. Pages are separate reads: a bet changed between pages appears in its old or new form. One export page or import per account at a time (429). Behind the `bet_tags` flag.",
+        "operationId": "export_bets_csv",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetCsvPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Your bets as CSV, with their tags, a page at a time",
+        "tags": [
+          "bets"
+        ]
+      }
+    },
+    "/v1/bets/import-csv": {
+      "post": {
+        "description": "Takes one part of an `oddvex-bets-csv-1` file (header row first) in a JSON body under the request size limit; split a larger file at record boundaries and send each part's `first_row`. All or nothing per part: any problem answers 422 `csv_invalid` with `details.problems` (`row` in the whole file, `column`, `code`, `message`; at most 50, `details.more` counts the rest) and nothing is saved. A row whose bet is already in your account is not changed, but its tags are added to that bet, so importing the same file again is harmless. Imported bets are recorded as you exported them; nothing is looked up again. New tags count against your plan's tags (403 `allowance_reached`) and the 100-tag cap (409); the bet cap is 409 `bet_limit_reached`. One export page or import per account at a time (429). Behind the `bet_tags` flag.",
+        "operationId": "import_bets_csv",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetCsvImportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetCsvImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`allowance_reached`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "`bet_limit_reached` or `tag_limit_reached`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import bets and their tags from an OddVex CSV export",
+        "tags": [
           "bets"
         ]
       }
@@ -26158,6 +28107,95 @@
         "summary": "Grade a bet",
         "tags": [
           "bets"
+        ]
+      }
+    },
+    "/v1/bets/{bet_id}/tags": {
+      "put": {
+        "description": "Replaces the bet's tags with the ones given (at most 5; 422 `too_many_tags`). A repeated id is 422 `repeated_tag`; an id that is not one of your tags is 404.",
+        "operationId": "set_bet_tags",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bet_id",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Bet Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BetTagsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BetTagsOfBetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The feature is switched off, or not found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Validation error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set a bet's tags",
+        "tags": [
+          "bet-tags"
         ]
       }
     },
@@ -33803,6 +35841,10 @@
     {
       "description": "Records pack behind the `records_pack` flag (off by default): tax-year winnings and losses of your settled bets by sportsbook and day, imported statements compared to the cent, missing periods and a preparer packet. Records, not tax advice; owner-scoped.",
       "name": "records"
+    },
+    {
+      "description": "Bet tags behind the `bet_tags` flag (off by default): private labels on your own bets, set by hand or by bulk rules, results by tag, and the tracker's CSV export and import; owner-scoped.",
+      "name": "bet-tags"
     }
   ]
 }

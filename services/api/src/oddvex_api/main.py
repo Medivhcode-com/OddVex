@@ -22,6 +22,7 @@ from .assistant import router as assistant_router
 from .auth import router as auth_router
 from .auth.security import configure_password_hashing
 from .bets import router as bets_router
+from .bettags import router as bettags_router
 from .cache import InMemoryTTLCache
 from .checkbet import router as checkbet_router
 from .community import admin_router as community_admin_router
@@ -180,6 +181,14 @@ TAGS = [
             "and losses of your settled bets by sportsbook and day, imported statements "
             "compared to the cent, missing periods and a preparer packet. Records, not tax "
             "advice; owner-scoped."
+        ),
+    },
+    {
+        "name": "bet-tags",
+        "description": (
+            "Bet tags behind the `bet_tags` flag (off by default): private labels on your "
+            "own bets, set by hand or by bulk rules, results by tag, and the tracker's CSV "
+            "export and import; owner-scoped."
         ),
     },
 ]
@@ -401,6 +410,7 @@ def create_app(
     app.include_router(scorecards_router.router, prefix="/v1")
     app.include_router(search_router.router, prefix="/v1")
     app.include_router(onboarding_router.router, prefix="/v1")
+    app.include_router(bettags_router.router, prefix="/v1")
 
     app.openapi = lambda: _custom_openapi(app)  # type: ignore[method-assign]
     return app

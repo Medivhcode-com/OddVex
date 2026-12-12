@@ -53,11 +53,23 @@ from .records_support import RECORDS_CASES, prepare_records
 from .scorecard_support import PROVENANCE_CASES as SCORECARD_CASES
 from .scorecard_support import seed_provenance_cases
 
+#: F15: ``get_bet_tag_results`` joined the scope after P0.2, behind ``bet_tags``. Its case
+#: reads an account written from the bet tags results fixture (:func:`build_tags_account`).
+#: There is no baseline file for it: its default answer is recorded beside it.
+TAG_CASES: list[Case] = [
+    Case("bet_tag_results", "get_bet_tag_results", path="/v1/bet-tags/results", account="tags")
+]
 #: The cases whose carriers are bound (all of them once the build is complete), and the
 #: cases of the operations feature items added to the scope (F01, F03), and the cases F05
-#: adds (its records report) and F12's open scorecard reads, which have no pre-P0.2
-#: baseline file and are compared with this build's own default answers.
-BOUND_CASES: list[Case] = [*BASELINE_CASES, *ITEM_CASES, *RECORDS_CASES, *SCORECARD_CASES]
+#: adds (its records report), F12's open scorecard reads and F15's results by tag, which
+#: have no pre-P0.2 baseline file and are compared with this build's own default answers.
+BOUND_CASES: list[Case] = [
+    *BASELINE_CASES,
+    *ITEM_CASES,
+    *RECORDS_CASES,
+    *SCORECARD_CASES,
+    *TAG_CASES,
+]
 _ITEM_NAMES = {case.name for case in ITEM_CASES}
 PROVENANCE = {"provenance": "true"}
 #: F06: the Dollar View cases join the recording, with both options, as ``dollars_<case>``,
@@ -80,6 +92,8 @@ class Recorded:
     defaults: dict[str, Any]
     #: Each non-captured Dollar View case without ``provenance`` (F06).
     dollar_plain: dict[str, Any]
+    #: The default answers (without the parameter) of the ``TAG_CASES`` (F15).
+    tag_defaults: dict[str, Any]
 
 
 @pytest.fixture(scope="module")
@@ -107,6 +121,7 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
         build_item_accounts(frozen, accounts)
         prepare_records(frozen, accounts.headers["main"])
         seed_provenance_cases(frozen, accounts, FROZEN_NOW)
+        build_tags_account(frozen, accounts)
         doc = frozen.app.openapi()  # type: ignore[attr-defined]
         bodies: dict[str, Any] = {}
         carriers: dict[str, list[Carrier]] = {}
@@ -129,6 +144,11 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             status, content = run_case(case, clients(case.clock), accounts)
             assert status == 200, (case.name, status, content[:400])
             defaults[case.name] = json.loads(content)
+        tag_defaults: dict[str, Any] = {}
+        for case in TAG_CASES:
+            status, content = run_case(case, clients(case.clock), accounts)
+            assert status == 200, (case.name, status, content[:400])
+            tag_defaults[case.name] = json.loads(content)
         cases = {c.name: c for c in BOUND_CASES}
         # F06: the Dollar View cases with both options, on their own accounts.
         for clock in ("frozen", "later"):
@@ -157,7 +177,45 @@ def recorded(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Recorded]:
             frozen,
             defaults,
             dollar_plain,
+            tag_defaults,
         )
+
+
+def build_tags_account(client: TestClient, accounts: Accounts) -> None:
+    """F15: ``bet_tags`` on, and the account of ``results_account.json`` written through the
+    API with the parameter. Its times move 19 days later, so that every one lies in the 31
+    days before ``FROZEN_NOW`` (the fixture's own run from 2026-02-01 to 2026-02-22)."""
+    from datetime import timedelta
+
+    from .bet_tags_support import fixture, set_flags
+    from .provenance_support import _sign_in
+
+    def later(body: dict[str, Any]) -> dict[str, Any]:
+        moved = dict(body)
+        for key in ("placed_at", "settled_at"):
+            if moved.get(key):
+                moment = datetime.fromisoformat(moved[key].replace("Z", "+00:00"))
+                moved[key] = (moment + timedelta(days=19)).isoformat().replace("+00:00", "Z")
+        return moved
+
+    set_flags(client.app, bet_tags=True)  # type: ignore[arg-type]
+    headers = _sign_in(client, "fixture-tags@example.test")
+
+    def call(method: str, path: str, status: int, body: dict[str, Any]) -> Any:
+        response = client.request(method, path, params=PROVENANCE, json=body, headers=headers)
+        assert response.status_code == status, (path, response.text)
+        return response.json()
+
+    doc = fixture("results_account.json")
+    ids = {name: call("POST", "/v1/bet-tags", 201, {"name": name})["id"] for name in doc["tags"]}
+    for bet in doc["bets"]:
+        created = call("POST", "/v1/bets", 201, later(bet["create"]))
+        call(
+            "PUT", f"/v1/bets/{created['id']}/tags", 200, {"tag_ids": [ids[n] for n in bet["tags"]]}
+        )
+        if bet.get("settle"):
+            call("POST", f"/v1/bets/{created['id']}/settle", 200, later(bet["settle"]))
+    accounts.headers["tags"] = headers
 
 
 def _all(recorded: Recorded) -> Iterator[Carrier]:
@@ -218,6 +276,7 @@ def test_in_scope_routes_return_provenance_for_each_numeric_field(recorded: Reco
         *ITEM_OPERATIONS,
         *(case.operation for case in RECORDS_CASES),
         *(case.operation for case in SCORECARD_CASES),
+        *(case.operation for case in TAG_CASES),
     }
     assert {recorded.cases[n].operation for n in checked_per_case} == SCOPE_OPERATIONS
 
@@ -502,7 +561,11 @@ def test_body_without_provenance_members_equals_the_default_body(recorded: Recor
             continue
         if case.tracker:
             body = normalize(body)
-        if name in recorded.defaults:
+        if name in recorded.tag_defaults:
+            # F15: the same build's default answer, normalised as the body is.
+            if body != normalize(recorded.tag_defaults[name]):
+                different.append(name)
+        elif name in recorded.defaults:
             if body != recorded.defaults[name]:
                 different.append(name)
         elif body != json.loads(baseline_path(case).read_bytes()):
