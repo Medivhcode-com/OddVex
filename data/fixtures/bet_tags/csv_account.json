@@ -1,0 +1,502 @@
+{
+ "description": "F15 CSV round trip: bets from every writer (create_bet, settle_single, settle_parlay, cash-out, half win, auto-settle, a structured leg on an event the provider does not have, sync _to_bet with its edge values, the CSV import), with notes and tag names that need quoting or formula escaping. Fictional books and teams.",
+ "steps": [
+  {
+   "op": "create",
+   "ref": "c01",
+   "tags": [
+    "Own model",
+    "-EV"
+   ],
+   "body": {
+    "bet_type": "straight",
+    "stake": 25,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-01T18:00:00Z",
+    "notes": "Model edge, \"strong\"\nsecond line",
+    "legs": [
+     {
+      "selection": "Harbor City Tides ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal",
+      "closing_odds": "1.850000",
+      "closing_opposite_odds": "2.050000"
+     }
+    ]
+   }
+  },
+  {
+   "op": "settle",
+   "ref": "c01",
+   "body": {
+    "result": "won",
+    "settled_at": "2026-02-02T04:00:00Z"
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c02",
+   "tags": [
+    "'=x"
+   ],
+   "body": {
+    "bet_type": "parlay",
+    "stake": 10,
+    "sportsbook": "Summit (fictional)",
+    "placed_at": "2026-02-01T19:00:00Z",
+    "notes": "=SUM(A1)",
+    "legs": [
+     {
+      "selection": "Ironvale Anvils ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Over 44.5",
+      "market": "total",
+      "league": "nfl",
+      "odds": "2.100000",
+      "odds_format": "decimal",
+      "line": 44.5
+     },
+     {
+      "selection": "Frostholm Glaciers -1.5",
+      "market": "spread",
+      "league": "nhl",
+      "odds": "1.500000",
+      "odds_format": "decimal",
+      "line": -1.5
+     }
+    ]
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c03",
+   "tags": [],
+   "body": {
+    "bet_type": "sgp",
+    "stake": 5,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-01T20:00:00Z",
+    "odds": "7.500000",
+    "odds_format": "decimal",
+    "legs": [
+     {
+      "selection": "Emberton Cinders ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.800000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Over 221.5",
+      "market": "total",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal",
+      "line": 221.5
+     }
+    ]
+   }
+  },
+  {
+   "op": "settle",
+   "ref": "c03",
+   "body": {
+    "result": "lost",
+    "settled_at": "2026-02-02T05:00:00Z"
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c04",
+   "tags": [
+    "Boost"
+   ],
+   "body": {
+    "bet_type": "parlay",
+    "stake": 20,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-01T21:00:00Z",
+    "legs": [
+     {
+      "selection": "Northgate Gales ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.700000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Thornfield Stags -3",
+      "market": "spread",
+      "league": "nfl",
+      "odds": "1.910000",
+      "odds_format": "decimal",
+      "line": -3
+     }
+    ]
+   }
+  },
+  {
+   "op": "settle",
+   "ref": "c04",
+   "body": {
+    "leg_results": [
+     "won",
+     "push"
+    ],
+    "settled_at": "2026-02-02T06:00:00Z"
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c05",
+   "tags": [],
+   "body": {
+    "bet_type": "straight",
+    "stake": 30,
+    "sportsbook": "Summit (fictional)",
+    "placed_at": "2026-02-01T22:00:00Z",
+    "legs": [
+     {
+      "selection": "Castlereach United ML",
+      "market": "moneyline",
+      "league": "soccer",
+      "odds": "2.500000",
+      "odds_format": "decimal"
+     }
+    ]
+   }
+  },
+  {
+   "op": "settle",
+   "ref": "c05",
+   "body": {
+    "result": "cashout",
+    "cashout_amount": 41.25,
+    "settled_at": "2026-02-02T07:00:00Z"
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c06",
+   "tags": [
+    "Créateur: Pinecrest"
+   ],
+   "body": {
+    "bet_type": "straight",
+    "stake": 12.5,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-01T23:00:00Z",
+    "legs": [
+     {
+      "selection": "Over 2.25",
+      "market": "total",
+      "league": "soccer",
+      "odds": "1.950000",
+      "odds_format": "decimal",
+      "line": 2.25
+     }
+    ]
+   }
+  },
+  {
+   "op": "settle",
+   "ref": "c06",
+   "body": {
+    "result": "half_won",
+    "settled_at": "2026-02-02T08:00:00Z"
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c07",
+   "tags": [
+    "Own model"
+   ],
+   "body": {
+    "bet_type": "straight",
+    "stake": 15,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-03T18:00:00Z",
+    "legs": [
+     {
+      "selection": "Home side ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.950000",
+      "odds_format": "decimal",
+      "event_id": "evt_nba_20260315_0",
+      "outcome_key": "home"
+     }
+    ]
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c08",
+   "tags": [
+    "Own model"
+   ],
+   "body": {
+    "bet_type": "straight",
+    "stake": 15,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-03T19:00:00Z",
+    "legs": [
+     {
+      "selection": "Home side ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.950000",
+      "odds_format": "decimal",
+      "event_id": "evt_nba_20260311_0",
+      "outcome_key": "home"
+     }
+    ]
+   }
+  },
+  {
+   "op": "auto_settle"
+  },
+  {
+   "op": "service_create",
+   "ref": "c09",
+   "tags": [],
+   "body": {
+    "bet_type": "straight",
+    "stake": 8,
+    "sportsbook": "Summit (fictional)",
+    "placed_at": "2026-02-03T20:00:00Z",
+    "legs": [
+     {
+      "selection": "Eastmarch Wanderers ML",
+      "market": "moneyline",
+      "league": "soccer",
+      "event_id": "evt-gone-0001",
+      "event_label": "Eastmarch Wanderers at Fenwick Vale Albion",
+      "outcome_key": "home",
+      "odds": "2.400000",
+      "odds_format": "decimal"
+     }
+    ]
+   }
+  },
+  {
+   "op": "create",
+   "ref": "c10",
+   "tags": [
+    "Créateur: Pinecrest",
+    "Boost"
+   ],
+   "body": {
+    "bet_type": "future",
+    "stake": 5,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-03T21:00:00Z",
+    "notes": "Créateur says yes, à suivre; -EV maybe",
+    "legs": [
+     {
+      "selection": "Harbor City Tides to win the title",
+      "market": "futures",
+      "league": "nba",
+      "odds": "9.000000",
+      "odds_format": "decimal"
+     }
+    ]
+   }
+  },
+  {
+   "op": "sync",
+   "bets": [
+    {
+     "id": "x01",
+     "bet_type": "straight",
+     "sportsbook": "Northline (fictional)",
+     "stake": "1500000.00",
+     "placed_at": "2026-02-04T10:00:00Z",
+     "legs": [
+      {
+       "selection": "Copper Ridge Kestrels ML",
+       "market": "moneyline",
+       "league": "nba",
+       "odds": "1.500000",
+       "result": "won"
+      }
+     ],
+     "result": "won",
+     "payout": "2250000.00",
+     "settled_at": "2026-02-05T01:00:00Z"
+    },
+    {
+     "id": "x02",
+     "bet_type": "straight",
+     "sportsbook": "Summit (fictional)",
+     "stake": "10.00",
+     "placed_at": "2026-02-04T11:00:00Z",
+     "legs": [
+      {
+       "selection": "Over 99999999.99",
+       "market": "Total",
+       "league": "NBA",
+       "odds": "1.910000",
+       "line": "99999999.99"
+      }
+     ]
+    },
+    {
+     "id": "x03",
+     "bet_type": "straight",
+     "sportsbook": "Summit (fictional)",
+     "stake": "10.00",
+     "placed_at": "2026-02-04T12:00:00Z",
+     "legs": [
+      {
+       "selection": "Saltmarsh Drifters ML",
+       "market": "moneyline",
+       "league": "nba",
+       "odds": "1.800000"
+      },
+      {
+       "selection": "Port Sable Lanterns ML",
+       "market": "moneyline",
+       "league": "nba",
+       "odds": "1.600000"
+      }
+     ]
+    },
+    {
+     "id": "x04",
+     "bet_type": "straight",
+     "sportsbook": "",
+     "stake": "10.00",
+     "placed_at": "2026-02-04T13:00:00Z",
+     "legs": [
+      {
+       "selection": "",
+       "market": "moneyline",
+       "league": "nhl",
+       "odds": "2.000000"
+      }
+     ]
+    },
+    {
+     "id": "x05",
+     "bet_type": "straight",
+     "sportsbook": "Cardinal (fictional)",
+     "stake": "20.00",
+     "placed_at": "2026-02-04T14:00:00Z",
+     "legs": [
+      {
+       "selection": "Westmere Wardens ML",
+       "market": "Moneyline",
+       "league": "NBA",
+       "odds": "2.200000",
+       "result": "won"
+      }
+     ],
+     "result": "won",
+     "payout": "44.00",
+     "settled_at": null
+    },
+    {
+     "id": "x06",
+     "bet_type": "straight",
+     "sportsbook": "Cardinal (fictional)",
+     "stake": "20.00",
+     "placed_at": "2026-02-04T15:00:00Z",
+     "legs": [
+      {
+       "selection": "Granite Falls Boulders ML",
+       "market": "moneyline",
+       "league": "nfl",
+       "odds": "1.900000"
+      }
+     ],
+     "result": "won",
+     "payout": null,
+     "settled_at": "2026-02-06T02:00:00Z"
+    },
+    {
+     "id": "x07",
+     "bet_type": "parlay",
+     "sportsbook": "Northline (fictional)",
+     "stake": "10.00",
+     "placed_at": "2026-02-04T16:00:00Z",
+     "legs": [
+      {
+       "selection": "Icefall Marmots ML",
+       "market": "moneyline",
+       "league": "nhl",
+       "odds": "2.050000",
+       "result": "won"
+      },
+      {
+       "selection": "Coldspring Ospreys ML",
+       "market": "moneyline",
+       "league": "nhl",
+       "odds": "1.750000"
+      }
+     ]
+    },
+    {
+     "id": "x08",
+     "bet_type": "straight",
+     "sportsbook": "Northline (fictional)",
+     "stake": "10.00",
+     "placed_at": "2026-02-04T17:00:00Z",
+     "legs": [
+      {
+       "selection": "Larkspur Bay Herons ML",
+       "market": "moneyline",
+       "league": "nba",
+       "odds": "1.900000",
+       "result": "void"
+      }
+     ],
+     "result": "void",
+     "payout": "9.50",
+     "settled_at": "2026-02-06T03:00:00Z"
+    }
+   ],
+   "tags": {
+    "x05": [
+     "Own model"
+    ],
+    "x08": [
+     "Boost",
+     "-EV"
+    ]
+   }
+  },
+  {
+   "op": "import",
+   "csv_rows": [
+    {
+     "bet_id": "a-1",
+     "placed_at": "2026-02-10T12:00:00.000000Z",
+     "tags": [
+      "Boost"
+     ]
+    },
+    {
+     "bet_id": "A_1",
+     "placed_at": "2026-02-10T12:00:00.000000Z",
+     "tags": []
+    },
+    {
+     "bet_id": "B",
+     "placed_at": "2026-02-10T12:00:00.000000Z",
+     "tags": [
+      "-EV"
+     ]
+    }
+   ]
+  }
+ ]
+}

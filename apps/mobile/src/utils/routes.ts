@@ -9,6 +9,7 @@ import type { Href } from 'expo-router';
  * themselves, so a link that arrives while the flag is off lands on the "not available" state.
  * `/app/tracker/inbox` opens the sync inbox, which checks the `sync_inbox` flag itself.
  * `/app/tracker/leak` opens the Leak Report, which checks its two flags itself.
+ * `/app/tracker/tags` opens the bet tags screen, which checks the `bet_tags` flag itself.
  * `/responsible-gambling`, the web page the assistant's support replies link to, opens Settings, whose
  * "Responsible gambling" panel carries the same helpline, crisis line and links.
  */
@@ -35,7 +36,7 @@ export function appRoute(href: string): Href | null {
   }
   if (section === 'tools') return '/tools';
   if (section === 'parlay') return '/parlay';
-  if (section === 'tracker') return parts[2] === 'inbox' ? '/inbox' : parts[2] === 'leak' ? '/leak-report' : parts[2] === 'records' ? '/records' : '/tracker';
+  if (section === 'tracker') return parts[2] === 'inbox' ? '/inbox' : parts[2] === 'leak' ? '/leak-report' : parts[2] === 'records' ? '/records' : parts[2] === 'tags' ? '/tags' : '/tracker';
   if (section === 'settings') return '/settings';
   if (section === 'assistant') return '/assistant';
   if (section === 'notifications') return '/notifications';

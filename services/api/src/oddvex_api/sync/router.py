@@ -9,6 +9,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from ..bettags.sync_hook import tag_new_bets
 from ..db import Bet, SyncConnection, SyncImportRun, utcnow
 from ..deps import CurrentUserDep, DbDep, NowDep, SettingsDep, write_audit
 from ..errors import (
@@ -217,6 +218,10 @@ def run_sync(
         ) from exc
     if inbox_on:
         inbox_capture.record(db, connection, result, now)
+        db.flush()
+    if run.status == "succeeded" and result.added:
+        # Bet tags (F15): the account's rules on the bets this run added.
+        tag_new_bets(db, user, result.added, now, request, settings, run_id=run.id)
         db.flush()
     write_audit(
         db,

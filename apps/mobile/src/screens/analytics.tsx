@@ -1,13 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 
-import { getBetAnalytics } from '@/api/client';
+import { getBetAnalytics, getEntitlements, getTagResults } from '@/api/client';
+import { mayUse } from '@/api/entitlements';
 import type { AnalyticsRow, BetAnalytics } from '@/api/types';
 import { BarRows, type BarRow } from '@/components/bar-rows';
 import { ExplainExempt, ExplainRoot, ExplainScope, ExplainStat, type FigureParts, useExplainEnabled } from '@/components/explain';
 import { Screen } from '@/components/screen';
 import { Button, EmptyState, ErrorState, Notice, Panel, PanelHeading, SkeletonCards, Stat, StatGrid } from '@/components/states';
+import { TagResults, TagResultsFailed } from '@/components/tag-results';
 import { Txt } from '@/components/text';
 import { useResource } from '@/hooks/use-resource';
+import { useFlag } from '@/providers/flags';
 import { useOddsFormat } from '@/providers/odds-format';
 import { openLogin, useSession } from '@/providers/session';
 import { space } from '@/theme';
@@ -251,8 +254,22 @@ function Loaded({ data }: { data: BetAnalytics }) {
   );
 }
 
+/**
+ * Results by tag (F15), under the breakdowns while `bet_tags` is on and the plan includes them. While the flag is off
+ * nothing is read for it: the screen makes exactly the requests it made before bet tags.
+ */
+// Inside the screen's ExplainRoot; the panel brings its own scope (`tag_results`).
+function TagResultsPart({ userId, revision }: { userId: string; revision: number }) {
+  const entitlements = useResource(`entitlements:${userId}`, getEntitlements);
+  const allowed = mayUse(entitlements.data, 'bet_tags.results');
+  const results = useResource(`bet-tag-results:${userId}:${allowed}`, (signal) => (allowed ? getTagResults(signal) : Promise.resolve(null)), revision);
+  if (results.data) return <TagResults results={results.data} />;
+  return results.status === 'error' ? <TagResultsFailed /> : null;
+}
+
 function SignedIn({ userId }: { userId: string }) {
   const { revision } = useSession();
+  const tagsOn = useFlag('bet_tags');
   const analytics = useResource(`bet-analytics:${userId}`, getBetAnalytics, revision.bets);
   // Analytics figures are rebuilt from the account by the server when explained: no reload (F07).
   const explain = useExplainEnabled();
@@ -271,6 +288,7 @@ function SignedIn({ userId }: { userId: string }) {
         <>
           {analytics.error !== undefined ? <Notice text="Couldn't refresh. Showing the last results loaded." /> : null}
           <Loaded data={analytics.data} />
+          {tagsOn ? <TagResultsPart userId={userId} revision={revision.bets} /> : null}
         </>
       )}
       </ExplainScope>

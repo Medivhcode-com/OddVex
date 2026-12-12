@@ -37,6 +37,9 @@ class ImportResult:
     #: What the provider returned, for a succeeded run (the sync inbox, F02, reads it
     #: while its flag is on); ``None`` for a failed one.
     fetch: FetchResult | None = None
+    #: The bets this run added, in the order added (bet tags, F15, applies its rules to
+    #: them); empty for a failed run.
+    added: tuple[Bet, ...] = ()
 
 
 def run_out(run: SyncImportRun) -> SyncRunOut:
@@ -272,6 +275,7 @@ def run_import(
         )
     )
     imported = duplicates = over_limit = rejected = 0
+    added: list[Bet] = []
     for external in result.bets:
         if external.external_bet_id in existing:
             duplicates += 1
@@ -285,6 +289,7 @@ def run_import(
             over_limit += 1
             continue
         db.add(bet)
+        added.append(bet)
         existing.add(external.external_bet_id)
         imported += 1
     connection.provider_state = dict(state) if over_limit else dict(result.state)
@@ -294,4 +299,6 @@ def run_import(
     run.imported_count = imported
     run.duplicate_count = duplicates
     run.error_message = _left_out_message(over_limit, rejected, max_bets)
-    return ImportResult(run, over_limit=over_limit, rejected=rejected, fetch=result)
+    return ImportResult(
+        run, over_limit=over_limit, rejected=rejected, fetch=result, added=tuple(added)
+    )

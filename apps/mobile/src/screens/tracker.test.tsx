@@ -416,3 +416,83 @@ describe('TrackerScreen with more settled bets than one page', () => {
     expect(screen.queryByText('Something went wrong')).toBeNull();
   });
 });
+
+describe('TrackerScreen and bet tags (F15)', () => {
+  const TAG_LIST = {
+    tags: [
+      { id: 'tag_boost', name: 'Boost', bet_count: 1, created_at: '2026-03-14T19:30:00Z' },
+      { id: 'tag_hunch', name: 'Hunch', bet_count: 0, created_at: '2026-03-14T19:30:00Z' },
+    ],
+    limits: { tags_per_account: 100, tags_per_bet: 5, rules_per_account: 20, name_length: 40, import_body_bytes: 64512 },
+  };
+  const paths = (fetchMock: jest.Mock) => fetchMock.mock.calls.map(([url]) => String(url).replace('http://localhost:8000', ''));
+  const entitled = (enabled: boolean) => () =>
+    jsonResponse({ plan: enabled ? 'premium' : 'free', preview: false, features: { bet_tags: { enabled, limit: null } } });
+
+  async function mountWith(flags: Record<string, boolean>) {
+    await render(
+      <WithFlags flags={flags}>
+        <WithSession value={fakeSession()}>
+          <TrackerScreen />
+        </WithSession>
+      </WithFlags>,
+    );
+  }
+
+  it('makes exactly the requests of the release before while the flag is off', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock);
+    await mountWith({ bet_tags: false });
+    expect(await screen.findByText('Settled bets')).toBeOnTheScreen();
+    expect(paths(fetchMock).filter((path) => path.startsWith('/v1/bets?'))).toEqual([OPEN, settledPage(0)]);
+    expect(paths(fetchMock).some((path) => path.includes('bet-tags') || path.includes('tag'))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Tags for/ })).toBeNull();
+  });
+
+  it('reads the tags, shows them on the bets and filters by one while it is on', async () => {
+    const { fetchMock } = installFetch();
+    const tagged = { ...wonBet, tag_ids: ['tag_boost'] } as Bet;
+    serve(fetchMock, {
+      '/v1/me/entitlements': entitled(true),
+      '/v1/bet-tags': () => jsonResponse(TAG_LIST),
+      [`${OPEN}&include_tags=true`]: () => jsonResponse([{ ...openBet, tag_ids: [] }]),
+      [`${settledPage(0)}&include_tags=true`]: () => jsonResponse([tagged, { ...lostSyncedBet, tag_ids: [] }]),
+      [`${OPEN}&include_tags=true&tag=tag_boost`]: () => jsonResponse([]),
+      [`${settledPage(0)}&include_tags=true&tag=tag_boost`]: () => jsonResponse([tagged]),
+    });
+    await mountWith({ bet_tags: true });
+    expect(await screen.findByLabelText('Tags: Boost')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Manage tags' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Boost' }));
+    expect(await screen.findByText('Showing 1 with this tag, most recently placed first')).toBeOnTheScreen();
+    expect(screen.getByText('No open bets with this tag')).toBeOnTheScreen();
+    expect(paths(fetchMock)).toContain(`${settledPage(0)}&include_tags=true&tag=tag_boost`);
+  });
+
+  it('asks mayUse first: an account whose plan leaves tags out gets the tracker without them', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock, { '/v1/me/entitlements': entitled(false) });
+    await mountWith({ bet_tags: true });
+    expect(await screen.findByText('Settled bets')).toBeOnTheScreen();
+    await waitFor(() => expect(paths(fetchMock)).toContain('/v1/me/entitlements'));
+    expect(paths(fetchMock).some((path) => path.includes('bet-tags') || path.includes('tag'))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+
+  it('shows the bets without tags when the tag list cannot be read', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock, {
+      '/v1/me/entitlements': entitled(true),
+      '/v1/bet-tags': () => errorResponse(403, 'entitlement_required', 'Not on this plan.'),
+    });
+    await mountWith({ bet_tags: true });
+    await waitFor(() => expect(paths(fetchMock)).toContain('/v1/bet-tags'));
+    expect(await screen.findByText('Settled bets')).toBeOnTheScreen();
+    expect(paths(fetchMock).filter((path) => path.startsWith('/v1/bets?'))).toEqual([OPEN, settledPage(0)]);
+    expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+});

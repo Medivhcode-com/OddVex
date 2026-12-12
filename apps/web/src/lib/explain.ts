@@ -16,7 +16,8 @@ export type ExplainSource =
   | { kind: "record"; provenance: Provenance }
   | { kind: "bet"; betId: string }
   | { kind: "summary" }
-  | { kind: "analytics" };
+  | { kind: "analytics" }
+  | { kind: "tag_results" };
 
 /** The accessible hint of every explainable figure. */
 export const EXPLAIN_HINT = "Shows how this figure is worked out";

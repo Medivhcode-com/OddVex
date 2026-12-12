@@ -177,3 +177,13 @@ export type OnboardingProposal = Schemas['OnboardingProposalOut'];
 export type OnboardingProposalRequest = Schemas['OnboardingProposalIn'];
 export type OnboardingConfirm = Schemas['OnboardingConfirmIn'];
 export type OnboardingConfirmAnswer = Schemas['OnboardingConfirmOut'];
+// Bet tags (F15), behind the `bet_tags` flag.
+export type BetTag = Schemas['BetTagOut'];
+export type BetTagList = Schemas['BetTagListOut'];
+export type BetTagRule = Schemas['BetTagRuleOut'];
+export type BetTagRuleCreated = Schemas['BetTagRuleCreatedOut'];
+export type BetTagRuleApply = Schemas['BetTagRuleApplyOut'];
+export type BetTagConditions = Schemas['Conditions'];
+export type BetTagsOfBet = Schemas['BetTagsOfBetOut'];
+export type TagResults = Schemas['TagResultsOut'];
+export type TagResultRow = Schemas['TagResultRowOut'];

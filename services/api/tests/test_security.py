@@ -367,6 +367,12 @@ def test_every_owner_scoped_route_requires_a_token(client: TestClient) -> None:
         # Import-First Setup (F14) is behind ``onboarding`` (off) in the same way;
         # ``test_onboarding_api.py`` repeats it with the flags on.
         "/v1/me/onboarding",
+        # Bet tags (F15) are behind ``bet_tags`` (off) in the same way;
+        # ``test_bet_tags_api.py`` repeats them with the flag on.
+        "/v1/bet-tags",
+        "/v1/bets/{bet_id}/tags",
+        "/v1/bets/export-csv",
+        "/v1/bets/import-csv",
     )
     #: Quiet Mode (F11): reading it and starting a break are behind ``quiet_mode`` (off),
     #: but ending a break is never refused for a flag, so ``PUT`` is checked for its token

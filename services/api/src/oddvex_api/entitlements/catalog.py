@@ -1,7 +1,7 @@
 """The one place that says what each tier includes.
 
 **No price has been set.** Every feature below is included in every user tier with the
-same limits except five. ``check_my_bet.checks_per_day`` (F01): the free tier has a
+same limits except eight. ``check_my_bet.checks_per_day`` (F01): the free tier has a
 daily cap of 5 checks (a placeholder, owner question OQ-50) and premium and pro have none.
 The cap is enforced only while the ``premium_gating`` flag is on, and only by F01's route
 (``entitlements/uses.py`` counts the uses). ``leak_report.breakdown`` and
@@ -9,6 +9,9 @@ The cap is enforced only while the ``premium_gating`` flag is on, and only by F0
 on Free and 52 on Premium and Pro, placeholders under D-019 with O-17 open (OQ-60).
 ``today.live_refresh`` (F04): Premium and Pro only, under D-019 with O-17 open (OQ-68).
 ``records_pack`` (F05): Premium and Pro, or a one-time unlock (OQ-71).
+``bet_tags``, ``bet_tags.rules`` and ``bet_tags.results`` (F15): the free tier holds 3
+tags, and bulk rules and results by tag are Premium and Pro, placeholders under D-019
+with O-17 open (OQ-120).
 Turning the flag on is a pricing decision.
 Deciding that a feature is premium-only, setting a price or activating billing are
 Founder approval gates (PROJECT_CONSTITUTION.md, section 3). The premium-only entries
@@ -134,4 +137,13 @@ CATALOG: dict[str, Feature] = {
     "market_search": _same_for_everyone(Entitlement(True)),
     # F14 Import-First Setup (Tier: free): the same for every user tier.
     "onboarding": _same_for_everyone(Entitlement(True)),
+    # Bet tags (F15). The numbers are placeholders until the Founder decides (OQ-01, OQ-120):
+    # the limit of ``bet_tags`` counts the account's tags.
+    "bet_tags": Feature(
+        free=Entitlement(True, 3), premium=Entitlement(True), pro=Entitlement(True)
+    ),
+    "bet_tags.rules": Feature(free=NOT_INCLUDED, premium=Entitlement(True), pro=Entitlement(True)),
+    "bet_tags.results": Feature(
+        free=NOT_INCLUDED, premium=Entitlement(True), pro=Entitlement(True)
+    ),
 }

@@ -25,7 +25,7 @@ export const DOLLAR_REQUESTS: readonly { method: string; pattern: RegExp; operat
   { method: "GET", pattern: /^\/v1\/bets$/, operation: "list_bets" },
   { method: "POST", pattern: /^\/v1\/bets$/, operation: "create_bet" },
   { method: "POST", pattern: /^\/v1\/bets\/auto-settle$/, operation: "auto_settle_bets" },
-  { method: "GET", pattern: /^\/v1\/bets\/(?!summary$|analytics$)[^/]+$/, operation: "get_bet" },
+  { method: "GET", pattern: /^\/v1\/bets\/(?!summary$|analytics$|export-csv$)[^/]+$/, operation: "get_bet" },
   { method: "PATCH", pattern: /^\/v1\/bets\/[^/]+$/, operation: "update_bet" },
   { method: "POST", pattern: /^\/v1\/bets\/[^/]+\/settle$/, operation: "settle_bet" },
   { method: "POST", pattern: /^\/v1\/quant\/convert$/, operation: "quant_convert" },

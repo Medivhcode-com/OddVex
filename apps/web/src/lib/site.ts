@@ -121,6 +121,7 @@ export const FLAGGED_PATHS: readonly FlaggedPath[] = [
   // F14 Import-First Setup stores profile settings, so it needs P0.4's flag as well.
   { path: "/app/welcome", flag: "onboarding" },
   { path: "/app/welcome", flag: "profile_settings" },
+  { path: "/app/tracker/tags", flag: "bet_tags" },
 ];
 
 /** The flags a path needs, without duplicates. Empty for a page that is always there. */

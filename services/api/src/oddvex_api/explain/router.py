@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from ..bets import analytics, service
 from ..bets.router import _owned_bet
+from ..bettags import results as tag_results
 from ..deps import (
     CurrentUserDep,
     DbDep,
@@ -28,7 +29,7 @@ from ..deps import (
     SettingsDep,
     ViewerDep,
 )
-from ..entitlements.service import EntitlementsDep, entitlements_of
+from ..entitlements.service import Entitlements, EntitlementsDep, entitlements_of
 from ..errors import ApiError, ErrorResponse
 from ..flags.service import is_enabled, require_flag
 from ..provenance import tag as provenance_tag
@@ -216,7 +217,12 @@ def explain_number(
 
 
 def _bet_source(
-    body: BetExplainRequest, db: Session, user_id: str, collector: Collector, settings: Any
+    body: BetExplainRequest,
+    db: Session,
+    user_id: str,
+    collector: Collector,
+    settings: Any,
+    ent: Entitlements | None = None,
 ) -> Any:
     """The sealed answer of the route that shows the figure, built as that route builds it."""
     if body.source == "bet":
@@ -224,6 +230,18 @@ def _bet_source(
         return service.bet_out(_owned_bet(db, user_id, body.bet_id, collector), collector)
     if body.source == "summary":
         return service.summarize(service.load_bet_facts(db, user_id), collector)
+    if body.source == "tag_results":
+        # Bet tags (F15): rebuilt by the results builder, behind its flag and feature.
+        if not is_enabled(db, "bet_tags", settings):
+            raise ApiError(
+                404,
+                "feature_disabled",
+                "This feature is not available",
+                details={"flag": "bet_tags"},
+            )
+        if ent is not None:
+            ent.require("bet_tags.results")
+        return tag_results.tag_results(db, user_id, collector.now, collector)
     if not is_enabled(db, "tracker_analytics", settings):
         raise ApiError(
             404,
@@ -269,7 +287,7 @@ def explain_bet_figure(
     ent.require_open(FEATURE)
     response.headers["Cache-Control"] = "no-store"
     collector = Collector(now, WHOLE_ACCOUNT_PROVENANCE_BYTES, "explain_bet_figure")
-    sealed = _bet_source(body, db, user.id, collector, settings)
+    sealed = _bet_source(body, db, user.id, collector, settings, ent)
     provenance = sealed.provenance
     assert provenance is not None
     try:

@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from ..alerts.schemas import AlertRuleOut
 from ..auth.schemas import UserOut
 from ..bets.schemas import ExportedBetOut
+from ..bettags.schemas import ExportBetTagLinkOut, ExportBetTagOut
 from ..community.schemas import CommunityExportOut
 from ..inbox.schemas import ExportInboxResolutionOut, ExportSourceRecordOut
 from ..notifications.schemas import (
@@ -123,5 +124,20 @@ class AccountExportOut(BaseModel):
             "Statements and tracker files you imported into the records pack, each with its "
             "lines as stored, oldest first. Empty if you imported none. Added later; older "
             "clients ignore it."
+        ),
+    )
+    bet_tags: list[ExportBetTagOut] | None = Field(
+        default=None,
+        description=(
+            "Bet tags (F15): your tags in name order, each with its bulk rules. Null when "
+            "you have no tag. Added later; optional for older clients."
+        ),
+    )
+    bet_tag_links: list[ExportBetTagLinkOut] | None = Field(
+        default=None,
+        description=(
+            "Bet tags (F15): which of your bets carries which tag, and how it was given "
+            "(hand, rule or import). Null when you have no tag. Added later; optional for "
+            "older clients."
         ),
     )
