@@ -30,7 +30,7 @@ dev = [
     "ruff>=0.8,<1.0",
     "mypy>=1.13,<3.0",
     # F05: an independent parser proves the preparer packet PDF opens. Not used by the API.
-    "pypdf>=5,<7",
+    "pypdf>=5,<8",
 ]
 # Only for scripts/build_replay_data.py, which reads Parquet. Not needed to run the API.
 replay = ["pyarrow>=17,<25"]
