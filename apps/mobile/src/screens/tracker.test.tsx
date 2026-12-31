@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { setAuthToken } from '@/api/client';
-import type { Bet, BetSummary } from '@/api/types';
+import type { Bet, BetSummary, User } from '@/api/types';
 import { NO_CHANGES } from '@/providers/session';
 import { TrackerScreen } from '@/screens/tracker';
 import { errorResponse, installFetch, jsonResponse } from '@/test/api';
-import { lostSyncedBet, openBet, reminderExceeded, wonBet } from '@/test/fixtures';
+import { lostSyncedBet, openBet, reminderExceeded, user, wonBet } from '@/test/fixtures';
 import { WithFlags } from '@/test/flags';
 import { fakeSession, WithSession } from '@/test/session';
 
@@ -494,5 +494,98 @@ describe('TrackerScreen and bet tags (F15)', () => {
     expect(paths(fetchMock).filter((path) => path.startsWith('/v1/bets?'))).toEqual([OPEN, settledPage(0)]);
     expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
     expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+
+  describe('and a change of account', () => {
+    const first: User = { ...user, id: 'a'.repeat(32), email: 'first@example.test' };
+    const second: User = { ...user, id: 'b'.repeat(32), email: 'second@example.test' };
+    const pick = (name: string, tagIds: string[]) => ({
+      ...wonBet,
+      id: `settled_${name}`,
+      legs: [{ ...wonBet.legs[0], id: `leg_${name}`, selection: `${name} pick` }],
+      tag_ids: tagIds,
+    });
+    const tagList = (id: string, name: string) => ({ ...TAG_LIST, tags: [{ id, name, bet_count: 1, created_at: '2026-03-14T19:30:00Z' }] });
+    const ownData: Record<string, Record<string, unknown>> = {
+      'Bearer token-first': {
+        '/v1/bet-tags': tagList('tag_first', 'Boost'),
+        [`${OPEN}&include_tags=true`]: [],
+        [`${OPEN}&include_tags=true&tag=tag_first`]: [],
+        [`${settledPage(0)}&include_tags=true`]: [pick('First', ['tag_first'])],
+        [`${settledPage(0)}&include_tags=true&tag=tag_first`]: [pick('First', ['tag_first'])],
+      },
+      'Bearer token-second': {
+        '/v1/bet-tags': tagList('tag_second', 'Hunch'),
+        [`${OPEN}&include_tags=true`]: [],
+        [`${settledPage(0)}&include_tags=true`]: [pick('Second', [])],
+      },
+    };
+
+    /** Answers each account's tags and bets by the token sent, as the API does. */
+    function serveTwoAccounts(): { path: string; token: string | undefined }[] {
+      const { fetchMock } = installFetch();
+      serve(fetchMock, { '/v1/me/entitlements': entitled(true) });
+      const answerShared = fetchMock.getMockImplementation() as (url: string) => Promise<unknown>;
+      const sent: { path: string; token: string | undefined }[] = [];
+      fetchMock.mockImplementation(async (url: string, init: { headers: Record<string, string> }) => {
+        const path = String(url).replace('http://localhost:8000', '');
+        const token = init.headers.authorization;
+        sent.push({ path, token });
+        const own = token ? ownData[token] : undefined;
+        return own && path in own ? jsonResponse(own[path]) : answerShared(url);
+      });
+      return sent;
+    }
+
+    const tracker = (signedIn: User | null) => (
+      <WithFlags flags={{ bet_tags: true }}>
+        <WithSession value={fakeSession({ user: signedIn })}>
+          <TrackerScreen />
+        </WithSession>
+      </WithFlags>
+    );
+
+    /** The first account signed in, with its tag picked or not. */
+    async function mountFirst(pickTag: boolean) {
+      setAuthToken('token-first');
+      const view = await render(tracker(first));
+      expect(await screen.findByText('First pick')).toBeOnTheScreen();
+      if (!pickTag) return view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Boost' }));
+      expect(await screen.findByText('Showing 1 with this tag, most recently placed first')).toBeOnTheScreen();
+      return view;
+    }
+
+    async function expectOnlySecond(view: { rerender: (ui: React.ReactElement) => Promise<void> }, sent: { path: string; token: string | undefined }[]) {
+      const before = sent.length;
+      setAuthToken('token-second');
+      await view.rerender(tracker(second));
+      expect(screen.queryByText('First pick')).toBeNull();
+      expect(await screen.findByText('Second pick')).toBeOnTheScreen();
+      expect(screen.queryByText('First pick')).toBeNull();
+      expect(screen.queryByText('Showing 1 with this tag, most recently placed first')).toBeNull();
+      const after = sent.slice(before);
+      expect(after.filter((request) => request.token !== undefined).every((request) => request.token === 'Bearer token-second')).toBe(true);
+      expect(after.some((request) => request.path.includes('tag_first'))).toBe(false);
+    }
+
+    it.each([
+      ['a tag picked', true],
+      ['no tag picked', false],
+    ])("shows the next account none of the first's bets, nor sends its tag, with %s", async (_, pickTag) => {
+      const sent = serveTwoAccounts();
+      const view = await mountFirst(pickTag);
+      await expectOnlySecond(view, sent);
+    });
+
+    it('shows nothing of the first account after it signs out, nor to the next account', async () => {
+      const sent = serveTwoAccounts();
+      const view = await mountFirst(true);
+      setAuthToken(null);
+      await view.rerender(tracker(null));
+      expect(await screen.findByText('Log in to track your bets')).toBeOnTheScreen();
+      expect(screen.queryByText('First pick')).toBeNull();
+      await expectOnlySecond(view, sent);
+    });
   });
 });

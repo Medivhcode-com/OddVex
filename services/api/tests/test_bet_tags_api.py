@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import event
+from sqlalchemy import event, func, select
 
 from oddvex_api.bettags.limits import MAX_TAGS
-from oddvex_api.db import BetTag
+from oddvex_api.db import Bet, BetTag, BetTagLink, User
 from oddvex_api.textnorm import fold
 
 from .bet_tags_support import Account, account, make_tags_app, set_flags, set_plan
@@ -298,3 +299,120 @@ def test_another_accounts_tags_and_bets_are_404(client: TestClient) -> None:
     )
     assert other.tags() == []
     assert owner.links() == {}
+
+
+def test_visitors_and_suspended_accounts_are_401_on_every_route_while_on(
+    client: TestClient,
+) -> None:
+    """``test_security.py`` and ``test_api_review_followups.py`` check every route with the
+    flag off, where the tag routes are 404: here the same two answers with it on, for the
+    tag routes and for ``GET /v1/bets`` with its two tag parameters."""
+    _on(client)
+    acct = account(client)
+    bet = acct.create_bet(BET)
+    tag = acct.create_tag("Own model")
+    rule = acct.call(
+        "POST",
+        "/v1/bet-tags/rules",
+        201,
+        json={"tag_id": tag["id"], "conditions": {"sport": "nba"}},
+    )["rule"]
+    new_rule = {"tag_id": tag["id"], "conditions": {"sport": "nba"}}
+    calls: list[tuple[str, str, Any]] = [
+        ("GET", "/v1/bet-tags", None),
+        ("POST", "/v1/bet-tags", {"name": "Hunch"}),
+        ("PATCH", f"/v1/bet-tags/{tag['id']}", {"name": "Hunch"}),
+        ("DELETE", f"/v1/bet-tags/{tag['id']}", None),
+        ("PUT", f"/v1/bets/{bet['id']}/tags", {"tag_ids": []}),
+        ("GET", "/v1/bet-tags/rules", None),
+        ("POST", "/v1/bet-tags/rules", new_rule),
+        ("DELETE", f"/v1/bet-tags/rules/{rule['id']}", None),
+        ("POST", f"/v1/bet-tags/rules/{rule['id']}/apply", None),
+        ("GET", "/v1/bet-tags/results", None),
+        ("GET", "/v1/bets/export-csv", None),
+        ("POST", "/v1/bets/import-csv", {"csv": "bet_id\r\n", "first_row": 2}),
+        ("GET", f"/v1/bets?include_tags=true&tag={tag['id']}", None),
+    ]
+
+    def refused(headers: dict[str, str] | None) -> dict[tuple[str, str], str]:
+        found = {}
+        for method, path, body in calls:
+            response = client.request(method, path, headers=headers, json=body)
+            assert response.status_code == 401, (method, path, response.text)
+            found[(method, path)] = response.json()["error"]["code"]
+        return found
+
+    every = {(method, path) for method, path, _ in calls}
+    assert refused(None) == dict.fromkeys(every, "not_authenticated")
+    with client.app.state.session_factory() as db:  # type: ignore[attr-defined]
+        user = db.scalar(select(User).where(User.email == acct.email))
+        assert user is not None
+        user.status = "suspended"
+        db.commit()
+    assert refused(acct.headers) == dict.fromkeys(every, "account_suspended")
+
+
+def test_the_list_parameters_read_only_the_callers_own(client: TestClient) -> None:
+    """``include_tags`` and ``tag`` on ``GET /v1/bets`` never show another account's bets or
+    tags: another account's tag is the 404 of an id that never existed, a value sent twice
+    never adds another account's, and no value is read as anything but a tag id."""
+    _on(client)
+    owner = account(client)
+    other = account(client, "grace@example.test")
+    owner_bet, untagged = owner.create_bet(BET), owner.create_bet(BET)
+    other_bet = other.create_bet(BET)
+    owner_tag, other_tag = owner.create_tag("Own model"), other.create_tag("Hunch")
+    owner.set_tags(owner_bet["id"], [owner_tag["id"]])
+    other.set_tags(other_bet["id"], [other_tag["id"]])
+
+    def rows() -> tuple[int, ...]:
+        with client.app.state.session_factory() as db:  # type: ignore[attr-defined]
+            return tuple(
+                db.scalar(select(func.count()).select_from(table)) or 0
+                for table in (Bet, BetTag, BetTagLink)
+            )
+
+    before = rows()
+
+    def tagged(acct: Account, **params: str) -> dict[str, list[str]]:
+        return {b["id"]: b["tag_ids"] for b in acct.bets(include_tags="true", **params)}
+
+    assert tagged(owner) == {owner_bet["id"]: [owner_tag["id"]], untagged["id"]: []}
+    assert tagged(other) == {other_bet["id"]: [other_tag["id"]]}
+    assert tagged(owner, tag=owner_tag["id"]) == {owner_bet["id"]: [owner_tag["id"]]}
+
+    foreign = client.get(
+        "/v1/bets", headers=other.headers, params={"include_tags": "true", "tag": owner_tag["id"]}
+    )
+    missing = client.get(
+        "/v1/bets", headers=other.headers, params={"include_tags": "true", "tag": ZERO}
+    )
+    assert foreign.status_code == missing.status_code == 404
+    assert foreign.text.replace(owner_tag["id"], ZERO) == missing.text
+
+    for tags in ([other_tag["id"], owner_tag["id"]], [owner_tag["id"], other_tag["id"]]):
+        repeated = client.get(
+            "/v1/bets",
+            headers=other.headers,
+            params=[("include_tags", "true")] + [("tag", t) for t in tags],
+        )
+        assert repeated.status_code in (200, 404), repeated.text
+        if repeated.status_code == 200:
+            assert [b["id"] for b in repeated.json()] == [other_bet["id"]]
+
+    for value in (
+        "' OR '1'='1",
+        "1; DROP TABLE bets;--",
+        "../../v1/me",
+        f"a&tag={owner_tag['id']}",
+        "x#y",
+        "x?include_tags=false",
+        "%",
+        "\x00",
+        owner_tag["id"].upper(),
+        f"{owner_tag['id']} ",
+    ):
+        url = f"/v1/bets?include_tags=true&tag={quote(value, safe='')}"
+        answered = client.get(url, headers=other.headers)
+        assert answered.status_code in (404, 422), (value, answered.text)
+    assert rows() == before

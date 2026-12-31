@@ -509,8 +509,11 @@ export function getBets(
   });
 }
 
-/** F15's additions to a `/v1/bets` read: each bet's `tag_ids`, and only the bets carrying one tag. */
-export type BetTagQuery = { include_tags?: true; tag?: string };
+/**
+ * F15's additions to a `/v1/bets` read: each bet's `tag_ids`, and only the bets carrying one tag. A tag is asked for
+ * only together with `include_tags`, so `betTagKey` names every read apart and one list is never shown for another.
+ */
+export type BetTagQuery = { include_tags?: undefined; tag?: undefined } | { include_tags: true; tag?: string };
 
 export function getBetSummary(signal?: AbortSignal): Promise<BetSummary> {
   return apiRequest<BetSummary>('/v1/bets/summary', { auth: 'required', signal });
