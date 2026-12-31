@@ -543,7 +543,8 @@ def test_every_stored_column_is_in_the_export() -> None:
     assert columns - {"user_id"} == set(ProfileSettingsExportOut.model_fields)
     assert "profile_settings" in AccountExportOut.model_fields
     # Appended after every member before it; F01 appended entitlement_uses right after it
-    # (later items append after that: F02 its two inbox fields, F05 records_statements).
+    # (later items append after that: F02 its two inbox fields, F05 records_statements,
+    # F15 bet_tags and bet_tag_links).
     fields = list(AccountExportOut.model_fields)
     assert fields.index("profile_settings") == fields.index("entitlement_grants") + 1
     assert fields.index("entitlement_uses") == fields.index("profile_settings") + 1
@@ -552,6 +553,8 @@ def test_every_stored_column_is_in_the_export() -> None:
         "sync_inbox_resolutions",
         "sync_source_records",
         "records_statements",
+        "bet_tags",
+        "bet_tag_links",
     ]
 
 

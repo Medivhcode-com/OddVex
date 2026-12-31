@@ -91,8 +91,12 @@ def test_export_contains_everything_of_mine_and_nothing_else(client: TestClient,
         "sync_source_records",
         # Added with the records pack (F05); empty for a user who has imported nothing.
         "records_statements",
+        # Added with bet tags (F15); null for a user with no tag.
+        "bet_tags",
+        "bet_tag_links",
     }
     assert body["sync_inbox_resolutions"] is None and body["sync_source_records"] is None
+    assert body["bet_tags"] is None and body["bet_tag_links"] is None
     assert body["format_version"] == 1
     assert body["user"] == ada["user"]
     assert set(body["user"]) == {

@@ -2489,6 +2489,99 @@ _UNIT_SIZE = {
     ),
 }
 
+
+# ------------------------------------------------------------ bet tags (F15)
+_TAG_COUNTED = "Counted bets are a tag's settled bets that are not void and have a recorded amount."
+_TAG_RESULTS = {
+    "min_settled_bets": _t(
+        "Bets needed",
+        "How many counted bets a tag needs before its figures are shown.",
+        "Below it, results are mostly noise, so they are not shown.",
+        "A fixed number of the method.",
+    ),
+    "tags[*].tag_id": _t(
+        "Tag", "The tag these results are for.", "One of your own tags.", "Label = your tag."
+    ),
+    "tags[*].settled": _t(
+        "Settled bets",
+        "How many of your settled bets carry this tag.",
+        "Void bets and bets without a recorded amount are included here.",
+        "Settled = number of settled bets with the tag.",
+    ),
+    "tags[*].counted": _t(
+        "Counted bets",
+        "How many of this tag's settled bets the ROI is worked out over.",
+        _TAG_COUNTED,
+        "Counted = settled bets that are not void, with a profit recorded and a stake above 0.",
+    ),
+    "tags[*].unpriced": _t(
+        "Bets without an amount",
+        "How many of this tag's settled bets have no recorded amount.",
+        "They are left out of staked, profit and ROI.",
+        "Unpriced = settled bets that are not void with no profit recorded or a stake of 0.",
+    ),
+    "tags[*].status": _t(
+        "Enough data",
+        "Whether the tag has enough counted bets to show its figures.",
+        _TAG_COUNTED,
+        "Status = ok when counted >= bets needed, otherwise not enough data.",
+    ),
+    "tags[*].staked": _t(
+        "Staked",
+        "The total staked on the tag's counted bets.",
+        _TAG_COUNTED,
+        "Staked = sum of the counted bets' stakes.",
+    ),
+    "tags[*].profit": _t(
+        "Profit",
+        "The total profit of the tag's counted bets.",
+        _TAG_COUNTED,
+        "Profit = sum of the counted bets' recorded profits.",
+    ),
+    "tags[*].roi": _t(
+        "ROI",
+        "Profit as a share of the amount staked on the tag's counted bets.",
+        "It describes past bets only and does not predict future results.",
+        "ROI = profit / staked, rounded to 6 places.",
+    ),
+    "tags[*].interval_status": _t(
+        "Range shown",
+        "Whether the counted bets vary enough to give a range for ROI.",
+        "When every bet returned the same share of its stake, the bets give no measure of spread.",
+        "Interval status = no spread when every bet's profit equals ROI x its stake, else ok.",
+    ),
+    "tags[*].roi_low": _t(
+        "Low end of the range",
+        "The low end of a 95% interval for the tag's ROI.",
+        "A wide range means the result could easily be chance; it is never below a loss of all.",
+        "Low = max(ROI - 1.96 x standard error, -1), with the standard error of a ratio estimate.",
+    ),
+    "tags[*].roi_high": _t(
+        "High end of the range",
+        "The high end of a 95% interval for the tag's ROI.",
+        "A wide range means the result could easily be chance.",
+        "High = ROI + 1.96 x standard error, with the standard error of a ratio estimate.",
+    ),
+    "tags[*].clv_sample": _t(
+        "Bets with a closing price",
+        "How many of the tag's settled bets have a closing price on every leg.",
+        "Average CLV is worked out over these, void bets included.",
+        "Sample = settled bets with the tag and a CLV.",
+    ),
+    "tags[*].clv_status": _t(
+        "Enough closing prices",
+        "Whether enough of the tag's bets have a closing price to show average CLV.",
+        "It needs as many bets as the ROI does.",
+        "Status = ok when the sample >= bets needed, otherwise not enough data.",
+    ),
+    "tags[*].avg_clv": _t(
+        "Average CLV",
+        "The mean closing line value of the tag's bets that have one.",
+        "It compares the price you took with the closing price you recorded.",
+        "Average CLV = sum of CLVs / sample, rounded to 6 places.",
+    ),
+}
+
 #: (method id, version) -> output -> text.
 OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("event.score", 1): _EVENT_SCORE,
@@ -2555,6 +2648,8 @@ OUTPUTS: dict[tuple[str, int], dict[str, Text]] = {
     ("scorecard.series_summary", 1): _SCORECARD_SUMMARY,
     # F14.
     ("onboarding.unit_size", 1): _UNIT_SIZE,
+    # F15.
+    ("tracker.tag_results", 1): _TAG_RESULTS,
 }
 
 #: The answer for a stored figure whose computation was not recorded (P0.2's markers).

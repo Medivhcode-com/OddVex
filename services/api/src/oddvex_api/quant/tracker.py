@@ -124,3 +124,74 @@ def streaks(profits: Sequence[Number]) -> Streaks:
         else:
             longest_loss = max(longest_loss, run)
     return Streaks(longest_win, longest_loss, kind, run)
+
+
+#: The two-sided 95% point of the normal distribution, as used by :func:`roi_interval_95`.
+Z_95 = Decimal("1.96")
+
+
+@dataclass(frozen=True, slots=True)
+class RoiInterval:
+    #: Profit over staked, exact (Decimal, precision of the caller's context).
+    roi: Decimal
+    #: The 95% range, floored at -1 (a loss of every stake); both ``None`` when every bet
+    #: returned the same share of its stake (no spread to measure).
+    low: Decimal | None
+    high: Decimal | None
+
+
+def _exact_integers(values: Sequence[Decimal]) -> list[int]:
+    """Each value times ``10 ** k`` as an exact integer, ``k`` the most decimal places any of
+    them has (at least 0); no rounding at any context precision."""
+    parts = [value.as_tuple() for value in values]
+    if any(not isinstance(part.exponent, int) for part in parts):
+        raise QuantError("stakes and profits must be finite")
+    places = max(0, *(-int(part.exponent) for part in parts))
+    out = []
+    for part in parts:
+        digits = int("".join(map(str, part.digits)) or "0")
+        magnitude = digits * 10 ** (int(part.exponent) + places)
+        out.append(-magnitude if part.sign else magnitude)
+    return out
+
+
+def roi_interval_95(stakes: Sequence[Decimal], profits: Sequence[Decimal]) -> RoiInterval:
+    """ROI of a set of bets and a 95% interval for it (F15; F19 reuses it).
+
+    ROI is ``R = P / S`` (sum of profits over sum of stakes). The interval is the normal
+    approximation for a ratio estimator (the delta method): with ``e_i = p_i - R * s_i``,
+    ``var = n / (n - 1) * sum(e_i^2) / S^2``, ``se = sqrt(var)``, and the range
+    ``R +- 1.96 se``, its low end floored at -1. When ``sum(e_i^2) == 0`` (every bet
+    returned the same share of its stake: all lost, all pushed, all won at one price) the
+    bets give no measure of their own spread, and the range is ``None`` rather than a range
+    of zero width.
+
+    The residuals are worked out without dividing, in exact integers (every stake and
+    profit scaled by one power of ten): ``S * e_i = p_i * S - P * s_i``. So "no spread" is
+    decided exactly even when ``R`` has no finite decimal form (30 wins at -300: ``R =
+    1/3``), and ``var = n / (n - 1) * sum((S * e_i)^2) / S^4`` is exact up to one correctly
+    rounded division and the correctly rounded ``sqrt``. ``R`` itself is the Decimal
+    quotient, at the caller's context precision.
+    """
+    if len(stakes) != len(profits):
+        raise QuantError("stakes and profits must have the same length")
+    n = len(stakes)
+    if n < 2:
+        raise QuantError("an interval needs at least two bets")
+    staked = sum(stakes, Decimal(0))
+    if staked <= 0:
+        raise QuantError("total staked must be above 0", code="invalid_stake")
+    ratio = sum(profits, Decimal(0)) / staked
+    scaled = _exact_integers([*stakes, *profits])
+    whole_stakes, whole_profits = scaled[:n], scaled[n:]
+    whole_staked, whole_total = sum(whole_stakes), sum(whole_profits)
+    squares = sum(
+        (p * whole_staked - whole_total * s) ** 2
+        for s, p in zip(whole_stakes, whole_profits, strict=True)
+    )
+    if squares == 0:
+        return RoiInterval(ratio, None, None)
+    # var = n * squares / ((n - 1) * S^4), the scale cancelling (it is the same in both).
+    variance = Decimal(n * squares) / Decimal((n - 1) * whole_staked**4)
+    margin = Z_95 * variance.sqrt()
+    return RoiInterval(ratio, max(ratio - margin, Decimal(-1)), ratio + margin)

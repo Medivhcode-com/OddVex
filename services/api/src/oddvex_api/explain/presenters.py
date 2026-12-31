@@ -56,6 +56,9 @@ OTHER_INPUTS = frozenset(
         "trend_log",
         # F14: the stakes of the user's own bets a unit size is proposed from.
         "stakes",
+        # F15: the settled bets with a tag and the tags, in the answer's order.
+        "lines",
+        "tags",
     }
 )
 
@@ -443,6 +446,29 @@ def _period(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
     return _keyed(value, _PERIOD_LABELS), 0
 
 
+# ------------------------------------------------------------ F15's inputs
+def _tag_lines(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
+    """Bet tags (F15): one line per settled bet with a tag."""
+    items, more = _cut(list(value))
+    rows = []
+    for bet_id, result, stake, profit, clv, positions in items:
+        tags = ", ".join(f"tag {int(p) + 1}" for p in positions)
+        rows.append(
+            (
+                f"Bet {text(bet_id)}",
+                f"result {text(result)}: stake {text(stake)}, profit {text(profit)}, "
+                f"CLV {text(clv)}; {tags}",
+            )
+        )
+    return rows, more
+
+
+def _tag_ids(value: Any, names: Mapping[str, str]) -> tuple[list[Row], int]:
+    """Bet tags (F15): the tags in the order of the answer's rows."""
+    items, more = _cut(list(value))
+    return [(f"Tag {index + 1}", text(tag_id)) for index, tag_id in enumerate(items)], more
+
+
 @dataclass(frozen=True, slots=True)
 class Presenter:
     label: str
@@ -489,6 +515,9 @@ INPUTS: dict[str, Presenter] = {
     ),
     # F14.
     "stakes": Presenter("The stakes of your bets counted (US dollars)", _items("Stake")),
+    # F15.
+    "lines": Presenter("Your settled bets with a tag (one line per bet)", _tag_lines),
+    "tags": Presenter("Your tags, in the order shown", _tag_ids),
 }
 
 #: Labels of the scalar arguments of a call (every keyword argument of a method's

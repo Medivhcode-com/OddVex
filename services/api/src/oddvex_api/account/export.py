@@ -36,6 +36,7 @@ from ..alerts import service as alerts_service
 from ..auth.schemas import UserOut
 from ..bets import service as bets_service
 from ..bets.schemas import ExportedBetOut, StoredRecordsOut
+from ..bettags import export as tag_export
 from ..board import Board
 from ..community import service as community_service
 from ..community.schemas import CommunityExportOut
@@ -212,6 +213,8 @@ def _head(app: FastAPI, session: Session, user: User) -> tuple[dict[str, Any], s
     # streamed (below) for one that has rows.
     for key in inbox_export.present(session, user.id):
         head[key] = []
+    # Bet tags (F15): null without a tag; the tags in the head, the links streamed.
+    head.update(tag_export.head_members(session, user.id))
     return head, handle, board.provider.data_mode
 
 
@@ -465,6 +468,8 @@ def _chunks(
         lambda: STATEMENT_BATCH,
         _statements_json,
     )
+    if head.get("bet_tag_links") is not None:
+        streamed["bet_tag_links"] = lambda: tag_export.link_chunks(session_factory, user_id)
     missing = _missing(head, streamed)
     if missing:  # pragma: no cover - the response model has these keys
         raise RuntimeError(f"AccountExportOut no longer has {missing}")

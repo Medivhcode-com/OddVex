@@ -18,6 +18,8 @@ export type ExplainSource =
   | { kind: 'bet'; betId: string }
   | { kind: 'summary' }
   | { kind: 'analytics' }
+  /** Results by tag (F15): `GET /v1/bet-tags/results`, explained from the account. */
+  | { kind: 'tag_results' }
   /** A calculator answer: the same request sent again with `provenance=true`. */
   | { kind: 'calc'; endpoint: string; body: unknown };
 

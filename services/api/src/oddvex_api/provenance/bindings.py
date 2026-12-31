@@ -20,7 +20,8 @@ from pydantic import BaseModel
 #: and those the feature items add (F01: ``check_bet_slip``; F03: ``get_leak_report``,
 #: ``get_leak_report_breakdown`` and P0.1's ``get_bet_placement_prices``; F05:
 #: ``get_tax_year_report``; F12: the two open scorecard reads, ``get_scorecard_series``
-#: and ``list_scorecard_records``; F14: ``propose_onboarding``).
+#: and ``list_scorecard_records``; F14: ``propose_onboarding``; F15: results by tag,
+#: ``get_bet_tag_results``).
 SCOPE_OPERATIONS: frozenset[str] = frozenset(
     {
         "list_events",
@@ -56,6 +57,8 @@ SCOPE_OPERATIONS: frozenset[str] = frozenset(
         "list_scorecard_records",
         # F14 import-first setup: the proposal (its unit size).
         "propose_onboarding",
+        # F15 bet tags: results by tag.
+        "get_bet_tag_results",
     }
 )
 
@@ -102,6 +105,7 @@ _PROFILE = (
     "Profile settings: the unit size the user entered and the document's version counter, "
     "no calculation.",
 )
+_BET_TAGS = ("none", "Counts of the user's own tags, rules and bets: tallies, no calculation.")
 _COMMUNITY = (
     "F38",
     "Community is behind its own flag; pick prices and records are picked up there.",
@@ -214,6 +218,16 @@ OUTSIDE_OPERATIONS: dict[str, tuple[str, str]] = {
         "none",
         "Counts of stored scorecard rows and method versions: tallies and identifiers, no "
         "calculation.",
+    ),
+    "list_bet_tags": _BET_TAGS,
+    "create_bet_tag": _BET_TAGS,
+    "rename_bet_tag": _BET_TAGS,
+    "create_bet_tag_rule": _BET_TAGS,
+    "apply_bet_tag_rule": _BET_TAGS,
+    "import_bets_csv": _BET_TAGS,
+    "export_bets_csv": (
+        "none",
+        "A tally of rows; the user's stored values written as CSV text, no calculation.",
     ),
 }
 

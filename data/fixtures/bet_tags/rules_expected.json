@@ -1,0 +1,15 @@
+{
+ "description": "For each rule of rules_account.json, the bets it must tag, worked out by hand (F15). Text conditions compare textnorm.fold on both sides: NFKC, case folded, whitespace collapsed; accents are kept.",
+ "working": {
+  "Summit": "sportsbook folds to 'summit (fictional)': m01 (as typed), m02 (capitals), m03 (full-width letters, NFKC), m10, s01. Not m04: 'Súmmit' keeps its accent.",
+  "Spreads": "a leg's market folds to 'spread' (the rule says 'SPREAD'): m02, m05 (second leg), m07 (first leg of a same-game parlay), s01 (synced as 'Spread').",
+  "NBA parlays": "bet_type parlay and the bet's sport folds to 'nba': m05, m10, s02 (synced legs 'NBA', so sport 'NBA'). Not m06 (sport multi), m07 (sgp), m12 (nhl), s04 (legs 'NBA' and 'nba': two league values, so sport multi).",
+  "Synced": "source sync: s01, s02, s03, s04; no bet written through the API."
+ },
+ "expected": {
+  "Summit": ["m01", "m02", "m03", "m10", "s01"],
+  "Spreads": ["m02", "m05", "m07", "s01"],
+  "NBA parlays": ["m05", "m10", "s02"],
+  "Synced": ["s01", "s02", "s03", "s04"]
+ }
+}

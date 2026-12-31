@@ -37,8 +37,11 @@ class ExplainRequest(BaseModel):
 
 
 class BetExplainRequest(BaseModel):
-    source: Literal["bet", "summary", "analytics"] = Field(
-        description="Which of your tracker answers holds the figure."
+    source: Literal["bet", "summary", "analytics", "tag_results"] = Field(
+        description=(
+            "Which of your tracker answers holds the figure. `tag_results` (bet tags) needs "
+            "the `bet_tags` flag and the `bet_tags.results` feature."
+        )
     )
     bet_id: str | None = Field(
         default=None, max_length=64, description="The bet, when `source` is `bet`."

@@ -26,7 +26,8 @@ export type FlagKey =
   | 'quiet_mode'
   | 'open_scorecards'
   | 'market_search'
-  | 'onboarding';
+  | 'onboarding'
+  | 'bet_tags';
 
 export type FlagsValue = {
   /** `loading` until the first answer; `error` when no answer has ever arrived. */

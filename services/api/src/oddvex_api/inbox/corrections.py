@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session, undefer
 from ..bets import service as bets_service
 from ..bets.schemas import BetSettleRequest, LegResultIn
 from ..bets.storage import check_money_fits
+from ..bettags import service as tag_service
 from ..config import Settings
 from ..db import Bet, BetLeg, SyncInboxResolution, SyncSourceRecord, User, utcnow
 from ..db.base import UTCDateTime
@@ -57,6 +58,8 @@ class Context:
     now: datetime
     settings: Settings
     request: Request | None
+    #: What an undo put back besides the row (bet tags, F15: ``tags_restored``).
+    restored: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -289,7 +292,12 @@ def _correct_duplicate(ctx: Context, exception: InboxException) -> Outcome:
     bet = _locked_bet(ctx.db, ctx.user_id, by_hand)
     if bet is None:
         raise _exception_changed(exception.id)
-    restore = {"bet": _columns(bet), "legs": [_columns(leg) for leg in bet.legs]}
+    restore: dict[str, Any] = {"bet": _columns(bet), "legs": [_columns(leg) for leg in bet.legs]}
+    # Bet tags (F15): the bet's tags go with it (ON DELETE CASCADE), so the undo needs
+    # them. The key is written only for a bet with tags: otherwise this is F02's restore.
+    links = tag_service.links_of_bet(ctx.db, bet.id)
+    if links:
+        restore["tags"] = [[tag_id, via] for tag_id, via in links]
     before = service.bet_out(bet).model_dump(mode="json")
     ctx.db.delete(bet)  # its legs go with it
     ctx.db.flush()
@@ -317,6 +325,15 @@ def _revert_duplicate(ctx: Context, row: SyncInboxResolution, restore: dict[str,
     bet.legs = [BetLeg(**_decoded(BetLeg, leg)) for leg in restore["legs"]]
     db.add(bet)
     db.flush()
+    if "tags" in restore:
+        # Bet tags (F15): put the tags back through the one writer of links, whatever the
+        # flag says now; a tag deleted since is skipped.
+        restored = 0
+        for via in tag_service.VIA:
+            pairs = [(bet.id, tag_id) for tag_id, kind in restore["tags"] if kind == via]
+            restored += tag_service.add_links(db, ctx.user_id, pairs, via, ctx.now).linked
+        db.flush()
+        ctx.restored["tags_restored"] = restored
     notifications.check_stake_reminder(db, ctx.user_id, staked_before, ctx.now, ctx.request)
 
 
@@ -461,7 +478,10 @@ def revert(
     now: datetime,
     settings: Settings,
     request: Request | None,
+    restored: dict[str, int] | None = None,
 ) -> SyncInboxResolution:
+    """Undo a resolution. ``restored`` (F15) receives what the undo put back besides the
+    row, such as ``tags_restored``."""
     _lock_user(db, user_id)
     row = db.scalar(
         select(SyncInboxResolution).where(
@@ -476,7 +496,10 @@ def revert(
     if row.action == "correct":
         if spec is None or spec.revert is None or row.restore is None:
             raise _record_changed()
-        spec.revert(Context(db, user_id, now, settings, request), row, json.loads(row.restore))
+        ctx = Context(db, user_id, now, settings, request)
+        spec.revert(ctx, row, json.loads(row.restore))
+        if restored is not None:
+            restored.update(ctx.restored)
     row.reverted_at = now
     row.restore = None
     db.flush()

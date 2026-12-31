@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AutoSettleButton } from "@/components/app/auto-settle";
 import { BetActions } from "@/components/app/bet-actions";
+import { BetTagPicker, TagFilter } from "@/components/app/bet-tags";
 import { BetForm } from "@/components/app/bet-form";
 import { StakeReminderNotice } from "@/components/app/notification-settings";
 import { SyncPanel } from "@/components/app/sync-panel";
@@ -14,13 +15,14 @@ import { ProfitChart } from "@/components/ui/charts";
 import { ResponsibleGamblingLine } from "@/components/ui/helpline";
 import { Badge, ButtonLink, EmptyState, Panel, PanelHeader, Stat } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
+import { betsQuery, readTagParam, tagNames } from "@/lib/bet-tags";
 import { flagOn, getFlags } from "@/lib/flags";
 import { formatDay, formatMoney, formatPercent, formatSignedPercent, titleCase } from "@/lib/format";
 import { getLeagues, leagueLabel } from "@/lib/leagues";
 import { mayUse } from "@/lib/may-use";
 import { currentUser } from "@/lib/session";
 import { loadEvery, settledDescription, settledPaging, trackerHref } from "@/lib/tracker";
-import type { Bet, BetSummary, Book, Breakdown, League } from "@/lib/types";
+import type { Bet, BetSummary, BetTag, BetTagList, Book, Breakdown, League } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Bet tracker" };
 
@@ -76,7 +78,10 @@ function BreakdownTable({ title, rows, label, field }: { title: string; rows: Br
   );
 }
 
-function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
+/** Bet tags (F15), while the flag is on: the account's tags, for the names and the picker. */
+type TagsView = { tags: BetTag[] } | null;
+
+function BetRow({ bet, leagues, tags }: { bet: Bet; leagues: League[]; tags: TagsView }) {
   const title = bet.legs.length === 1 ? bet.legs[0].selection : `${bet.legs.length}-leg ${bet.bet_type === "sgp" ? "same-game parlay" : "parlay"}`;
   const league = bet.legs[0]?.league;
   return (
@@ -102,6 +107,7 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
             {bet.source === "sync" ? <Badge className="ml-2">Synced</Badge> : null}
           </p>
           {bet.notes ? <p className="mt-1 text-sm text-muted">Note: {bet.notes}</p> : null}
+          {tags && bet.tag_ids?.length ? <p className="mt-1 text-sm text-muted">Tags: {tagNames(bet.tag_ids, tags.tags).join(", ")}</p> : null}
         </div>
         <dl className="flex shrink-0 items-start gap-5 text-right text-sm">
           <div>
@@ -140,14 +146,17 @@ function BetRow({ bet, leagues }: { bet: Bet; leagues: League[] }) {
           {bet.settled_by === "auto" ? <Badge>Settled from final score</Badge> : null}
           {bet.status === "pending" && bet.legs.every((leg) => leg.gradeable) ? <Badge>Tied to a game</Badge> : null}
         </span>
-        <BetActions key={`${bet.id}-${bet.status}-${bet.updated_at}`} bet={bet} label={title} />
+        <span className="flex flex-wrap items-center gap-2">
+          {tags ? <BetTagPicker key={`${bet.id}-${(bet.tag_ids ?? []).join(",")}`} betId={bet.id} label={title} tags={tags.tags} chosen={bet.tag_ids ?? []} /> : null}
+          <BetActions key={`${bet.id}-${bet.status}-${bet.updated_at}`} bet={bet} label={title} />
+        </span>
       </div>
       </ExplainScope>
     </li>
   );
 }
 
-export default async function TrackerPage({ searchParams }: { searchParams: Promise<{ page?: string | string[] }> }) {
+export default async function TrackerPage({ searchParams }: { searchParams: Promise<{ page?: string | string[]; tag?: string | string[] }> }) {
   const user = await currentUser();
   if (!user) {
     return (
@@ -173,15 +182,28 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   const reminder = await api<Schemas["StakeReminderOut"]>("/v1/me/stake-reminder", { auth: true }).catch(() => null);
   const flags = await getFlags();
   const analytics = flagOn(flags, "tracker_analytics");
-  // Sync inbox (F02): the entry point shows only when its flag is on and the server says
-  // this account may use it. While the flag is off nothing is read for it.
+  const tagsOn = flagOn(flags, "bet_tags");
+  const inboxOn = flagOn(flags, "sync_inbox");
   const leakOn = flagOn(flags, "leak_report") && flagOn(flags, "snapshot_archive");
   const recordsOn = flagOn(flags, "records_pack");
+  // The entitlements are read once, only while a flag that needs them is on.
   const entitlements =
-    flagOn(flags, "sync_inbox") || leakOn || recordsOn
+    inboxOn || leakOn || recordsOn || tagsOn
       ? await api<Schemas["EntitlementsOut"]>("/v1/me/entitlements", { auth: true }).catch(() => null)
       : null;
-  const inbox = flagOn(flags, "sync_inbox") && mayUse(entitlements, "sync_inbox");
+  // Bet tags (F15): while the flag is off nothing is read for it and every request below is
+  // the request of the release before (`betsQuery`). On, the tags show only when the server
+  // says this account may use them and the list could be read; otherwise the tracker is the
+  // one without tags. A `tag` that is not one of the account's (deleted since) is dropped.
+  const params = await searchParams;
+  const tagList =
+    tagsOn && mayUse(entitlements, "bet_tags") ? await api<BetTagList>("/v1/bet-tags", { auth: true }).catch(() => null) : null;
+  const tagsView: TagsView = tagList ? { tags: tagList.tags } : null;
+  const wanted = tagsView ? readTagParam(params.tag) : null;
+  const tag = wanted !== null && tagsView?.tags.some((one) => one.id === wanted) ? wanted : null;
+  // Sync inbox (F02): the entry point shows only when its flag is on and the server says
+  // this account may use it. While the flag is off nothing is read for it.
+  const inbox = inboxOn && mayUse(entitlements, "sync_inbox");
   // Leak Report (F03): the link shows only when both flags are on and the server says this
   // account may use it. While either flag is off nothing is read for it.
   const leak = leakOn && mayUse(entitlements, "leak_report");
@@ -191,17 +213,18 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
   // newer settled bets. Settled bets are read one page at a time; the page is in the address.
   const [summary, open, leagues, books, syncProviders, syncConnections] = await Promise.all([
     api<BetSummary>("/v1/bets/summary", { auth: true }),
-    loadEvery((offset, limit) => api<Bet[]>("/v1/bets", { auth: true, query: { status: "pending", limit, offset } })),
+    loadEvery((offset, limit) => api<Bet[]>("/v1/bets", { auth: true, query: betsQuery({ status: "pending", limit, offset }, tagsView !== null, tag) })),
     getLeagues(),
     api<Book[]>("/v1/sportsbooks"),
     api<Schemas["SyncProviderOut"][]>("/v1/sync/providers", { auth: true }).catch(() => []),
     api<Schemas["SyncConnectionOut"][]>("/v1/sync/connections", { auth: true }).catch(() => []),
   ]);
   const { totals } = summary;
-  const paging = settledPaging((await searchParams).page, totals.settled_count);
+  // With a tag picked, the latest page of that tag's settled bets is shown, without paging.
+  const paging = tag ? settledPaging(undefined, 0) : settledPaging(params.page, totals.settled_count);
   // A page that no longer exists (the last bet on it was deleted) goes to the last page that does.
   if (!paging.canonical) redirect(trackerHref(paging.page));
-  const settled = await api<Bet[]>("/v1/bets", { auth: true, query: { status: "settled", limit: paging.limit, offset: paging.offset } });
+  const settled = await api<Bet[]>("/v1/bets", { auth: true, query: betsQuery({ status: "settled", limit: paging.limit, offset: paging.offset }, tagsView !== null, tag) });
   // The count was read a moment before the page. If a bet left the last page in between, step back a page.
   if (settled.length === 0 && paging.page > 1) redirect(trackerHref(paging.page - 1));
   const timeline = summary.timeline.map((point) => ({ t: new Date(point.date).getTime(), v: point.cumulative_profit }));
@@ -218,7 +241,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
         title="Bet tracker"
         description="Results you enter yourself are self-reported. Past results don't predict future ones."
         actions={
-          inbox || leak || records ? (
+          inbox || leak || records || tagsView ? (
             <div className="flex flex-wrap gap-2">
               {inbox ? (
                 <ButtonLink href="/app/tracker/inbox" variant="secondary">
@@ -238,6 +261,11 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
               {records ? (
                 <ButtonLink href="/app/tracker/records" variant="secondary">
                   Records and tax
+                </ButtonLink>
+              ) : null}
+              {tagsView ? (
+                <ButtonLink href="/app/tracker/tags" variant="secondary">
+                  Manage tags
                 </ButtonLink>
               ) : null}
             </div>
@@ -319,6 +347,13 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
           <ResponsibleGamblingLine more className="border-t border-line px-4 py-3 sm:px-5" data-testid="tracker-help" />
         </Panel>
 
+        {tagsView ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <TagFilter tags={tagsView.tags} current={tag} />
+            {tag ? <p className="pb-3 text-sm text-muted">Showing open bets and the latest settled bets with this tag. Totals above cover every bet.</p> : null}
+          </div>
+        ) : null}
+
         <Panel aria-labelledby="open-heading">
           <PanelHeader
             id="open-heading"
@@ -328,7 +363,7 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
                 <Figure path="totals.pending_count" shown={totals.pending_count} label="Open bets" text={String(totals.pending_count)} idSuffix=":heading" /> open
               </>
             } action={open.length ? <AutoSettleButton /> : undefined} />
-          {open.length === 0 ? <EmptyState title="No open bets">Bets you log appear here until you settle them.</EmptyState> : <ul>{open.map((bet) => <BetRow key={bet.id} bet={bet} leagues={leagues} />)}</ul>}
+          {open.length === 0 ? <EmptyState title="No open bets">Bets you log appear here until you settle them.</EmptyState> : <ul>{open.map((bet) => <BetRow key={bet.id} bet={bet} leagues={leagues} tags={tagsView} />)}</ul>}
         </Panel>
 
         <div className="grid gap-5 lg:grid-cols-2">
@@ -348,14 +383,14 @@ export default async function TrackerPage({ searchParams }: { searchParams: Prom
           <PanelHeader
             id="settled-heading"
             title="Settled bets"
-            description={<ExplainExempt reason="count">{settledDescription(paging, settled.length, totals.settled_count)}</ExplainExempt>}
+            description={tag ? undefined : <ExplainExempt reason="count">{settledDescription(paging, settled.length, totals.settled_count)}</ExplainExempt>}
           />
           {settled.length === 0 ? (
             <EmptyState title="Nothing settled yet">Settle an open bet to start building your record.</EmptyState>
           ) : (
             <ul>
               {settled.map((bet) => (
-                <BetRow key={bet.id} bet={bet} leagues={leagues} />
+                <BetRow key={bet.id} bet={bet} leagues={leagues} tags={tagsView} />
               ))}
             </ul>
           )}

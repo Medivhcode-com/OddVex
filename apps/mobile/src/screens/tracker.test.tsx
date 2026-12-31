@@ -3,11 +3,11 @@ import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { setAuthToken } from '@/api/client';
-import type { Bet, BetSummary } from '@/api/types';
+import type { Bet, BetSummary, User } from '@/api/types';
 import { NO_CHANGES } from '@/providers/session';
 import { TrackerScreen } from '@/screens/tracker';
 import { errorResponse, installFetch, jsonResponse } from '@/test/api';
-import { lostSyncedBet, openBet, reminderExceeded, wonBet } from '@/test/fixtures';
+import { lostSyncedBet, openBet, reminderExceeded, user, wonBet } from '@/test/fixtures';
 import { WithFlags } from '@/test/flags';
 import { fakeSession, WithSession } from '@/test/session';
 
@@ -414,5 +414,178 @@ describe('TrackerScreen with more settled bets than one page', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Show more settled bets' }));
     expect(await screen.findByText('Settled pick 100')).toBeOnTheScreen();
     expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+});
+
+describe('TrackerScreen and bet tags (F15)', () => {
+  const TAG_LIST = {
+    tags: [
+      { id: 'tag_boost', name: 'Boost', bet_count: 1, created_at: '2026-03-14T19:30:00Z' },
+      { id: 'tag_hunch', name: 'Hunch', bet_count: 0, created_at: '2026-03-14T19:30:00Z' },
+    ],
+    limits: { tags_per_account: 100, tags_per_bet: 5, rules_per_account: 20, name_length: 40, import_body_bytes: 64512 },
+  };
+  const paths = (fetchMock: jest.Mock) => fetchMock.mock.calls.map(([url]) => String(url).replace('http://localhost:8000', ''));
+  const entitled = (enabled: boolean) => () =>
+    jsonResponse({ plan: enabled ? 'premium' : 'free', preview: false, features: { bet_tags: { enabled, limit: null } } });
+
+  async function mountWith(flags: Record<string, boolean>) {
+    await render(
+      <WithFlags flags={flags}>
+        <WithSession value={fakeSession()}>
+          <TrackerScreen />
+        </WithSession>
+      </WithFlags>,
+    );
+  }
+
+  it('makes exactly the requests of the release before while the flag is off', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock);
+    await mountWith({ bet_tags: false });
+    expect(await screen.findByText('Settled bets')).toBeOnTheScreen();
+    expect(paths(fetchMock).filter((path) => path.startsWith('/v1/bets?'))).toEqual([OPEN, settledPage(0)]);
+    expect(paths(fetchMock).some((path) => path.includes('bet-tags') || path.includes('tag'))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Tags for/ })).toBeNull();
+  });
+
+  it('reads the tags, shows them on the bets and filters by one while it is on', async () => {
+    const { fetchMock } = installFetch();
+    const tagged = { ...wonBet, tag_ids: ['tag_boost'] } as Bet;
+    serve(fetchMock, {
+      '/v1/me/entitlements': entitled(true),
+      '/v1/bet-tags': () => jsonResponse(TAG_LIST),
+      [`${OPEN}&include_tags=true`]: () => jsonResponse([{ ...openBet, tag_ids: [] }]),
+      [`${settledPage(0)}&include_tags=true`]: () => jsonResponse([tagged, { ...lostSyncedBet, tag_ids: [] }]),
+      [`${OPEN}&include_tags=true&tag=tag_boost`]: () => jsonResponse([]),
+      [`${settledPage(0)}&include_tags=true&tag=tag_boost`]: () => jsonResponse([tagged]),
+    });
+    await mountWith({ bet_tags: true });
+    expect(await screen.findByLabelText('Tags: Boost')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Manage tags' })).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Boost' }));
+    expect(await screen.findByText('Showing 1 with this tag, most recently placed first')).toBeOnTheScreen();
+    expect(screen.getByText('No open bets with this tag')).toBeOnTheScreen();
+    expect(paths(fetchMock)).toContain(`${settledPage(0)}&include_tags=true&tag=tag_boost`);
+  });
+
+  it('asks mayUse first: an account whose plan leaves tags out gets the tracker without them', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock, { '/v1/me/entitlements': entitled(false) });
+    await mountWith({ bet_tags: true });
+    expect(await screen.findByText('Settled bets')).toBeOnTheScreen();
+    await waitFor(() => expect(paths(fetchMock)).toContain('/v1/me/entitlements'));
+    expect(paths(fetchMock).some((path) => path.includes('bet-tags') || path.includes('tag'))).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+
+  it('shows the bets without tags when the tag list cannot be read', async () => {
+    const { fetchMock } = installFetch();
+    serve(fetchMock, {
+      '/v1/me/entitlements': entitled(true),
+      '/v1/bet-tags': () => errorResponse(403, 'entitlement_required', 'Not on this plan.'),
+    });
+    await mountWith({ bet_tags: true });
+    await waitFor(() => expect(paths(fetchMock)).toContain('/v1/bet-tags'));
+    expect(await screen.findByText('Settled bets')).toBeOnTheScreen();
+    expect(paths(fetchMock).filter((path) => path.startsWith('/v1/bets?'))).toEqual([OPEN, settledPage(0)]);
+    expect(screen.queryByRole('button', { name: 'Manage tags' })).toBeNull();
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+
+  describe('and a change of account', () => {
+    const first: User = { ...user, id: 'a'.repeat(32), email: 'first@example.test' };
+    const second: User = { ...user, id: 'b'.repeat(32), email: 'second@example.test' };
+    const pick = (name: string, tagIds: string[]) => ({
+      ...wonBet,
+      id: `settled_${name}`,
+      legs: [{ ...wonBet.legs[0], id: `leg_${name}`, selection: `${name} pick` }],
+      tag_ids: tagIds,
+    });
+    const tagList = (id: string, name: string) => ({ ...TAG_LIST, tags: [{ id, name, bet_count: 1, created_at: '2026-03-14T19:30:00Z' }] });
+    const ownData: Record<string, Record<string, unknown>> = {
+      'Bearer token-first': {
+        '/v1/bet-tags': tagList('tag_first', 'Boost'),
+        [`${OPEN}&include_tags=true`]: [],
+        [`${OPEN}&include_tags=true&tag=tag_first`]: [],
+        [`${settledPage(0)}&include_tags=true`]: [pick('First', ['tag_first'])],
+        [`${settledPage(0)}&include_tags=true&tag=tag_first`]: [pick('First', ['tag_first'])],
+      },
+      'Bearer token-second': {
+        '/v1/bet-tags': tagList('tag_second', 'Hunch'),
+        [`${OPEN}&include_tags=true`]: [],
+        [`${settledPage(0)}&include_tags=true`]: [pick('Second', [])],
+      },
+    };
+
+    /** Answers each account's tags and bets by the token sent, as the API does. */
+    function serveTwoAccounts(): { path: string; token: string | undefined }[] {
+      const { fetchMock } = installFetch();
+      serve(fetchMock, { '/v1/me/entitlements': entitled(true) });
+      const answerShared = fetchMock.getMockImplementation() as (url: string) => Promise<unknown>;
+      const sent: { path: string; token: string | undefined }[] = [];
+      fetchMock.mockImplementation(async (url: string, init: { headers: Record<string, string> }) => {
+        const path = String(url).replace('http://localhost:8000', '');
+        const token = init.headers.authorization;
+        sent.push({ path, token });
+        const own = token ? ownData[token] : undefined;
+        return own && path in own ? jsonResponse(own[path]) : answerShared(url);
+      });
+      return sent;
+    }
+
+    const tracker = (signedIn: User | null) => (
+      <WithFlags flags={{ bet_tags: true }}>
+        <WithSession value={fakeSession({ user: signedIn })}>
+          <TrackerScreen />
+        </WithSession>
+      </WithFlags>
+    );
+
+    /** The first account signed in, with its tag picked or not. */
+    async function mountFirst(pickTag: boolean) {
+      setAuthToken('token-first');
+      const view = await render(tracker(first));
+      expect(await screen.findByText('First pick')).toBeOnTheScreen();
+      if (!pickTag) return view;
+      await fireEvent.press(screen.getByRole('button', { name: 'Boost' }));
+      expect(await screen.findByText('Showing 1 with this tag, most recently placed first')).toBeOnTheScreen();
+      return view;
+    }
+
+    async function expectOnlySecond(view: { rerender: (ui: React.ReactElement) => Promise<void> }, sent: { path: string; token: string | undefined }[]) {
+      const before = sent.length;
+      setAuthToken('token-second');
+      await view.rerender(tracker(second));
+      expect(screen.queryByText('First pick')).toBeNull();
+      expect(await screen.findByText('Second pick')).toBeOnTheScreen();
+      expect(screen.queryByText('First pick')).toBeNull();
+      expect(screen.queryByText('Showing 1 with this tag, most recently placed first')).toBeNull();
+      const after = sent.slice(before);
+      expect(after.filter((request) => request.token !== undefined).every((request) => request.token === 'Bearer token-second')).toBe(true);
+      expect(after.some((request) => request.path.includes('tag_first'))).toBe(false);
+    }
+
+    it.each([
+      ['a tag picked', true],
+      ['no tag picked', false],
+    ])("shows the next account none of the first's bets, nor sends its tag, with %s", async (_, pickTag) => {
+      const sent = serveTwoAccounts();
+      const view = await mountFirst(pickTag);
+      await expectOnlySecond(view, sent);
+    });
+
+    it('shows nothing of the first account after it signs out, nor to the next account', async () => {
+      const sent = serveTwoAccounts();
+      const view = await mountFirst(true);
+      setAuthToken(null);
+      await view.rerender(tracker(null));
+      expect(await screen.findByText('Log in to track your bets')).toBeOnTheScreen();
+      expect(screen.queryByText('First pick')).toBeNull();
+      await expectOnlySecond(view, sent);
+    });
   });
 });

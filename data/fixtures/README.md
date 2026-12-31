@@ -18,6 +18,7 @@ payloads into OddVex's canonical models.
 | `invalid_payloads.sample.json` | Payloads the adapter must reject |
 | `sync_inbox/scenarios.json` | Sync inbox (F02): import pages, hand actions and the exceptions each scenario must raise (`services/api/tests/test_sync_inbox.py`) |
 | `trend_stress_logs.sample.json` | One seeded 40-game log per league with the optional `overtime` marker, for the trend stress test (F10) |
+| `bet_tags/*.json`, `bet_tags/csv_expected.csv` | Bet tags (F15): the results account and its expected rows, the bulk-rule account (with decoys) and the bets each rule tags, and the CSV account written through every writer with its expected export, bet ids replaced by fixture references (`services/api/tests/test_bet_tags_*.py`) |
 
 The Leak Report (F03) needs no file here: its synthetic world (fictional games, books, hand-written quotes
 captured into the archive, and twelve bets of a fixture account) is built in code in

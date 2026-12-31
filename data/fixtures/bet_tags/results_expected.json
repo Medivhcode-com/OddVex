@@ -1,0 +1,25 @@
+{
+ "description": "Hand-worked results of results_account.json (F15). Rows in tag name order (code point of the folded name: boost, hunch, own model).",
+ "working": {
+  "Own model": [
+   "30 counted bets of 10.00: 15 won at 2.000000 (profit 10.00 each) and 15 lost (profit -10.00 each); 1 void and 2 pending are not counted.",
+   "S = 300.00, P = 0.00, R = P / S = 0.",
+   "e_i = p_i - R * s_i = +-10 for every bet, so sum(e^2) = 30 * 100 = 3000.",
+   "var = n/(n-1) * sum(e^2) / S^2 = 30/29 * 3000/90000 = 0.0344828; se = sqrt(var) = 0.185695.",
+   "interval = R -+ 1.96 * se = -0.363963 to 0.363963.",
+   "CLV: 15 won bets taken at 2.000000, closed at 1.900000: 2/1.9 - 1 = 0.052632 (6 places); 15 lost and the void bet taken and closed at 2.000000: 0.0.",
+   "clv_sample = 31 (void included); avg_clv = 15 * 0.052632 / 31 = 0.025467."
+  ],
+  "Hunch": [
+   "9 won and 20 lost: 29 counted, 1 void (settled, not counted), 3 pending (not settled).",
+   "29 < 30: not_enough_data, every money figure null. No closing price: clv_sample 0."
+  ],
+  "Boost": ["No bet carries the tag: every count 0."]
+ },
+ "min_settled_bets": 30,
+ "rows": [
+  {"name": "Boost", "settled": 0, "counted": 0, "unpriced": 0, "status": "not_enough_data", "staked": null, "profit": null, "roi": null, "interval_status": null, "roi_low": null, "roi_high": null, "clv_sample": 0, "clv_status": "not_enough_data", "avg_clv": null},
+  {"name": "Hunch", "settled": 30, "counted": 29, "unpriced": 0, "status": "not_enough_data", "staked": null, "profit": null, "roi": null, "interval_status": null, "roi_low": null, "roi_high": null, "clv_sample": 0, "clv_status": "not_enough_data", "avg_clv": null},
+  {"name": "Own model", "settled": 31, "counted": 30, "unpriced": 0, "status": "ok", "staked": 300.0, "profit": 0.0, "roi": 0.0, "interval_status": "ok", "roi_low": -0.363963, "roi_high": 0.363963, "clv_sample": 31, "clv_status": "ok", "avg_clv": 0.025467}
+ ]
+}

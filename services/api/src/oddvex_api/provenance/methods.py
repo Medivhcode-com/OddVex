@@ -13,6 +13,7 @@ from typing import Any
 from ..quant import calculators as calc
 from ..quant import checkbet, dollars, leak, market, onboarding, placement, props, records
 from ..quant import scorecard as sc
+from ..quant import tag_results as tr
 from ..quant import tracker_bets as t
 from . import samplers as s
 from .registry import Method, register
@@ -946,4 +947,25 @@ _F14 = (
 )
 
 for _method in _F14:
+    register(_method)
+
+
+# ------------------------------------------------------------- bet tags (F15)
+#: Bet tags (F15): results by tag, per request (not stored).
+_TAGS = (
+    Method(
+        "tracker.tag_results",
+        1,
+        tr.tag_results,
+        ("lines", "tags"),
+        tr.OUTPUTS,
+        "Per tag, over its settled bets that are not void and have a recorded amount: from 30 "
+        "of them, staked, profit, ROI and a 95% normal (delta-method) interval for ROI, "
+        "floored at -1 and null when every bet returned the same share of its stake; from 30 "
+        "settled bets with a CLV, the mean CLV, rounded to 6 places.",
+        s.tag_lines,
+    ),
+)
+
+for _method in _TAGS:
     register(_method)

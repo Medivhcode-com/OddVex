@@ -1,0 +1,359 @@
+{
+ "description": "F15 bulk rules over past bets: 12 bets written through the API and 4 brought in by a synthetic sync provider, with a decoy for each condition. Fictional books and teams.",
+ "bets": [
+  {
+   "ref": "m01",
+   "create": {
+    "bet_type": "straight",
+    "legs": [
+     {
+      "selection": "Harbor City Tides ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.800000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Summit (fictional)",
+    "placed_at": "2026-02-02T10:00:00Z"
+   }
+  },
+  {
+   "ref": "m02",
+   "create": {
+    "bet_type": "straight",
+    "legs": [
+     {
+      "selection": "Harbor City Tides -4.5",
+      "market": "spread",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "SUMMIT (fictional)",
+    "placed_at": "2026-02-02T11:00:00Z"
+   }
+  },
+  {
+   "ref": "m03",
+   "create": {
+    "bet_type": "straight",
+    "legs": [
+     {
+      "selection": "Ironvale Anvils ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "2.100000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Ｓｕｍｍｉｔ (fictional)",
+    "placed_at": "2026-02-02T12:00:00Z"
+   }
+  },
+  {
+   "ref": "m04",
+   "create": {
+    "bet_type": "straight",
+    "legs": [
+     {
+      "selection": "Icefall Marmots ML",
+      "market": "moneyline",
+      "league": "nhl",
+      "odds": "1.950000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Súmmit (fictional)",
+    "placed_at": "2026-02-02T13:00:00Z"
+   }
+  },
+  {
+   "ref": "m05",
+   "create": {
+    "bet_type": "parlay",
+    "legs": [
+     {
+      "selection": "Northgate Gales ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.700000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Larkspur Bay Herons +6.5",
+      "market": "spread",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-02T14:00:00Z"
+   }
+  },
+  {
+   "ref": "m06",
+   "create": {
+    "bet_type": "parlay",
+    "legs": [
+     {
+      "selection": "Port Sable Lanterns ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "1.600000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Over 44.5",
+      "market": "total",
+      "league": "nfl",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-02T15:00:00Z"
+   }
+  },
+  {
+   "ref": "m07",
+   "create": {
+    "bet_type": "sgp",
+    "legs": [
+     {
+      "selection": "Emberton Cinders -2.5",
+      "market": "spread",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Over 221.5",
+      "market": "total",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-02T16:00:00Z",
+    "odds": "3.400000",
+    "odds_format": "decimal"
+   }
+  },
+  {
+   "ref": "m08",
+   "create": {
+    "bet_type": "future",
+    "legs": [
+     {
+      "selection": "Harbor City Tides to win the title",
+      "market": "futures",
+      "league": "nba",
+      "odds": "9.000000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-02T17:00:00Z"
+   }
+  },
+  {
+   "ref": "m09",
+   "create": {
+    "bet_type": "straight",
+    "legs": [
+     {
+      "selection": "Under 41.5",
+      "market": "total",
+      "league": "nfl",
+      "odds": "1.870000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-02T18:00:00Z"
+   }
+  },
+  {
+   "ref": "m10",
+   "create": {
+    "bet_type": "parlay",
+    "legs": [
+     {
+      "selection": "Over 219.5",
+      "market": "total",
+      "league": "nba",
+      "odds": "1.910000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Saltmarsh Drifters ML",
+      "market": "moneyline",
+      "league": "nba",
+      "odds": "2.300000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Summit (fictional)",
+    "placed_at": "2026-02-02T19:00:00Z"
+   }
+  },
+  {
+   "ref": "m11",
+   "create": {
+    "bet_type": "straight",
+    "legs": [
+     {
+      "selection": "Dax Varrow over 22.5 points",
+      "market": "player_points",
+      "league": "nba",
+      "odds": "1.870000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Northline (fictional)",
+    "placed_at": "2026-02-02T20:00:00Z"
+   }
+  },
+  {
+   "ref": "m12",
+   "create": {
+    "bet_type": "parlay",
+    "legs": [
+     {
+      "selection": "Coldspring Ospreys ML",
+      "market": "moneyline",
+      "league": "nhl",
+      "odds": "2.050000",
+      "odds_format": "decimal"
+     },
+     {
+      "selection": "Frostholm Glaciers ML",
+      "market": "moneyline",
+      "league": "nhl",
+      "odds": "1.750000",
+      "odds_format": "decimal"
+     }
+    ],
+    "stake": 10,
+    "sportsbook": "Cardinal (fictional)",
+    "placed_at": "2026-02-02T21:00:00Z"
+   }
+  }
+ ],
+ "synced": [
+  {
+   "id": "s01",
+   "bet_type": "straight",
+   "sportsbook": "Summit (fictional)",
+   "stake": "10.00",
+   "placed_at": "2026-02-03T10:00:00Z",
+   "legs": [
+    {
+     "selection": "Emberton Cinders +2.5",
+     "market": "Spread",
+     "league": "NBA",
+     "odds": "1.910000"
+    }
+   ]
+  },
+  {
+   "id": "s02",
+   "bet_type": "parlay",
+   "sportsbook": "Cardinal (fictional)",
+   "stake": "10.00",
+   "placed_at": "2026-02-03T11:00:00Z",
+   "legs": [
+    {
+     "selection": "Port Sable Lanterns ML",
+     "market": "Moneyline",
+     "league": "NBA",
+     "odds": "1.650000"
+    },
+    {
+     "selection": "Over 220.5",
+     "market": "Total",
+     "league": "NBA",
+     "odds": "1.910000"
+    }
+   ]
+  },
+  {
+   "id": "s03",
+   "bet_type": "straight",
+   "sportsbook": "Northline (fictional)",
+   "stake": "10.00",
+   "placed_at": "2026-02-03T12:00:00Z",
+   "legs": [
+    {
+     "selection": "Under 44.5",
+     "market": "total",
+     "league": "nfl",
+     "odds": "1.910000"
+    }
+   ]
+  },
+  {
+   "id": "s04",
+   "bet_type": "parlay",
+   "sportsbook": "Northline (fictional)",
+   "stake": "10.00",
+   "placed_at": "2026-02-03T13:00:00Z",
+   "legs": [
+    {
+     "selection": "Northgate Gales ML",
+     "market": "moneyline",
+     "league": "NBA",
+     "odds": "1.700000"
+    },
+    {
+     "selection": "Larkspur Bay Herons ML",
+     "market": "moneyline",
+     "league": "nba",
+     "odds": "2.200000"
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "tag": "Summit",
+   "conditions": {
+    "sportsbook": "Summit (fictional)"
+   }
+  },
+  {
+   "tag": "Spreads",
+   "conditions": {
+    "market": "SPREAD"
+   }
+  },
+  {
+   "tag": "NBA parlays",
+   "conditions": {
+    "bet_type": "parlay",
+    "sport": "nba"
+   }
+  },
+  {
+   "tag": "Synced",
+   "conditions": {
+    "source": "sync"
+   }
+  }
+ ]
+}

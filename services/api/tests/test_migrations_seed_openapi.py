@@ -97,6 +97,9 @@ TABLES = {
     "scorecard_series",
     "scorecard_games",
     "scorecard_records",
+    "bet_tags",
+    "bet_tag_links",
+    "bet_tag_rules",
 }
 ARCHIVE_TABLES = {
     "snapshot_runs",
@@ -2341,6 +2344,18 @@ EXPECTED_OPERATIONS = {
     ("POST", "/v1/search/markets"): "search_markets",
     ("POST", "/v1/me/onboarding/proposal"): "propose_onboarding",
     ("POST", "/v1/me/onboarding/confirm"): "confirm_onboarding",
+    ("GET", "/v1/bet-tags"): "list_bet_tags",
+    ("POST", "/v1/bet-tags"): "create_bet_tag",
+    ("PATCH", "/v1/bet-tags/{tag_id}"): "rename_bet_tag",
+    ("DELETE", "/v1/bet-tags/{tag_id}"): "delete_bet_tag",
+    ("PUT", "/v1/bets/{bet_id}/tags"): "set_bet_tags",
+    ("GET", "/v1/bet-tags/rules"): "list_bet_tag_rules",
+    ("POST", "/v1/bet-tags/rules"): "create_bet_tag_rule",
+    ("DELETE", "/v1/bet-tags/rules/{rule_id}"): "delete_bet_tag_rule",
+    ("POST", "/v1/bet-tags/rules/{rule_id}/apply"): "apply_bet_tag_rule",
+    ("GET", "/v1/bet-tags/results"): "get_bet_tag_results",
+    ("GET", "/v1/bets/export-csv"): "export_bets_csv",
+    ("POST", "/v1/bets/import-csv"): "import_bets_csv",
 }
 
 

@@ -240,9 +240,12 @@ def revert_inbox_resolution(
     now: NowDep,
     settings: SettingsDep,
 ) -> InboxResolutionOut:
+    restored: dict[str, int] = {}
     row = corrections.revert(
-        db, user.id, resolution_id, now=now, settings=settings, request=request
+        db, user.id, resolution_id, now=now, settings=settings, request=request, restored=restored
     )
     out = service.resolution_out(row)
+    # Bet tags (F15): present only when the removed bet had tags.
+    out.tags_restored = restored.get("tags_restored")
     db.commit()
     return out

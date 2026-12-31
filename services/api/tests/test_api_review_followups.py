@@ -510,6 +510,10 @@ def test_a_suspended_account_can_export_and_delete_and_nothing_else(
     # Behind onboarding, off here in the same way (test_onboarding_api.py checks a suspended
     # account with the flags on).
     public += ("/v1/me/onboarding",)
+    # Behind bet_tags, off here in the same way (test_bet_tags_api.py checks a suspended
+    # account with the flag on).
+    public += ("/v1/bet-tags", "/v1/bets/{bet_id}/tags", "/v1/bets/export-csv")
+    public += ("/v1/bets/import-csv",)
     refused = 0
     for path, item in schema["paths"].items():
         if path.startswith(public) or path.endswith("/placement-prices"):

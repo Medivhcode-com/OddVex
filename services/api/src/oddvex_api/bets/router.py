@@ -12,15 +12,22 @@ from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
+from pydantic import StringConstraints, TypeAdapter, ValidationError
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker, undefer
 
-from ..db import Bet, BetLeg, User
+from ..bettags import copy as tag_copy
+from ..bettags import csvio
+from ..bettags import service as tag_service
+from ..bettags.schemas import BetCsvImportIn, BetCsvImportOut, BetCsvPageOut
+from ..db import Bet, BetLeg, BetTagLink, User
 from ..deps import CurrentUserDep, DbDep, NowDep, ProviderDep, SettingsDep, write_audit
 from ..dollar_view.deps import DollarViewDep
 from ..dollar_view.verify import DollarViewIncomplete, verified
 from ..dollar_view.view import DOLLARS_OFF, DollarView
+from ..entitlements.service import Access, entitlements_of, require_entitlement
 from ..errors import (
     AUTH_ERROR_RESPONSES,
     NOT_FOUND_RESPONSE,
@@ -28,7 +35,7 @@ from ..errors import (
     ErrorResponse,
     not_found,
 )
-from ..flags.service import require_flag
+from ..flags.service import is_enabled, require_flag
 from ..notifications import service as notifications
 from ..notifications import templates
 from ..provenance.collector import NO_PROVENANCE, Provenance
@@ -87,11 +94,13 @@ def _batch_json(
     ids: Sequence[str],
     prov: Provenance = NO_PROVENANCE,
     dollars: DollarView = DOLLARS_OFF,
+    with_tags: bool = False,
 ) -> bytes:
     """The user's bets with these ids as JSON texts joined by commas, in the order given.
 
     Read in a session of its own that is closed before this returns, and nothing but the
-    text is kept. An id that is not a bet of the user (deleted since) is left out.
+    text is kept. An id that is not a bet of the user (deleted since) is left out. With
+    ``with_tags`` (F15) each bet carries ``tag_ids``, read with one query for the batch.
     """
     with session_factory() as session:
         rows = {
@@ -100,6 +109,16 @@ def _batch_json(
                 _with_records(select(Bet).where(Bet.user_id == user_id, Bet.id.in_(ids)), prov)
             )
         }
+        if with_tags:
+            present = [bet_id for bet_id in ids if bet_id in rows]
+            tagged = tag_service.tag_ids_of_bets(session, user_id, present)
+            parts = []
+            for bet_id in present:
+                # Dollar View (F06): the same boundary check ``service.bet_json`` runs.
+                out = verified(dollars, service.bet_out(rows[bet_id], prov, dollars))
+                out.tag_ids = tagged[bet_id]
+                parts.append(out.__pydantic_serializer__.to_json(out))
+            return b",".join(parts)
         if not prov.enabled and not dollars.on:
             return b",".join(service.bet_json(rows[bet_id]) for bet_id in ids if bet_id in rows)
         return b",".join(
@@ -113,6 +132,7 @@ def page_chunks(
     ids: Sequence[str],
     prov: Provenance = NO_PROVENANCE,
     dollars: DollarView = DOLLARS_OFF,
+    with_tags: bool = False,
 ) -> Iterator[bytes]:
     """A JSON array of the user's bets with these ids, :data:`LIST_BATCH` bets per chunk.
 
@@ -128,7 +148,12 @@ def page_chunks(
     for start in range(0, len(ids), LIST_BATCH):
         try:
             chunk = _batch_json(
-                session_factory, user_id, ids[start : start + LIST_BATCH], prov, dollars
+                session_factory,
+                user_id,
+                ids[start : start + LIST_BATCH],
+                prov,
+                dollars,
+                with_tags,
             )
         except DollarViewIncomplete:
             return
@@ -136,6 +161,56 @@ def page_chunks(
             yield (b"," if opened else b"[") + chunk
             opened = True
     yield b"]" if opened else b"[]"
+
+
+# ------------------------------------------- list_bets parameters of bet tags (F15)
+#: ``tag`` and ``include_tags`` are read as raw text, never checked by FastAPI, because
+#: they exist only while ``bet_tags`` is on: off, they must be ignored whatever they hold,
+#: as any unknown query value was before F15. They are checked here once the flag is on,
+#: with the same rules and the same 422 a declared parameter gets. The OpenAPI document
+#: describes them from :data:`_TAG_QUERY_DOCS` (FastAPI appends it to the operation).
+_TAG_ID_RULE: TypeAdapter[str] = TypeAdapter(
+    Annotated[str, StringConstraints(min_length=1, max_length=32)]
+)
+_INCLUDE_TAGS_RULE: TypeAdapter[bool] = TypeAdapter(bool)
+_TAG_QUERY_DOCS: dict[str, Any] = {
+    "parameters": [
+        {
+            "name": "tag",
+            "in": "query",
+            "required": False,
+            "description": "A tag id (bet tags on only).",
+            "schema": {
+                "anyOf": [{"type": "string", "minLength": 1, "maxLength": 32}, {"type": "null"}],
+                "description": "A tag id (bet tags on only).",
+                "title": "Tag",
+            },
+        },
+        {
+            "name": "include_tags",
+            "in": "query",
+            "required": False,
+            "description": "Add `tag_ids` to each bet (bet tags on only).",
+            "schema": {
+                "type": "boolean",
+                "default": False,
+                "description": "Add `tag_ids` to each bet (bet tags on only).",
+                "title": "Include Tags",
+            },
+        },
+    ]
+}
+
+
+def _checked_query[T](rule: TypeAdapter[T], name: str, value: str) -> T:
+    """``value`` of the query parameter ``name`` checked by ``rule``; a value it refuses
+    raises the 422 FastAPI raises for a declared parameter (location ``query``, ``name``)."""
+    try:
+        return rule.validate_python(value)
+    except ValidationError as exc:
+        raise RequestValidationError(
+            [{**error, "loc": ("query", name, *error["loc"])} for error in exc.errors()]
+        ) from None
 
 
 @router.get(
@@ -153,9 +228,14 @@ def page_chunks(
         "decided when the request starts. One account can have "
         "`ODDVEX_RATE_LIMIT_USER_STREAMS_AT_ONCE` (default 8) streamed responses in "
         "progress at the same moment, this list and the data export together: one more "
-        "answers 429 `rate_limited` with `Retry-After`."
+        "answers 429 `rate_limited` with `Retry-After`.\n\n"
+        "While bet tags are on (`bet_tags` flag), `tag` keeps the bets carrying that tag "
+        "(another account's or a missing tag is 404) and `include_tags=true` adds "
+        "`tag_ids` to each bet. While the flag is off both are ignored, whatever they "
+        "hold, as any unknown query value is."
     ),
     responses=RATE_LIMIT_RESPONSE,
+    openapi_extra=_TAG_QUERY_DOCS,
 )
 def list_bets(
     user: CurrentUserDep,
@@ -163,6 +243,8 @@ def list_bets(
     request: Request,
     prov: ProvDep,
     dollars: DollarViewDep,
+    settings: SettingsDep,
+    now: NowDep,
     status: Annotated[
         BetStatusFilter | None,
         Query(description="pending, settled, or a specific result such as won"),
@@ -178,9 +260,25 @@ def list_bets(
         str | None, Query(max_length=80, description="Exact name, case-insensitive")
     ] = None,
     bet_type: Annotated[BetType | None, Query()] = None,
+    # Raw text, unchecked here: see ``_checked_query`` (documented by ``_TAG_QUERY_DOCS``).
+    tag: Annotated[str | None, Query(include_in_schema=False)] = None,
+    include_tags: Annotated[str | None, Query(include_in_schema=False)] = None,
 ) -> Response:
     user_id = user.id
     query = select(Bet.id).where(Bet.user_id == user_id)
+    with_tags = False
+    # F15: when either parameter is in the query, one flag read decides whether they are
+    # used. Off, they are ignored like any unknown query value; on, they are checked.
+    if (tag is not None or include_tags is not None) and is_enabled(db, "bet_tags", settings):
+        tag_id = None if tag is None else _checked_query(_TAG_ID_RULE, "tag", tag)
+        if include_tags is not None:
+            with_tags = _checked_query(_INCLUDE_TAGS_RULE, "include_tags", include_tags)
+        entitlements_of(db, user, now, settings).require("bet_tags")
+        if tag_id is not None:
+            tag_service.owned_tag(db, user_id, tag_id)
+            query = query.where(
+                Bet.id.in_(select(BetTagLink.bet_id).where(BetTagLink.tag_id == tag_id))
+            )
     if status in ("pending", "settled"):
         query = query.where(Bet.status == status)
     elif status is not None:
@@ -209,7 +307,7 @@ def list_bets(
     db.close()
     release = take_user_stream_slot(request, user_id)
     return UserStreamResponse(
-        page_chunks(request.app.state.session_factory, user_id, ids, prov, dollars),
+        page_chunks(request.app.state.session_factory, user_id, ids, prov, dollars, with_tags),
         release,
         media_type="application/json",
     )
@@ -353,6 +451,137 @@ def get_bet_summary(user: CurrentUserDep, db: DbDep, prov: ProvBuildDep) -> BetS
 def get_bet_analytics(user: CurrentUserDep, db: DbDep, prov: ProvBuildDep) -> BetAnalyticsOut:
     facts = service.load_bet_facts(db, user.id, settled_only=True)
     return checked(prov, analytics.analyze(facts, prov))
+
+
+# --------------------------------------------------- CSV (bet tags, F15)
+_TAGS_ACCESS = require_entitlement("bet_tags")
+_CSV_DEPENDENCIES = [
+    # The flag first, so a visitor also gets 404 while it is off.
+    Depends(require_flag("bet_tags")),
+    Depends(_TAGS_ACCESS),
+]
+#: Built once at import (not inside a signature, which FastAPI evaluates on the first
+#: request) and the same callable as the route dependency, so one request reads the plan
+#: once.
+TagsAccessDep = Annotated[Access, Depends(_TAGS_ACCESS)]
+
+
+@router.get(
+    "/export-csv",
+    response_model=BetCsvPageOut,
+    operation_id="export_bets_csv",
+    summary="Your bets as CSV, with their tags, a page at a time",
+    description=(
+        "Format `oddvex-bets-csv-1`: one row per bet, the stored values as text, tags in "
+        "`tag_1` to `tag_5`, legs in 20 column groups. Bets are in the order they were "
+        "placed. The page without `cursor` starts with a byte order mark and the header; "
+        "send `next_cursor` back as `cursor` until it is null and join the pages. A text "
+        "cell that a spreadsheet would read as a formula is written with a `'` in front. "
+        "Pages are separate reads: a bet changed between pages appears in its old or new "
+        "form. One export page or import per account at a time (429). Behind the "
+        "`bet_tags` flag."
+    ),
+    responses={
+        404: {"model": ErrorResponse, "description": "The feature is switched off"},
+        **RATE_LIMIT_RESPONSE,
+    },
+    dependencies=_CSV_DEPENDENCIES,
+)
+def export_bets_csv(
+    user: CurrentUserDep,
+    db: DbDep,
+    request: Request,
+    cursor: Annotated[str | None, Query(max_length=200)] = None,
+) -> BetCsvPageOut:
+    with user_exclusive(request, "bets_csv", user.id):
+        page = csvio.export_page(db, user.id, cursor)
+        return BetCsvPageOut(
+            format=csvio.FORMAT,
+            filename=csvio.FILENAME,
+            rows=page.rows,
+            next_cursor=page.next_cursor,
+            csv=page.text,
+        )
+
+
+@router.post(
+    "/import-csv",
+    response_model=BetCsvImportOut,
+    operation_id="import_bets_csv",
+    summary="Import bets and their tags from an OddVex CSV export",
+    description=(
+        "Takes one part of an `oddvex-bets-csv-1` file (header row first) in a JSON body "
+        "under the request size limit; split a larger file at record boundaries and send "
+        "each part's `first_row`. All or nothing per part: any problem answers 422 "
+        "`csv_invalid` with `details.problems` (`row` in the whole file, `column`, `code`, "
+        "`message`; at most 50, `details.more` counts the rest) and nothing is saved. A row "
+        "whose bet is already in your account is not changed, but its tags are added to "
+        "that bet, so importing the same file again is harmless. Imported bets are recorded "
+        "as you exported them; nothing is looked up again. New tags count against your "
+        "plan's tags (403 `allowance_reached`) and the 100-tag cap (409); the bet cap is "
+        "409 `bet_limit_reached`. One export page or import per account at a time (429). "
+        "Behind the `bet_tags` flag."
+    ),
+    responses={
+        403: {"model": ErrorResponse, "description": "`allowance_reached`"},
+        404: {"model": ErrorResponse, "description": "The feature is switched off"},
+        409: {"model": ErrorResponse, "description": "`bet_limit_reached` or `tag_limit_reached`"},
+        **RATE_LIMIT_RESPONSE,
+    },
+    dependencies=[*_CSV_DEPENDENCIES, _WRITE_LIMIT],
+)
+def import_bets_csv(
+    body: BetCsvImportIn,
+    user: CurrentUserDep,
+    db: DbDep,
+    request: Request,
+    now: NowDep,
+    settings: SettingsDep,
+    access: TagsAccessDep,
+) -> BetCsvImportOut:
+    record = record_for(db, now, settings)
+    with user_exclusive(request, "bets_csv", user.id):
+        tally = csvio.import_rows(
+            db,
+            user.id,
+            body.csv,
+            body.first_row,
+            record,
+            access,
+            settings.max_bets_per_user,
+            now,
+        )
+        out = BetCsvImportOut(
+            rows=tally.rows,
+            imported=tally.imported,
+            duplicates=tally.duplicates,
+            tags_created=tally.tags_created,
+            tags_linked=tally.tags_linked,
+            tags_linked_to_duplicates=tally.tags_linked_to_duplicates,
+            tags_skipped_full=tally.tags_skipped_full,
+            message=tag_copy.import_summary(
+                tally.imported,
+                tally.duplicates,
+                tally.tags_linked_to_duplicates,
+                tally.tags_skipped_full,
+            ),
+        )
+        write_audit(
+            db,
+            request,
+            "bet.import_csv",
+            user_id=user.id,
+            details={
+                "rows": tally.rows,
+                "imported": tally.imported,
+                "duplicates": tally.duplicates,
+                "tags_created": tally.tags_created,
+                "tags_linked": tally.tags_linked,
+                "tags_skipped_full": tally.tags_skipped_full,
+            },
+        )
+        db.commit()
+        return out
 
 
 @router.post(

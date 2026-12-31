@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { describeError, getBets, getBetSummary, getEntitlements, getLeagues, getSyncConnections, getSyncProviders } from '@/api/client';
+import { describeError, getBets, getBetSummary, getBetTags, getEntitlements, getLeagues, getSyncConnections, getSyncProviders } from '@/api/client';
 import { mayUse } from '@/api/entitlements';
-import type { Bet, League } from '@/api/types';
+import type { Bet, BetTag, League } from '@/api/types';
 import { AutoSettleButton } from '@/components/auto-settle';
 import { BetCard } from '@/components/bet-card';
+import { FilterChips } from '@/components/choice';
 import { ExplainExempt, ExplainRoot, ExplainScope, ExplainStat, useExplainEnabled } from '@/components/explain';
 import { HelpLine } from '@/components/help-link';
 import { StakeReminderNotice } from '@/components/notification-settings';
@@ -24,6 +26,7 @@ import { useFlag } from '@/providers/flags';
 import { openLogin, useSession } from '@/providers/session';
 import { leagueLabel } from '@/screens/games';
 import { space } from '@/theme';
+import { betTagKey, betTagQuery, PRIVACY_NOTE } from '@/utils/bet-tags';
 import { formatMoney, formatPercent, formatSignedPercent } from '@/utils/format';
 
 /** Open bets are read in one request of their own, at the API's largest `limit`, so none falls outside it. */
@@ -49,7 +52,18 @@ function SignedOut() {
   );
 }
 
-function BetList({ bets, leagues, onChanged }: { bets: readonly Bet[]; leagues: readonly League[]; onChanged: () => void }) {
+function BetList({
+  bets,
+  leagues,
+  onChanged,
+  tags,
+}: {
+  bets: readonly Bet[];
+  leagues: readonly League[];
+  onChanged: () => void;
+  /** The account's tags while bet tags (F15) are on; undefined otherwise. */
+  tags?: readonly BetTag[];
+}) {
   return (
     <>
       {bets.map((bet) => {
@@ -61,6 +75,7 @@ function BetList({ bets, leagues, onChanged }: { bets: readonly Bet[]; leagues: 
             bet={bet}
             leagueName={league ? leagueLabel(leagues, league) : undefined}
             onChanged={onChanged}
+            tags={tags}
           />
         );
       })}
@@ -97,9 +112,30 @@ function SignedIn({ userId }: { userId: string }) {
     recordsOn ? getEntitlements(signal) : Promise.resolve(null),
   );
   const recordsLink = recordsOn && mayUse(recordsAccess.data, 'records_pack');
+  // Bet tags (F15): while the flag is off nothing below asks for tags and the bet reads are exactly as before.
+  // On, the tags are read only when the server says this account may use them (`mayUse`, fail closed), and the
+  // bet reads ask for them only once the list came back: a plan without tags, or a list that cannot be read, leaves
+  // the tracker as it is without tags instead of failing.
+  const tagsOn = useFlag('bet_tags');
+  const [picked, setPicked] = useState<string | null>(null);
+  const tagAccess = useResource(`entitlements:${userId}:bet_tags:${tagsOn}`, (signal) => (tagsOn ? getEntitlements(signal) : Promise.resolve(null)));
+  const tagsAllowed = tagsOn && mayUse(tagAccess.data, 'bet_tags');
+  const betTags = useResource(
+    `bet-tags:${userId}:${tagsAllowed}`,
+    (signal) => (tagsAllowed ? getBetTags(signal) : Promise.resolve(null)),
+    revision.bets,
+  );
+  const tagList = tagsAllowed ? betTags.data?.tags : undefined;
+  // A tag deleted elsewhere stops filtering instead of asking for a tag the API no longer has.
+  const tag = picked !== null && tagList?.some((one) => one.id === picked) ? picked : null;
+  const tagQuery = betTagQuery(tagList !== undefined, tag);
   const summary = useResource(`bet-summary:${userId}`, getBetSummary, revision.bets);
-  const openBets = useResource(`bets-open:${userId}`, (signal) => getBets({ status: 'pending', limit: OPEN_LIMIT }, signal), revision.bets);
-  const settledBets = useSettledBets(userId, revision.bets);
+  const openBets = useResource(
+    `bets-open:${userId}${betTagKey(tagQuery)}`,
+    (signal) => getBets({ status: 'pending', limit: OPEN_LIMIT, ...tagQuery }, signal),
+    revision.bets,
+  );
+  const settledBets = useSettledBets(userId, revision.bets, tagQuery);
   const leagues = useResource('leagues', getLeagues);
   const providers = useResource(`sync-providers:${userId}`, getSyncProviders);
   const connections = useResource(`sync-connections:${userId}`, getSyncConnections, revision.bets);
@@ -113,6 +149,7 @@ function SignedIn({ userId }: { userId: string }) {
     settledBets.reload();
     connections.reload();
     reminder.reload();
+    if (tagsAllowed) betTags.reload();
     if (leagues.status === 'error') leagues.reload();
     if (providers.status === 'error') providers.reload();
   };
@@ -127,7 +164,8 @@ function SignedIn({ userId }: { userId: string }) {
   const openCount = totals?.pending_count ?? open.length;
   const settledCount = totals?.settled_count ?? settled.length;
   // A full page with nothing behind it (exactly 50 settled bets, say) offers no "Show more".
-  const moreSettled = settledBets.hasMore && (!totals || settled.length < settledCount);
+  // With a tag picked the summary's counts are not the list's: only "Show more" while a page came back full.
+  const moreSettled = settledBets.hasMore && (tag !== null || !totals || settled.length < settledCount);
   const leagueList = leagues.data ?? [];
   const explain = useExplainEnabled();
 
@@ -222,6 +260,24 @@ function SignedIn({ userId }: { userId: string }) {
             </Panel>
           ) : null}
 
+          {tagList ? (
+            <Panel>
+              <View style={styles.block}>
+                <PanelHeading title="Bet tags" description={PRIVACY_NOTE} />
+                <Button label="Manage tags" variant="secondary" onPress={() => router.push('/tags')} />
+              </View>
+            </Panel>
+          ) : null}
+          {tagList && tagList.length ? (
+            <FilterChips
+              label="Show bets tagged"
+              allLabel="All bets"
+              options={tagList.map((one) => ({ value: one.id, label: one.name }))}
+              value={tag}
+              onChange={setPicked}
+            />
+          ) : null}
+
           <Panel>
             <View style={styles.block}>
               <PanelHeading title="Log a bet" description="OddVex records the bet. It does not place it." />
@@ -233,29 +289,40 @@ function SignedIn({ userId }: { userId: string }) {
           <SectionTitle
             title="Open bets"
             // Only an account with more open bets than one request can carry sees the longer wording.
-            detail={open.length >= OPEN_LIMIT && open.length < openCount ? `Showing ${open.length} of ${openCount} open, most recently placed first` : `${openCount} open`}
+            detail={
+              tag !== null
+                ? `${open.length} open with this tag`
+                : open.length >= OPEN_LIMIT && open.length < openCount
+                  ? `Showing ${open.length} of ${openCount} open, most recently placed first`
+                  : `${openCount} open`
+            }
           />
           {open.length === 0 ? (
-            <EmptyState title="No open bets" body="Bets you log appear here until you settle them." />
+            <EmptyState title={tag !== null ? 'No open bets with this tag' : 'No open bets'} body="Bets you log appear here until you settle them." />
           ) : (
             <>
               <AutoSettleButton onSettled={onChanged} />
-              <BetList bets={open} leagues={leagueList} onChanged={onChanged} />
+              <BetList bets={open} leagues={leagueList} onChanged={onChanged} tags={tagList} />
             </>
           )}
 
           <SectionTitle
             title="Settled bets"
             detail={
-              moreSettled
-                ? `Showing ${settled.length} of ${settledCount}, most recently placed first`
-                : `${settledCount} settled, most recently placed first`
+              tag !== null
+                ? `Showing ${settled.length} with this tag, most recently placed first`
+                : moreSettled
+                  ? `Showing ${settled.length} of ${settledCount}, most recently placed first`
+                  : `${settledCount} settled, most recently placed first`
             }
           />
           {settled.length === 0 ? (
-            <EmptyState title="Nothing settled yet" body="Settle an open bet to start building your record." />
+            <EmptyState
+              title={tag !== null ? 'No settled bets with this tag' : 'Nothing settled yet'}
+              body="Settle an open bet to start building your record."
+            />
           ) : (
-            <BetList bets={settled} leagues={leagueList} onChanged={onChanged} />
+            <BetList bets={settled} leagues={leagueList} onChanged={onChanged} tags={tagList} />
           )}
           {settledBets.moreError !== undefined ? (
             <Notice tone="error" text={describeError(settledBets.moreError, "Couldn't load more bets. Try again.")} />

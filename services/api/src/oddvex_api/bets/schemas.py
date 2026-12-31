@@ -276,6 +276,14 @@ class BetOut(CarrierModel):
     legs: list[BetLegOut]
     created_at: datetime
     updated_at: datetime
+    tag_ids: list[str] | None = Field(
+        default=None,
+        exclude_if=lambda v: v is None,
+        description=(
+            "The ids of your tags on this bet, in tag name order. Sent only by `GET "
+            "/v1/bets` with `include_tags=true` while bet tags are on; absent otherwise."
+        ),
+    )
     provenance: ProvenanceOut | None = None
 
 
@@ -299,7 +307,7 @@ class ExportedBetOut(BetOut):
     @model_serializer(mode="wrap")
     def _leave_out_absent_members(self, handler):  # type: ignore[no-untyped-def]  # no annotation: keeps the schema typed
         data = handler(self)
-        for key in ("provenance", "stored_records"):
+        for key in ("provenance", "stored_records", "tag_ids"):
             if data.get(key, 0) is None:
                 del data[key]
         return data

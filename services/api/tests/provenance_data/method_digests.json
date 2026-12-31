@@ -279,6 +279,11 @@
   "seeded_sha256": "b632c38025bee08e91ec8c648e7076370cd617ecf34b76eef50a4e10f3b13479",
   "vectors_sha256": "a85826e39ba70d0caed73c8d80d4e85a33a6a45e234fbe14d8d48d32db225ec9"
  },
+ "tracker.tag_results@1": {
+  "retired": false,
+  "seeded_sha256": "78dd2fe7b7a5572c146326206b9f662060e27eb43b95e291c9c6d47830d68e42",
+  "vectors_sha256": "89c3cb1f7925c280cc8a876d468602ba30b2eeca4ae3cacf6eea92f32078b478"
+ },
  "tracker.unsettled@1": {
   "retired": false,
   "seeded_sha256": "0ccee191a4fd1fbdb6cb25cdc3f49ece35fbd38385d7d3ba2a4ed74e24f83896",

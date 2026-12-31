@@ -39,6 +39,7 @@ jest.mock('@/screens/scorecards', () => jest.requireActual<typeof import('@/test
 jest.mock('@/screens/search', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/search')));
 jest.mock('@/screens/settings', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/settings')));
 jest.mock('@/screens/sync-inbox', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/sync-inbox')));
+jest.mock('@/screens/tags', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/tags')));
 jest.mock('@/screens/tools', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/tools')));
 jest.mock('@/screens/tracker', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/tracker')));
 jest.mock('@/screens/value', () => jest.requireActual<typeof import('@/test/quiet')>('@/test/quiet').stubScreens(jest.requireActual('@/screens/value')));

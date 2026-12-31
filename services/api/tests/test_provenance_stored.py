@@ -51,6 +51,11 @@ _WRITERS = {
     # ``.values(**...)`` on a statement that names ``Bet``, as a writer: no unnamed write
     # to a bet can be missed.
     ("inbox/corrections.py", "_revert_duplicate"),
+    # F15 bet tags: the CSV import builds a bet directly, as ``sync/service._to_bet`` does:
+    # its price from ``price_from_legs`` with that record (or the file's own price with no
+    # record, ``odds_source: override``), and payout, profit and record from the registered
+    # ``tracker.imported_settlement`` in one assignment.
+    ("bettags/csvio.py", "_row_to_bet"),
 }
 _NAMES = {"odds_decimal", "payout", "profit", "price_record", "settle_record"}
 

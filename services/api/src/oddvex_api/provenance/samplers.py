@@ -210,6 +210,36 @@ def facts(rng: random.Random) -> list[list[Any]]:
     return found
 
 
+def tag_lines(rng: random.Random) -> dict[str, Any]:
+    """``tracker.tag_results`` inputs (F15): up to four tags and up to 90 settled lines, so
+    that tags fall on both sides of the 30-bet threshold. Some lines carry no profit or a
+    stake of 0.00; some lose every stake (no spread)."""
+    tags = [f"tag{index:02d}" for index in range(whole(rng, 1, 4))]
+    lines = []
+    every_loss = chance(rng, 0.2)
+    for index in range(whole(rng, 0, 90)):
+        result = "lost" if every_loss else pick(rng, (*_RESULTS, "cashout", "won", "lost"))
+        stake = "0.00" if chance(rng, 0.03) else money_text(rng, 200.0)
+        if every_loss:
+            profit: str | None = f"-{stake}"
+        elif chance(rng, 0.05):
+            profit = None
+        else:
+            profit = f"{(rng.random() - 0.5) * 400:.2f}"
+        positions = [p for p in range(len(tags)) if chance(rng, 0.7)] or [0]
+        lines.append(
+            [
+                f"bet{index:04d}",
+                result,
+                stake,
+                profit,
+                round(rng.random() * 0.2 - 0.1, 6) if chance(rng, 0.6) else None,
+                positions,
+            ]
+        )
+    return {"lines": lines, "tags": tags, "clv_method": "tracker.bet_clv@1"}
+
+
 # ---------------------------------------------------------------- calculators
 _FRACTIONS = ("1/2", "4/5", "10/11", "1/1", "6/5", "5/2", "3/1", "9/2")
 
